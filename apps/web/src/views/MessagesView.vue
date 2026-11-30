@@ -46,34 +46,44 @@ const label = (r: any) => {
 </script>
 
 <template>
-  <div>
-    <h1>{{ t('messages.title') }}</h1>
-    <select v-model="selected">
+  <div class="wsp-stack">
+    <div>
+      <h1>{{ t('messages.title') }}</h1>
+      <p class="wsp-muted">{{ t('messages.sub') }}</p>
+    </div>
+    <select v-model="selected" class="wsp-select pick">
       <option value="">{{ t('messages.pick') }}</option>
       <option v-for="p in partnerships" :key="p.id" :value="p.id">{{ label(p) }}</option>
     </select>
-    <div v-if="selected" class="thread">
-      <div v-for="m in messages" :key="m.id" class="bubble" :class="{ mine: m.senderProfileId === myProfileId }">
+    <div v-if="selected" class="wsp-panel thread">
+      <div
+        v-for="m in messages"
+        :key="m.id"
+        class="bubble"
+        :class="{ mine: m.senderProfileId === myProfileId }"
+      >
         {{ m.body }}
         <small>{{ new Date(m.sentAt).toLocaleString() }}</small>
       </div>
       <form class="composer" @submit.prevent="send">
-        <input v-model="body" :placeholder="t('messages.placeholder')" required />
-        <button type="submit">{{ t('messages.send') }}</button>
+        <input v-model="body" class="wsp-input" :placeholder="t('messages.placeholder')" required />
+        <button class="wsp-btn" type="submit">{{ t('messages.send') }}</button>
       </form>
     </div>
-    <p v-if="error" class="err">{{ error }}</p>
+    <p v-if="error" class="wsp-err">{{ error }}</p>
   </div>
 </template>
 
 <style scoped>
-select { width: 100%; max-width: 420px; padding: .55rem; border-radius: 8px; background: #0b1f1d; color: #fff; border: 1px solid rgba(255,255,255,.15); margin-bottom: 1rem; }
-.thread { display: grid; gap: .5rem; }
-.bubble { background: rgba(255,255,255,.06); padding: .7rem .9rem; border-radius: 10px; max-width: 80%; display: grid; gap: .2rem; }
-.bubble.mine { justify-self: end; background: rgba(20,184,166,.25); }
+h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
+.pick { max-width: 420px; }
+.thread { display: grid; gap: .55rem; min-height: 240px; }
+.bubble {
+  background: rgba(255,255,255,.06); padding: .75rem .95rem; border-radius: 14px;
+  max-width: 80%; display: grid; gap: .2rem;
+}
+.bubble.mine { justify-self: end; background: rgba(20,184,166,.22); border: 1px solid rgba(94,234,212,.2); }
 .bubble small { opacity: .6; font-size: .75rem; }
-.composer { display: flex; gap: .5rem; margin-top: .5rem; }
-.composer input { flex: 1; padding: .55rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: #0b1f1d; color: #fff; }
-button { background: #14b8a6; color: #042f2e; border: 0; border-radius: 8px; padding: .55rem .9rem; font-weight: 700; cursor: pointer; }
-.err { color: #fca5a5; }
+.composer { display: flex; gap: .5rem; margin-top: .35rem; }
+.composer .wsp-input { flex: 1; }
 </style>

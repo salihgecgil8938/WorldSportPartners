@@ -5,14 +5,16 @@ import { api } from '../api/client'
 
 const { t, locale } = useI18n()
 const displayName = ref('')
-const countryId = ref<string>('')
-const locationId = ref<string>('')
-const sportId = ref<string>('')
+const countryId = ref('')
+const cityId = ref('')
+const districtId = ref('')
+const sportId = ref('')
 const level = ref('intermediate')
 const club = ref('')
 const availability = ref('')
 const countries = ref<any[]>([])
 const cities = ref<any[]>([])
+const districts = ref<any[]>([])
 const sports = ref<any[]>([])
 const message = ref('')
 const error = ref('')
@@ -26,10 +28,6 @@ onMounted(async () => {
   try {
     const me = await api<any>('/api/profiles/me')
     displayName.value = me.displayName || ''
-    if (me.locationId) {
-      locationId.value = me.locationId
-      // find country for sub-location
-    }
     if (me.sportProfiles?.[0]) {
       const sp = me.sportProfiles[0]
       sportId.value = sp.sportId
@@ -37,14 +35,57 @@ onMounted(async () => {
       club.value = sp.club || ''
       availability.value = sp.availability || ''
     }
+    if (me.location) {
+      await hydrateLocation(me.location)
+    }
   } catch {
     /* new user */
   }
 })
 
+async function hydrateLocation(loc: any) {
+  if (loc.level === 0) {
+    countryId.value = loc.id
+    cities.value = await api(`/api/locations?parentId=${loc.id}`)
+  } else if (loc.level === 1) {
+    cityId.value = loc.id
+    const parent = loc.parentId
+    if (parent) {
+      countryId.value = parent
+      cities.value = await api(`/api/locations?parentId=${parent}`)
+      districts.value = await api(`/api/locations?parentId=${loc.id}`)
+    }
+  } else if (loc.level === 2) {
+    districtId.value = loc.id
+    // need parents: fetch all and walk — locations list by id not available; use parent chain via queries
+    // me.location only has direct fields; reload parents from search of cities
+    const allCountries = countries.value
+    for (const c of allCountries) {
+      const cs = await api<any[]>(`/api/locations?parentId=${c.id}`)
+      for (const city of cs) {
+        const ds = await api<any[]>(`/api/locations?parentId=${city.id}`)
+        if (ds.some((d) => d.id === loc.id)) {
+          countryId.value = c.id
+          cities.value = cs
+          cityId.value = city.id
+          districts.value = ds
+          return
+        }
+      }
+    }
+  }
+}
+
 watch(countryId, async (id) => {
   cities.value = id ? await api(`/api/locations?parentId=${id}`) : []
-  locationId.value = ''
+  cityId.value = ''
+  districts.value = []
+  districtId.value = ''
+})
+
+watch(cityId, async (id) => {
+  districts.value = id ? await api(`/api/locations?parentId=${id}`) : []
+  districtId.value = ''
 })
 
 async function save() {
@@ -55,7 +96,7 @@ async function save() {
       method: 'PUT',
       body: JSON.stringify({
         displayName: displayName.value,
-        locationId: locationId.value || countryId.value || null,
+        locationId: districtId.value || cityId.value || countryId.value || null,
         sportId: sportId.value,
         level: level.value,
         club: club.value,
@@ -70,45 +111,52 @@ async function save() {
 </script>
 
 <template>
-  <form class="card" @submit.prevent="save">
-    <h1>{{ t('profile.title') }}</h1>
-    <label>{{ t('profile.displayName') }}<input v-model="displayName" required /></label>
-    <label>{{ t('profile.country') }}
-      <select v-model="countryId">
+  <form class="wsp-panel wsp-stack" @submit.prevent="save">
+    <div>
+      <h1>{{ t('profile.title') }}</h1>
+      <p class="wsp-muted">{{ t('profile.hint') }}</p>
+    </div>
+    <label class="wsp-label">{{ t('profile.displayName') }}
+      <input v-model="displayName" class="wsp-input" required />
+    </label>
+    <label class="wsp-label">{{ t('profile.country') }}
+      <select v-model="countryId" class="wsp-select">
         <option value="">—</option>
         <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
       </select>
     </label>
-    <label v-if="cities.length">{{ t('profile.subLocation') }}
-      <select v-model="locationId">
+    <label v-if="cities.length" class="wsp-label">{{ t('profile.city') }}
+      <select v-model="cityId" class="wsp-select">
         <option value="">—</option>
         <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
       </select>
     </label>
-    <label>{{ t('profile.sport') }}
-      <select v-model="sportId">
+    <label v-if="districts.length" class="wsp-label">{{ t('profile.district') }}
+      <select v-model="districtId" class="wsp-select">
+        <option value="">—</option>
+        <option v-for="d in districts" :key="d.id" :value="d.id">{{ locName(d) }}</option>
+      </select>
+    </label>
+    <label class="wsp-label">{{ t('profile.sport') }}
+      <select v-model="sportId" class="wsp-select">
         <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
       </select>
     </label>
-    <label>{{ t('profile.level') }}
-      <select v-model="level">
+    <label class="wsp-label">{{ t('profile.level') }}
+      <select v-model="level" class="wsp-select">
         <option value="beginner">{{ t('levels.beginner') }}</option>
         <option value="intermediate">{{ t('levels.intermediate') }}</option>
         <option value="advanced">{{ t('levels.advanced') }}</option>
       </select>
     </label>
-    <label>{{ t('profile.club') }}<input v-model="club" /></label>
-    <label>{{ t('profile.availability') }}<input v-model="availability" /></label>
-    <p v-if="error" class="err">{{ error }}</p>
-    <p v-if="message" class="ok">{{ message }}</p>
-    <button type="submit">{{ t('profile.save') }}</button>
+    <label class="wsp-label">{{ t('profile.club') }}<input v-model="club" class="wsp-input" /></label>
+    <label class="wsp-label">{{ t('profile.availability') }}<input v-model="availability" class="wsp-input" /></label>
+    <p v-if="error" class="wsp-err">{{ error }}</p>
+    <p v-if="message" class="wsp-ok">{{ message }}</p>
+    <button class="wsp-btn" type="submit">{{ t('profile.save') }}</button>
   </form>
 </template>
 
 <style scoped>
-.card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 1.5rem; display: grid; gap: .75rem; }
-label { display: grid; gap: .3rem; font-size: .9rem; }
-input, select { padding: .55rem .7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: #0b1f1d; color: #fff; }
-button { background: #14b8a6; color: #042f2e; border: 0; border-radius: 8px; padding: .65rem; font-weight: 700; cursor: pointer; }
-.err { color: #fca5a5; } .ok { color: #6ee7b7; }
+h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
 </style>

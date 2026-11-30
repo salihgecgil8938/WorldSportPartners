@@ -23,16 +23,15 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="card">
+  <div class="wsp-panel auth-card wsp-stack">
     <h1>{{ t('auth.confirmTitle') }}</h1>
-    <p v-if="message" class="ok">{{ message }}</p>
-    <p v-if="error" class="err">{{ error }}</p>
-    <router-link to="/login">{{ t('nav.login') }}</router-link>
+    <p v-if="message" class="wsp-ok">{{ message }}</p>
+    <p v-if="error" class="wsp-err">{{ error }}</p>
+    <router-link class="wsp-btn" to="/login">{{ t('nav.login') }}</router-link>
   </div>
 </template>
 
 <style scoped>
-.card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 1.5rem; max-width: 420px; }
-.ok { color: #6ee7b7; } .err { color: #fca5a5; }
-a { color: #5eead4; }
+.auth-card { max-width: 440px; margin: 1rem auto; }
+h1 { margin: 0; font-size: 1.6rem; }
 </style>

@@ -22,18 +22,20 @@ async function submit() {
 </script>
 
 <template>
-  <form class="card" @submit.prevent="submit">
+  <form class="adm-panel card" @submit.prevent="submit">
+    <p class="eyebrow">WorldSportPartners</p>
     <h1>{{ t('auth.login') }}</h1>
-    <label>{{ t('auth.email') }}<input v-model="email" type="email" required /></label>
-    <label>{{ t('auth.password') }}<input v-model="password" type="password" required /></label>
+    <label>{{ t('auth.email') }}<input v-model="email" class="adm-input" type="email" required /></label>
+    <label>{{ t('auth.password') }}<input v-model="password" class="adm-input" type="password" required /></label>
     <p v-if="error" class="err">{{ error }}</p>
-    <button type="submit">{{ t('auth.login') }}</button>
+    <button class="adm-btn" type="submit">{{ t('auth.login') }}</button>
   </form>
 </template>
 
 <style scoped>
-.card { max-width: 400px; margin: 4rem auto; display: grid; gap: .75rem; background: rgba(255,255,255,.04); padding: 1.5rem; border-radius: 12px; }
-input { padding: .5rem; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; width: 100%; }
-button { background: #38bdf8; border: 0; padding: .6rem; border-radius: 8px; font-weight: 700; cursor: pointer; }
-.err { color: #fca5a5; }
+.card { max-width: 420px; margin: 4rem auto; display: grid; gap: .8rem; }
+.eyebrow { margin: 0; color: #7dd3fc; text-transform: uppercase; letter-spacing: .06em; font-size: .75rem; font-weight: 700; }
+h1 { margin: 0; }
+label { display: grid; gap: .3rem; color: #94a3b8; font-size: .9rem; }
+.err { color: #fca5a5; margin: 0; }
 </style>

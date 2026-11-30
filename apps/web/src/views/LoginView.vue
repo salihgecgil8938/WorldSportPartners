@@ -18,7 +18,7 @@ async function submit() {
   loading.value = true
   try {
     await auth.login(email.value, password.value)
-    router.push((route.query.redirect as string) || '/profile')
+    router.push((route.query.redirect as string) || '/')
   } catch (e: any) {
     const raw = (e.message || '').toLowerCase()
     if (raw.includes('email not confirmed')) error.value = t('auth.emailNotConfirmed')
@@ -31,19 +31,27 @@ async function submit() {
 </script>
 
 <template>
-  <form class="card" @submit.prevent="submit">
-    <h1>{{ t('auth.loginTitle') }}</h1>
-    <label>{{ t('auth.email') }}<input v-model="email" type="email" required /></label>
-    <label>{{ t('auth.password') }}<input v-model="password" type="password" required minlength="8" /></label>
-    <p v-if="error" class="err">{{ error }}</p>
-    <button type="submit" :disabled="loading">{{ t('auth.loginTitle') }}</button>
+  <form class="wsp-panel auth-card wsp-stack" @submit.prevent="submit">
+    <div>
+      <p class="eyebrow">{{ t('brand') }}</p>
+      <h1>{{ t('auth.loginTitle') }}</h1>
+    </div>
+    <label class="wsp-label">{{ t('auth.email') }}
+      <input v-model="email" class="wsp-input" type="email" required autocomplete="username" />
+    </label>
+    <label class="wsp-label">{{ t('auth.password') }}
+      <input v-model="password" class="wsp-input" type="password" required minlength="8" autocomplete="current-password" />
+    </label>
+    <p v-if="error" class="wsp-err">{{ error }}</p>
+    <button class="wsp-btn" type="submit" :disabled="loading">{{ t('auth.loginTitle') }}</button>
+    <p class="wsp-muted">
+      <router-link to="/register">{{ t('nav.register') }}</router-link>
+    </p>
   </form>
 </template>
 
 <style scoped>
-.card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 1.5rem; display: grid; gap: .85rem; max-width: 420px; }
-label { display: grid; gap: .35rem; font-size: .9rem; }
-input { padding: .55rem .7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: #0b1f1d; color: #fff; }
-button { background: #14b8a6; color: #042f2e; border: 0; border-radius: 8px; padding: .65rem; font-weight: 700; cursor: pointer; }
-.err { color: #fca5a5; margin: 0; }
+.auth-card { max-width: 440px; margin: 1rem auto; }
+.eyebrow { margin: 0 0 .35rem; color: #5eead4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; }
+h1 { margin: 0; font-size: 1.8rem; }
 </style>

@@ -45,31 +45,34 @@ async function add() {
 <template>
   <div>
     <h1>{{ t('locations.title') }}</h1>
-    <label>{{ t('locations.parent') }}
-      <select v-model="parentId" @change="loadChildren">
-        <option value="">— countries —</option>
-        <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.nameEn }} / {{ c.nameTr }}</option>
-      </select>
-    </label>
-    <ul>
-      <li v-for="c in (parentId ? children : countries)" :key="c.id">
-        {{ c.code }} — {{ c.nameEn }} / {{ c.nameTr }} (L{{ c.level }})
-      </li>
-    </ul>
-    <form class="row" @submit.prevent="add">
-      <input v-model="code" :placeholder="t('locations.code')" required />
-      <input v-model="nameEn" :placeholder="t('locations.nameEn')" required />
-      <input v-model="nameTr" :placeholder="t('locations.nameTr')" required />
-      <input v-model.number="level" type="number" min="1" max="3" />
-      <button type="submit">{{ t('locations.add') }}</button>
-    </form>
+    <p class="adm-muted">Europe seed: countries → cities → districts. Add more via form.</p>
+    <div class="adm-panel stack">
+      <label>{{ t('locations.parent') }}
+        <select v-model="parentId" class="adm-select" @change="loadChildren">
+          <option value="">— countries —</option>
+          <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.nameEn }} / {{ c.nameTr }}</option>
+        </select>
+      </label>
+      <ul>
+        <li v-for="c in (parentId ? children : countries)" :key="c.id">
+          {{ c.code }} — {{ c.nameEn }} / {{ c.nameTr }} (L{{ c.level }})
+        </li>
+      </ul>
+      <form class="row" @submit.prevent="add">
+        <input v-model="code" class="adm-input" :placeholder="t('locations.code')" required />
+        <input v-model="nameEn" class="adm-input" :placeholder="t('locations.nameEn')" required />
+        <input v-model="nameTr" class="adm-input" :placeholder="t('locations.nameTr')" required />
+        <input v-model.number="level" class="adm-input" type="number" min="1" max="2" />
+        <button class="adm-btn" type="submit">{{ t('locations.add') }}</button>
+      </form>
+    </div>
   </div>
 </template>
 
 <style scoped>
-label { display: grid; gap: .35rem; margin-bottom: 1rem; max-width: 420px; }
-select, input { padding: .5rem; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+h1 { margin: 0 0 .35rem; }
+.stack { display: grid; gap: .85rem; }
+label { display: grid; gap: .35rem; max-width: 480px; color: #94a3b8; }
 .row { display: flex; gap: .5rem; flex-wrap: wrap; }
-button { background: #38bdf8; border: 0; padding: .5rem .8rem; border-radius: 8px; font-weight: 700; cursor: pointer; }
-ul { padding-left: 1.1rem; max-height: 280px; overflow: auto; }
+ul { padding-left: 1.1rem; max-height: 320px; overflow: auto; margin: 0; }
 </style>

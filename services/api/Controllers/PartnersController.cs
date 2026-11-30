@@ -43,7 +43,24 @@ public class PartnersController : ControllerBase
             .Where(sp => sp.SportId == sportId && sp.UserProfileId != me.Id && sp.UserProfile!.IsActive);
 
         if (locationId.HasValue)
-            q = q.Where(sp => sp.UserProfile!.LocationId == locationId);
+        {
+            // Match exact location or any descendant (country → city → district).
+            var rootId = locationId.Value;
+            var cityIds = await _db.Locations.AsNoTracking()
+                .Where(l => l.ParentId == rootId)
+                .Select(l => l.Id)
+                .ToListAsync(ct);
+            var districtIds = cityIds.Count == 0
+                ? new List<Guid>()
+                : await _db.Locations.AsNoTracking()
+                    .Where(l => l.ParentId != null && cityIds.Contains(l.ParentId.Value))
+                    .Select(l => l.Id)
+                    .ToListAsync(ct);
+            var locationIds = new List<Guid> { rootId };
+            locationIds.AddRange(cityIds);
+            locationIds.AddRange(districtIds);
+            q = q.Where(sp => sp.UserProfile!.LocationId != null && locationIds.Contains(sp.UserProfile.LocationId.Value));
+        }
 
         if (!string.IsNullOrWhiteSpace(level))
             q = q.Where(sp => sp.Level == level);

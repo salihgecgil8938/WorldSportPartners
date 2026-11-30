@@ -6,7 +6,9 @@ import { api } from '../api/client'
 const { t, locale } = useI18n()
 const sports = ref<any[]>([])
 const countries = ref<any[]>([])
+const cities = ref<any[]>([])
 const sportId = ref('')
+const countryId = ref('')
 const locationId = ref('')
 const level = ref('')
 const results = ref<any[]>([])
@@ -20,6 +22,11 @@ onMounted(async () => {
   countries.value = await api('/api/locations?level=0')
   if (sports.value[0]) sportId.value = sports.value[0].id
 })
+
+async function onCountry() {
+  cities.value = countryId.value ? await api(`/api/locations?parentId=${countryId.value}`) : []
+  locationId.value = countryId.value
+}
 
 async function run() {
   error.value = ''
@@ -41,7 +48,7 @@ async function request(toUserProfileId: string) {
       method: 'POST',
       body: JSON.stringify({ toUserProfileId, sportId: sportId.value, message: '' }),
     })
-    note.value = 'OK'
+    note.value = t('search.requestSent')
   } catch (e: any) {
     error.value = e.message
   }
@@ -49,39 +56,49 @@ async function request(toUserProfileId: string) {
 </script>
 
 <template>
-  <div>
-    <h1>{{ t('search.title') }}</h1>
-    <div class="filters">
-      <select v-model="sportId"><option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option></select>
-      <select v-model="locationId">
+  <div class="page wsp-stack">
+    <div>
+      <h1>{{ t('search.title') }}</h1>
+      <p class="wsp-muted">{{ t('search.sub') }}</p>
+    </div>
+    <div class="wsp-panel filters wsp-row">
+      <select v-model="sportId" class="wsp-select grow">
+        <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
+      </select>
+      <select v-model="countryId" class="wsp-select grow" @change="onCountry">
         <option value="">{{ t('profile.country') }}</option>
         <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
       </select>
-      <select v-model="level">
+      <select v-model="locationId" class="wsp-select grow">
+        <option :value="countryId || ''">{{ t('profile.city') }}</option>
+        <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+      </select>
+      <select v-model="level" class="wsp-select">
         <option value="">{{ t('profile.level') }}</option>
         <option value="beginner">{{ t('levels.beginner') }}</option>
         <option value="intermediate">{{ t('levels.intermediate') }}</option>
         <option value="advanced">{{ t('levels.advanced') }}</option>
       </select>
-      <button type="button" @click="run">{{ t('search.run') }}</button>
+      <button type="button" class="wsp-btn" @click="run">{{ t('search.run') }}</button>
     </div>
-    <p v-if="error" class="err">{{ error }}</p>
-    <p v-if="note">{{ note }}</p>
+    <p v-if="error" class="wsp-err">{{ error }}</p>
+    <p v-if="note" class="wsp-ok">{{ note }}</p>
     <ul class="list">
-      <li v-for="r in results" :key="r.profileId">
-        <strong>{{ r.displayName }}</strong>
-        <span>{{ locName(r.location) }} · {{ r.level }} · {{ r.club }}</span>
-        <button type="button" @click="request(r.profileId)">{{ t('search.request') }}</button>
+      <li v-for="r in results" :key="r.profileId" class="wsp-panel card">
+        <div>
+          <strong>{{ r.displayName }}</strong>
+          <p class="wsp-muted">{{ locName(r.location) }} · {{ r.level }} · {{ r.club }}</p>
+        </div>
+        <button type="button" class="wsp-btn" @click="request(r.profileId)">{{ t('search.request') }}</button>
       </li>
     </ul>
   </div>
 </template>
 
 <style scoped>
-.filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-select, button { padding: .5rem .7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: #0b1f1d; color: #fff; }
-button { background: #14b8a6; color: #042f2e; border: 0; font-weight: 700; cursor: pointer; }
-.list { list-style: none; padding: 0; display: grid; gap: .75rem; }
-.list li { display: grid; gap: .25rem; background: rgba(255,255,255,.04); padding: 1rem; border-radius: 10px; }
-.err { color: #fca5a5; }
+h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
+.filters .grow { flex: 1 1 160px; min-width: 140px; }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+.card { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.card p { margin: .25rem 0 0; }
 </style>

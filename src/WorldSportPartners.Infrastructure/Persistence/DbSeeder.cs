@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using WorldSportPartners.Domain.Entities;
 
 namespace WorldSportPartners.Infrastructure.Persistence;
 
@@ -17,21 +18,47 @@ public static class DbSeeder
         if (!await db.Sports.AnyAsync(cancellationToken))
         {
             db.Sports.AddRange(SportSeed.GetSports());
+            await db.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Seeded sports (table tennis).");
         }
 
-        if (!await db.Locations.AnyAsync(x => x.Level == 0, cancellationToken))
+        await SeedEuropeLocationsAsync(db, logger, cancellationToken);
+    }
+
+    private static async Task SeedEuropeLocationsAsync(AppDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var europe = LocationSeed.LoadEurope();
+        var expected = europe.Locations.Count;
+        var districtCount = await db.Locations.CountAsync(l => l.Level == 2, ct);
+        var total = await db.Locations.CountAsync(ct);
+
+        // Reseed when hierarchy incomplete or still on old world-only seed.
+        if (districtCount > 0 && total >= expected)
         {
-            db.Locations.AddRange(LocationSeed.GetCountries());
-            logger.LogInformation("Seeded {Count} countries.", LocationSeed.GetCountries().Count);
+            logger.LogInformation(
+                "Europe locations already seeded ({Countries} / {Cities} / {Districts}).",
+                europe.Stats.Countries, europe.Stats.Cities, europe.Stats.Districts);
+            return;
         }
 
-        if (!await db.Locations.AnyAsync(x => x.Level > 0, cancellationToken))
-        {
-            db.Locations.AddRange(LocationSeed.GetSampleSubLocations());
-            logger.LogInformation("Seeded sample sub-locations.");
-        }
+        await db.UserProfiles.ExecuteUpdateAsync(
+            s => s.SetProperty(p => p.LocationId, (Guid?)null), ct);
+        await db.Locations.ExecuteDeleteAsync(ct);
 
-        await db.SaveChangesAsync(cancellationToken);
+        db.Locations.AddRange(europe.Locations.Select(row => new Location
+        {
+            Id = row.Id,
+            ParentId = row.ParentId,
+            Code = row.Code,
+            NameEn = row.NameEn,
+            NameTr = row.NameTr,
+            Level = row.Level,
+            IsActive = row.IsActive
+        }));
+        await db.SaveChangesAsync(ct);
+
+        logger.LogInformation(
+            "Seeded Europe locations: {Countries} countries, {Cities} cities, {Districts} districts (total {Total}).",
+            europe.Stats.Countries, europe.Stats.Cities, europe.Stats.Districts, europe.Locations.Count);
     }
 }

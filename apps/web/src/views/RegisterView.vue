@@ -52,24 +52,27 @@ async function submit() {
 </script>
 
 <template>
-  <form class="card" @submit.prevent="submit">
-    <h1>{{ t('auth.registerTitle') }}</h1>
-    <label>{{ t('auth.email') }}<input v-model="email" type="email" required /></label>
-    <label>{{ t('auth.password') }}<input v-model="password" type="password" required minlength="8" /></label>
+  <form class="wsp-panel auth-card wsp-stack" @submit.prevent="submit">
+    <div>
+      <p class="eyebrow">{{ t('brand') }}</p>
+      <h1>{{ t('auth.registerTitle') }}</h1>
+    </div>
+    <label class="wsp-label">{{ t('auth.email') }}
+      <input v-model="email" class="wsp-input" type="email" required />
+    </label>
+    <label class="wsp-label">{{ t('auth.password') }}
+      <input v-model="password" class="wsp-input" type="password" required minlength="8" />
+    </label>
     <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" data-callback="onTurnstileSuccess" />
-    <p v-else class="hint">{{ t('auth.devCaptchaHint') }}</p>
-    <p v-if="error" class="err">{{ error }}</p>
-    <p v-if="message" class="ok">{{ message }}</p>
-    <button type="submit" :disabled="loading">{{ t('auth.registerTitle') }}</button>
+    <p v-else class="wsp-muted">{{ t('auth.devCaptchaHint') }}</p>
+    <p v-if="error" class="wsp-err">{{ error }}</p>
+    <p v-if="message" class="wsp-ok">{{ message }}</p>
+    <button class="wsp-btn" type="submit" :disabled="loading">{{ t('auth.registerTitle') }}</button>
   </form>
 </template>
 
 <style scoped>
-.card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 1.5rem; display: grid; gap: .85rem; max-width: 420px; }
-label { display: grid; gap: .35rem; font-size: .9rem; }
-input { padding: .55rem .7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: #0b1f1d; color: #fff; }
-button { background: #14b8a6; color: #042f2e; border: 0; border-radius: 8px; padding: .65rem; font-weight: 700; cursor: pointer; }
-.err { color: #fca5a5; margin: 0; }
-.ok { color: #6ee7b7; margin: 0; }
-.hint { color: #94a3b8; font-size: .85rem; margin: 0; }
+.auth-card { max-width: 440px; margin: 1rem auto; }
+.eyebrow { margin: 0 0 .35rem; color: #5eead4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; }
+h1 { margin: 0; font-size: 1.8rem; }
 </style>
