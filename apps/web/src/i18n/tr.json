@@ -1,0 +1,66 @@
+{
+  "brand": "WorldSportPartners",
+  "tagline": "Dünya çapında spor partneri bul",
+  "nav": {
+    "home": "Ana sayfa",
+    "search": "Ara",
+    "requests": "İstekler",
+    "messages": "Mesajlar",
+    "profile": "Profil",
+    "login": "Giriş",
+    "register": "Kayıt ol",
+    "logout": "Çıkış"
+  },
+  "home": {
+    "cta": "Partner bul",
+    "lead": "İlk spor: masa tenisi — yenileri admin’den. Ara, istek gönder, bağlan, mesajlaş."
+  },
+  "auth": {
+    "email": "E-posta",
+    "password": "Şifre",
+    "loginTitle": "Giriş yap",
+    "registerTitle": "Hesap oluştur",
+    "registerSuccess": "Hesabını doğrulamak için e-postanı kontrol et.",
+    "confirmTitle": "E-posta onayı",
+    "confirmSuccess": "E-posta onaylandı. Giriş yapabilirsin.",
+    "captchaRequired": "Captcha’yı tamamla.",
+    "devCaptchaHint": "Turnstile site key yok — token: dev-bypass"
+  },
+  "profile": {
+    "title": "Profilin",
+    "displayName": "Görünen ad",
+    "location": "Konum",
+    "country": "Ülke",
+    "subLocation": "Şehir / bölge",
+    "sport": "Spor",
+    "level": "Seviye",
+    "club": "Kulüp",
+    "availability": "Müsaitlik",
+    "save": "Kaydet",
+    "saved": "Profil kaydedildi."
+  },
+  "levels": {
+    "beginner": "Başlangıç",
+    "intermediate": "Orta",
+    "advanced": "İleri"
+  },
+  "search": {
+    "title": "Partner ara",
+    "run": "Ara",
+    "request": "İstek gönder",
+    "empty": "Partner bulunamadı."
+  },
+  "requests": {
+    "title": "Partner istekleri",
+    "accept": "Kabul",
+    "reject": "Red",
+    "incoming": "Gelen",
+    "outgoing": "Giden"
+  },
+  "messages": {
+    "title": "Mesajlar",
+    "send": "Gönder",
+    "pick": "Kabul edilmiş bir ortaklık seç",
+    "placeholder": "Mesaj yaz…"
+  }
+}

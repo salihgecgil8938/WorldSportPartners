@@ -1,0 +1,8 @@
+{
+  "brand": "WorldSportPartners Admin",
+  "nav": { "sports": "Sporlar", "locations": "Konumlar", "users": "Kullanıcılar", "login": "Giriş", "logout": "Çıkış" },
+  "sports": { "title": "Sporlar", "code": "Kod", "name": "Ad", "active": "Aktif", "add": "Spor ekle", "save": "Kaydet" },
+  "locations": { "title": "Konumlar", "parent": "Üst", "code": "Kod", "nameEn": "Ad (EN)", "nameTr": "Ad (TR)", "level": "Seviye", "add": "Konum ekle" },
+  "users": { "title": "Kullanıcılar", "email": "E-posta", "name": "Ad", "active": "Aktif", "toggle": "Değiştir" },
+  "auth": { "email": "E-posta", "password": "Şifre", "login": "Giriş" }
+}

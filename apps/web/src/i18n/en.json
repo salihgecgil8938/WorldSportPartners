@@ -1,0 +1,66 @@
+{
+  "brand": "WorldSportPartners",
+  "tagline": "Find sport partners worldwide",
+  "nav": {
+    "home": "Home",
+    "search": "Search",
+    "requests": "Requests",
+    "messages": "Messages",
+    "profile": "Profile",
+    "login": "Log in",
+    "register": "Sign up",
+    "logout": "Log out"
+  },
+  "home": {
+    "cta": "Find a partner",
+    "lead": "Table tennis first — more sports via admin. Search, request, connect, message."
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "loginTitle": "Log in",
+    "registerTitle": "Create account",
+    "registerSuccess": "Check your email to confirm your account.",
+    "confirmTitle": "Confirm email",
+    "confirmSuccess": "Email confirmed. You can log in.",
+    "captchaRequired": "Complete the captcha.",
+    "devCaptchaHint": "No Turnstile site key — enter token: dev-bypass"
+  },
+  "profile": {
+    "title": "Your profile",
+    "displayName": "Display name",
+    "location": "Location",
+    "country": "Country",
+    "subLocation": "City / region",
+    "sport": "Sport",
+    "level": "Level",
+    "club": "Club",
+    "availability": "Availability",
+    "save": "Save",
+    "saved": "Profile saved."
+  },
+  "levels": {
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced"
+  },
+  "search": {
+    "title": "Find partners",
+    "run": "Search",
+    "request": "Send request",
+    "empty": "No partners found."
+  },
+  "requests": {
+    "title": "Partner requests",
+    "accept": "Accept",
+    "reject": "Reject",
+    "incoming": "Incoming",
+    "outgoing": "Outgoing"
+  },
+  "messages": {
+    "title": "Messages",
+    "send": "Send",
+    "pick": "Pick an accepted partnership",
+    "placeholder": "Write a message…"
+  }
+}

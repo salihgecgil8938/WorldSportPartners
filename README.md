@@ -1,123 +1,73 @@
 # WorldSportPartners
 
-World-wide sport partner matching platform. First sport: **Table Tennis**.
+Find sport partners worldwide. First sport: **Table Tennis**. UI: **TR + EN**.
 
-Monorepo skeleton (Vue + PrimeVue SPAs, .NET clean architecture, YARP gateway, OpenIddict identity, PostgreSQL + EF Core).
+## Stack
 
-## Repository layout
-
-```
-/
-  apps/web/                 # User SPA (Vue + PrimeVue)
-  apps/admin/               # Admin SPA (Vue + PrimeVue)
-  services/gateway/         # YARP reverse proxy
-  services/identity/        # OpenIddict + ASP.NET Identity
-  services/api/             # Partner / profile / messaging API
-  src/
-    WorldSportPartners.Domain/
-    WorldSportPartners.Application/
-    WorldSportPartners.Infrastructure/   # EF Core + PostgreSQL
-  docs/                     # Architecture summary
-  WorldSportPartners.sln
-```
+- `apps/web` — Vue 3 + PrimeVue (user SPA)
+- `apps/admin` — Vue 3 + PrimeVue (admin SPA)
+- `services/gateway` — YARP (`:5000`)
+- `services/identity` — OpenIddict + ASP.NET Identity (`:5200`) — SMTP email confirm + Cloudflare Turnstile
+- `services/api` — .NET 8 API (`:5100`)
+- PostgreSQL + EF Core
 
 ## Prerequisites
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [Node.js 20+](https://nodejs.org/) + npm
-- [PostgreSQL 15+](https://www.postgresql.org/) (optional for early skeleton; API falls back to seed data)
+- .NET 8 SDK, Node 20+, PostgreSQL 15+
+- SMTP server (local: [Mailpit](https://github.com/axllent/mailpit) on `:1025`, UI `:8025`)
+- Cloudflare Turnstile keys (or local captcha token `dev-bypass` when SecretKey empty + Development)
 
-## Quick start
+## Configure
 
-### 1. Clone & restore
+Copy env examples into `appsettings.Development.json` / user-secrets / env vars:
+
+```
+ConnectionStrings__Default=Host=localhost;Port=5432;Database=worldsportpartners;Username=postgres;Password=postgres
+Smtp__Host=localhost
+Smtp__Port=1025
+Smtp__From=noreply@worldsportpartners.local
+Smtp__EnableSsl=false
+Turnstile__SiteKey=...
+Turnstile__SecretKey=...
+Seed__AdminEmail=admin@worldsportpartners.local
+Seed__AdminPassword=ChangeMe_Admin1!
+```
+
+Identity DB default: `worldsportpartners_identity`.
+
+## Run
 
 ```bash
-git clone https://github.com/salihgecgil8938/WorldSportPartners.git
-cd WorldSportPartners
-dotnet restore WorldSportPartners.sln
+# Postgres DBs (once)
+# CREATE DATABASE worldsportpartners;
+# CREATE DATABASE worldsportpartners_identity;
+
+# Optional local SMTP catcher
+mailpit
+
+# Backend
+dotnet run --project services/api --urls http://localhost:5100
+dotnet run --project services/identity --urls http://localhost:5200
+dotnet run --project services/gateway --urls http://localhost:5000
+
+# Frontends
+cd apps/web && npm install && npm run dev     # http://localhost:5173
+cd apps/admin && npm install && npm run dev   # http://localhost:5174
 ```
 
-### 2. PostgreSQL (optional)
+Default admin (if Seed configured): `admin@worldsportpartners.local` / `ChangeMe_Admin1!`
 
-Create databases and set connection strings in:
+## Flows
 
-- `services/api/appsettings.json` → `ConnectionStrings:Default`
-- `services/identity/appsettings.json` → `ConnectionStrings:Default`
+1. Register on web (captcha + SMTP confirm link)
+2. Confirm email → log in → complete table-tennis profile
+3. Search partners → request → accept → REST messages
+4. Admin: sports, locations (world countries seeded), users
 
-Default:
-
-```
-Host=localhost;Port=5432;Database=worldsportpartners;Username=postgres;Password=postgres
-```
-
-Identity uses `worldsportpartners_identity` by default.
-
-Or with Docker:
-
-```bash
-docker compose up -d
-```
-
-### 3. Run backend services
-
-```bash
-# Terminal 1 — API (http://localhost:5100)
-dotnet run --project services/api
-
-# Terminal 2 — Identity (http://localhost:5200)
-dotnet run --project services/identity
-
-# Terminal 3 — Gateway / YARP (http://localhost:5000)
-dotnet run --project services/gateway
-```
-
-Health checks:
-
-- Gateway: http://localhost:5000/health
-- API: http://localhost:5100/health
-- Identity: http://localhost:5200/health
-- Sports (seed fallback): http://localhost:5100/api/sports
-
-### 4. Run frontends
-
-```bash
-# User SPA — http://localhost:5173
-cd apps/web && npm install && npm run dev
-
-# Admin SPA — http://localhost:5174
-cd apps/admin && npm install && npm run dev
-```
-
-Vite proxies `/api` and `/connect` to the gateway (`localhost:5000`).
-
-## Build / verify
+## Build
 
 ```bash
 dotnet build WorldSportPartners.sln
 cd apps/web && npm run build
 cd apps/admin && npm run build
 ```
-
-## Architecture (short)
-
-| Layer | Tech |
-|-------|------|
-| User / Admin UI | Vue 3 + PrimeVue (separate SPAs) |
-| Gateway | YARP |
-| Auth | OpenIddict (email confirmation + captcha planned) |
-| API | .NET 8, clean architecture |
-| DB | PostgreSQL + EF Core |
-
-See [docs/architecture.md](docs/architecture.md) for the approved draft summary.
-
-## Roles
-
-- **User** — profile, search, partner requests, messaging (accepted partners only)
-- **Admin** — sports, locations, users, content moderation
-
-## Notes
-
-- This is a **compilable skeleton**, not the full product.
-- Table Tennis is the first seeded sport (`SportSeed` / admin placeholder table).
-- OpenIddict uses development certificates; replace for production.
-- Captcha, email confirmation flows, messaging, and partner workflows are next steps.

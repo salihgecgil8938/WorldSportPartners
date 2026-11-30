@@ -1,0 +1,20 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using WorldSportPartners.Domain.Entities;
+
+namespace WorldSportPartners.Infrastructure.Persistence.Configurations;
+
+public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
+{
+    public void Configure(EntityTypeBuilder<UserProfile> builder)
+    {
+        builder.ToTable("user_profiles");
+        builder.HasKey(x => x.Id);
+        builder.Property(x => x.IdentityUserId).HasMaxLength(64).IsRequired();
+        builder.Property(x => x.DisplayName).HasMaxLength(128).IsRequired();
+        builder.Property(x => x.Email).HasMaxLength(256).IsRequired();
+        builder.HasIndex(x => x.IdentityUserId).IsUnique();
+        builder.HasIndex(x => x.Email);
+        builder.HasOne(x => x.Location).WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.SetNull);
+    }
+}

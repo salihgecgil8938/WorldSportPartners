@@ -1,12 +1,20 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Identity.Data;
+using WorldSportPartners.Identity.Services;
+using WorldSportPartners.Identity.Workers;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Port=5432;Database=worldsportpartners_identity;Username=postgres;Password=postgres";
+
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.Configure<TurnstileOptions>(builder.Configuration.GetSection("Turnstile"));
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IAppEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<ITurnstileValidator, TurnstileValidator>();
 
 builder.Services.AddDbContext<IdentityDbContext>(options =>
 {
@@ -19,6 +27,7 @@ builder.Services
     {
         options.SignIn.RequireConfirmedEmail = true;
         options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
     })
     .AddEntityFrameworkStores<IdentityDbContext>()
     .AddDefaultTokenProviders();
@@ -26,28 +35,27 @@ builder.Services
 builder.Services.AddOpenIddict()
     .AddCore(options =>
     {
-        options.UseEntityFrameworkCore()
-               .UseDbContext<IdentityDbContext>();
+        options.UseEntityFrameworkCore().UseDbContext<IdentityDbContext>();
     })
     .AddServer(options =>
     {
-        options.SetTokenEndpointUris("/connect/token")
-               .SetAuthorizationEndpointUris("/connect/authorize")
-               .SetUserinfoEndpointUris("/connect/userinfo");
+        var issuer = builder.Configuration["Auth:Issuer"] ?? "http://localhost:5200/";
+        options.SetIssuer(new Uri(issuer));
+        options.SetTokenEndpointUris("/connect/token");
 
-        options.AllowAuthorizationCodeFlow()
+        options.AllowPasswordFlow()
                .AllowRefreshTokenFlow();
 
         options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles, "api");
 
-        // Development certificates — replace with real keys in production.
         options.AddDevelopmentEncryptionCertificate()
                .AddDevelopmentSigningCertificate();
 
+        options.DisableAccessTokenEncryption();
+
         options.UseAspNetCore()
                .EnableTokenEndpointPassthrough()
-               .EnableAuthorizationEndpointPassthrough()
-               .EnableUserinfoEndpointPassthrough();
+               .DisableTransportSecurityRequirement();
     })
     .AddValidation(options =>
     {
@@ -55,16 +63,25 @@ builder.Services.AddOpenIddict()
         options.UseAspNetCore();
     });
 
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultScheme = OpenIddict.Validation.AspNetCore.OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
+});
+
 builder.Services.AddControllers();
-builder.Services.AddRazorPages();
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(p => p.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin());
+});
+builder.Services.AddHostedService<IdentitySeedWorker>();
 
 var app = builder.Build();
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "identity" }));
 app.MapControllers();
-app.MapRazorPages();
 
 app.Run();
