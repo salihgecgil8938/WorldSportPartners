@@ -111,52 +111,113 @@ async function save() {
 </script>
 
 <template>
-  <form class="wsp-panel wsp-stack" @submit.prevent="save">
-    <div>
-      <h1>{{ t('profile.title') }}</h1>
-      <p class="wsp-muted">{{ t('profile.hint') }}</p>
-    </div>
-    <label class="wsp-label">{{ t('profile.displayName') }}
-      <input v-model="displayName" class="wsp-input" required />
-    </label>
-    <label class="wsp-label">{{ t('profile.country') }}
-      <select v-model="countryId" class="wsp-select">
-        <option value="">—</option>
-        <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-      </select>
-    </label>
-    <label v-if="cities.length" class="wsp-label">{{ t('profile.city') }}
-      <select v-model="cityId" class="wsp-select">
-        <option value="">—</option>
-        <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-      </select>
-    </label>
-    <label v-if="districts.length" class="wsp-label">{{ t('profile.district') }}
-      <select v-model="districtId" class="wsp-select">
-        <option value="">—</option>
-        <option v-for="d in districts" :key="d.id" :value="d.id">{{ locName(d) }}</option>
-      </select>
-    </label>
-    <label class="wsp-label">{{ t('profile.sport') }}
-      <select v-model="sportId" class="wsp-select">
-        <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
-      </select>
-    </label>
-    <label class="wsp-label">{{ t('profile.level') }}
-      <select v-model="level" class="wsp-select">
-        <option value="beginner">{{ t('levels.beginner') }}</option>
-        <option value="intermediate">{{ t('levels.intermediate') }}</option>
-        <option value="advanced">{{ t('levels.advanced') }}</option>
-      </select>
-    </label>
-    <label class="wsp-label">{{ t('profile.club') }}<input v-model="club" class="wsp-input" /></label>
-    <label class="wsp-label">{{ t('profile.availability') }}<input v-model="availability" class="wsp-input" /></label>
-    <p v-if="error" class="wsp-err">{{ error }}</p>
-    <p v-if="message" class="wsp-ok">{{ message }}</p>
-    <button class="wsp-btn" type="submit">{{ t('profile.save') }}</button>
-  </form>
+  <div class="page wsp-stack">
+    <header class="banner">
+      <img
+        class="banner-media"
+        src="/images/atmosphere-paddle.jpg"
+        alt=""
+        width="1200"
+        height="900"
+        loading="lazy"
+        decoding="async"
+      />
+      <div class="banner-veil" aria-hidden="true" />
+      <div class="banner-copy">
+        <h1>{{ t('profile.title') }}</h1>
+        <p>{{ t('profile.hint') }}</p>
+      </div>
+    </header>
+
+    <form class="wsp-panel form wsp-stack" @submit.prevent="save">
+      <label class="wsp-label">{{ t('profile.displayName') }}
+        <input v-model="displayName" class="wsp-input" required />
+      </label>
+      <div class="loc-grid">
+        <label class="wsp-label">{{ t('profile.country') }}
+          <select v-model="countryId" class="wsp-select">
+            <option value="">—</option>
+            <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+          </select>
+        </label>
+        <label v-if="cities.length" class="wsp-label">{{ t('profile.city') }}
+          <select v-model="cityId" class="wsp-select">
+            <option value="">—</option>
+            <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+          </select>
+        </label>
+        <label v-if="districts.length" class="wsp-label">{{ t('profile.district') }}
+          <select v-model="districtId" class="wsp-select">
+            <option value="">—</option>
+            <option v-for="d in districts" :key="d.id" :value="d.id">{{ locName(d) }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="loc-grid">
+        <label class="wsp-label">{{ t('profile.sport') }}
+          <select v-model="sportId" class="wsp-select">
+            <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+        </label>
+        <label class="wsp-label">{{ t('profile.level') }}
+          <select v-model="level" class="wsp-select">
+            <option value="beginner">{{ t('levels.beginner') }}</option>
+            <option value="intermediate">{{ t('levels.intermediate') }}</option>
+            <option value="advanced">{{ t('levels.advanced') }}</option>
+          </select>
+        </label>
+      </div>
+      <label class="wsp-label">{{ t('profile.club') }}<input v-model="club" class="wsp-input" /></label>
+      <label class="wsp-label">{{ t('profile.availability') }}<input v-model="availability" class="wsp-input" /></label>
+      <p v-if="error" class="wsp-err">{{ error }}</p>
+      <p v-if="message" class="wsp-ok">{{ message }}</p>
+      <button class="wsp-btn" type="submit">{{ t('profile.save') }}</button>
+    </form>
+  </div>
 </template>
 
 <style scoped>
-h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
+.banner {
+  position: relative;
+  min-height: clamp(120px, 18vw, 160px);
+  overflow: hidden;
+  border-radius: 20px;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+}
+.banner-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 60% 50%;
+  z-index: 0;
+}
+.banner-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(95deg, rgba(247,251,250,.94) 0%, rgba(247,251,250,.7) 48%, rgba(247,251,250,.25) 100%);
+}
+.banner-copy {
+  position: relative;
+  z-index: 2;
+  padding: clamp(1rem, 2.5vw, 1.35rem);
+  max-width: 36rem;
+}
+h1 { margin: 0 0 .3rem; font-size: clamp(1.45rem, 3vw, 1.7rem); }
+.banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.5; }
+.form { max-width: 720px; }
+.loc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: .85rem;
+}
+@media (max-width: 560px) {
+  .banner-veil {
+    background: linear-gradient(180deg, rgba(247,251,250,.5) 0%, rgba(247,251,250,.92) 100%);
+  }
+}
 </style>

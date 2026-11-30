@@ -27,6 +27,7 @@ onMounted(async () => {
         width="1920"
         height="1080"
         fetchpriority="high"
+        decoding="async"
       />
       <div class="hero-veil" aria-hidden="true" />
       <div class="hero-copy">
@@ -78,6 +79,7 @@ onMounted(async () => {
         width="1600"
         height="900"
         loading="lazy"
+        decoding="async"
       />
       <div class="moment-veil" aria-hidden="true" />
       <div class="moment-copy">
@@ -103,7 +105,7 @@ onMounted(async () => {
 .home { display: grid; gap: 0; }
 .hero {
   position: relative;
-  min-height: min(88vh, 720px);
+  min-height: clamp(420px, 78vh, 680px);
   display: grid;
   align-items: end;
   overflow: hidden;
@@ -115,7 +117,7 @@ onMounted(async () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
+  object-position: 68% 28%;
   z-index: 0;
   transform: scale(1.02);
   animation: slowZoom 18s ease-in-out infinite alternate;
@@ -125,8 +127,8 @@ onMounted(async () => {
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(100deg, rgba(247, 251, 250, 0.92) 0%, rgba(247, 251, 250, 0.72) 36%, rgba(247, 251, 250, 0.18) 66%, rgba(238, 245, 244, 0.08) 100%),
-    linear-gradient(0deg, rgba(244, 241, 238, 0.5) 0%, transparent 42%);
+    linear-gradient(105deg, rgba(247, 251, 250, 0.94) 0%, rgba(247, 251, 250, 0.82) 32%, rgba(247, 251, 250, 0.28) 58%, rgba(247, 251, 250, 0.05) 100%),
+    linear-gradient(0deg, rgba(244, 241, 238, 0.45) 0%, transparent 38%);
 }
 .hero-copy {
   position: relative;
@@ -134,80 +136,78 @@ onMounted(async () => {
   max-width: 1040px;
   width: 100%;
   margin: 0 auto;
-  padding: 4.5rem 1.5rem 3rem;
+  padding: clamp(2.5rem, 6vw, 4.75rem) clamp(1.1rem, 3vw, 1.5rem) clamp(2rem, 4vw, 3rem);
   display: grid;
   gap: 0.85rem;
 }
 @keyframes slowZoom {
   from { transform: scale(1.02); }
-  to { transform: scale(1.07); }
+  to { transform: scale(1.06); }
 }
 .brand-line {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 6.5vw, 4.3rem);
+  font-size: clamp(2.2rem, 6vw, 4.2rem);
   font-weight: 700;
   line-height: 1.02;
   color: var(--wsp-ink);
-  text-shadow: 0 1px 0 rgba(255,255,255,.35);
+  max-width: 14ch;
 }
 h1 {
   margin: 0;
-  font-size: clamp(1.25rem, 2.3vw, 1.7rem);
+  font-size: clamp(1.15rem, 2.2vw, 1.65rem);
   font-weight: 500;
   color: var(--wsp-accent-strong);
   max-width: 22ch;
 }
 .lead {
-  max-width: 34rem;
+  max-width: min(34rem, 100%);
   color: var(--wsp-muted);
   line-height: 1.65;
   margin: 0;
-  font-size: 1.05rem;
+  font-size: clamp(0.98rem, 1.5vw, 1.08rem);
 }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .35rem; }
 .hero .wsp-btn.ghost {
-  background: rgba(255,255,255,.78);
+  background: rgba(255,255,255,.82);
   backdrop-filter: blur(8px);
 }
 
 .body {
   display: grid;
-  gap: 1.6rem;
-  padding: 1.75rem 1.5rem;
+  gap: 1.4rem;
+  padding: clamp(1.25rem, 3vw, 1.85rem) clamp(1.1rem, 3vw, 1.5rem);
   max-width: 1040px;
   margin: 0 auto;
   width: 100%;
 }
 .body.tail { padding-bottom: 2.5rem; }
 
-.stats-head h2 { margin: 0 0 .2rem; font-size: 1.35rem; }
+.stats-head h2 { margin: 0 0 .2rem; font-size: clamp(1.2rem, 2vw, 1.35rem); }
 .stats-head p { margin: 0 0 1.1rem; }
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .85rem;
+  gap: .75rem;
 }
 .stat-grid article {
-  padding: 1.05rem 1rem;
+  padding: 1rem .9rem;
   border-radius: 16px;
   background: linear-gradient(160deg, rgba(216,239,233,.85), rgba(255,255,255,.55));
   border: 1px solid rgba(95,158,148,.14);
-  transition: transform .2s ease;
 }
-.stat-grid article:hover { transform: translateY(-2px); }
 .num {
   display: block;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.8vw, 2.3rem);
+  font-size: clamp(1.55rem, 3.5vw, 2.25rem);
   font-weight: 700;
   color: var(--wsp-accent-strong);
 }
-.lbl { color: var(--wsp-muted); font-size: .92rem; font-weight: 500; }
+.lbl { color: var(--wsp-muted); font-size: .9rem; font-weight: 500; }
 
 .moment {
   position: relative;
-  min-height: 300px;
+  min-height: clamp(240px, 42vw, 360px);
   overflow: hidden;
   display: grid;
   align-items: end;
@@ -219,14 +219,14 @@ h1 {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 40%;
+  object-position: center 42%;
   z-index: 0;
 }
 .moment-veil {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(0deg, rgba(42,51,64,.55) 0%, rgba(42,51,64,.15) 55%, transparent 100%);
+  background: linear-gradient(0deg, rgba(42,51,64,.62) 0%, rgba(42,51,64,.22) 48%, rgba(42,51,64,.08) 100%);
 }
 .moment-copy {
   position: relative;
@@ -234,29 +234,43 @@ h1 {
   max-width: 1040px;
   width: 100%;
   margin: 0 auto;
-  padding: 2.5rem 1.5rem;
+  padding: clamp(1.6rem, 4vw, 2.6rem) clamp(1.1rem, 3vw, 1.5rem);
   color: #f7fbfa;
 }
 .moment-copy h2 {
   margin: 0 0 .45rem;
-  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-size: clamp(1.35rem, 3vw, 2rem);
   color: #f7fbfa;
 }
 .moment-copy p {
   margin: 0;
   max-width: 36rem;
-  color: rgba(247,251,250,.88);
+  color: rgba(247,251,250,.9);
   line-height: 1.6;
-  font-size: 1.05rem;
+  font-size: clamp(0.98rem, 1.6vw, 1.08rem);
 }
 
 .quick h2 { margin: 0 0 .9rem; font-size: 1.2rem; }
 
-@media (max-width: 800px) {
-  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .hero-media { object-position: 62% 22%; }
   .hero-veil {
     background:
-      linear-gradient(180deg, rgba(247,251,250,.88) 0%, rgba(247,251,250,.55) 48%, rgba(247,251,250,.72) 100%);
+      linear-gradient(180deg, rgba(247,251,250,.78) 0%, rgba(247,251,250,.55) 40%, rgba(247,251,250,.88) 100%);
   }
+  .hero { align-items: end; min-height: clamp(460px, 86vh, 640px); }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .moment-media { object-position: 55% 35%; }
+}
+
+@media (max-width: 520px) {
+  .actions { width: 100%; }
+  .actions .wsp-btn { flex: 1 1 auto; min-width: 140px; }
+  .hero-media { object-position: 70% 18%; }
+  .moment { min-height: 220px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-media { animation: none; }
 }
 </style>

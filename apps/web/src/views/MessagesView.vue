@@ -79,10 +79,19 @@ h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
 .pick { max-width: 420px; }
 .thread { display: grid; gap: .55rem; min-height: 240px; }
 .bubble {
-  background: rgba(255,255,255,.06); padding: .75rem .95rem; border-radius: 14px;
-  max-width: 80%; display: grid; gap: .2rem;
+  background: rgba(255,255,255,.75);
+  border: 1px solid rgba(95,158,148,.14);
+  padding: .75rem .95rem;
+  border-radius: 14px;
+  max-width: min(80%, 34rem);
+  display: grid;
+  gap: .2rem;
 }
-.bubble.mine { justify-self: end; background: rgba(20,184,166,.22); border: 1px solid rgba(94,234,212,.2); }
+.bubble.mine {
+  justify-self: end;
+  background: rgba(216,239,233,.85);
+  border: 1px solid rgba(95,158,148,.22);
+}
 .bubble small { opacity: .6; font-size: .75rem; }
 .composer { display: flex; gap: .5rem; margin-top: .35rem; }
 .composer .wsp-input { flex: 1; }

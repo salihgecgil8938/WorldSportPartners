@@ -112,7 +112,19 @@ nav a.router-link-active { color: var(--wsp-ink); }
   max-width: none;
   margin: 0;
 }
-@media (max-width: 720px) {
-  .top { flex-direction: column; align-items: flex-start; }
+@media (max-width: 860px) {
+  .top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .85rem;
+  }
+  nav {
+    gap: .55rem .7rem;
+    font-size: .9rem;
+  }
+  .name { font-size: 1.15rem; }
+}
+@media (max-width: 520px) {
+  .main { padding: 1rem; }
 }
 </style>

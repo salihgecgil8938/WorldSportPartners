@@ -58,35 +58,48 @@ async function request(toUserProfileId: string) {
 <template>
   <div class="page wsp-stack">
     <header class="banner">
-      <img class="banner-media" src="/images/atmosphere-paddle.jpg" alt="" width="1200" height="900" loading="lazy" />
+      <img
+        class="banner-media"
+        src="/images/partners-arrival.jpg"
+        alt=""
+        width="1600"
+        height="900"
+        loading="lazy"
+        decoding="async"
+      />
       <div class="banner-veil" aria-hidden="true" />
       <div class="banner-copy">
         <h1>{{ t('search.title') }}</h1>
         <p>{{ t('search.sub') }}</p>
       </div>
     </header>
-    <div class="wsp-panel filters wsp-row">
-      <select v-model="sportId" class="wsp-select grow">
-        <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
-      </select>
-      <select v-model="countryId" class="wsp-select grow" @change="onCountry">
-        <option value="">{{ t('profile.country') }}</option>
-        <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-      </select>
-      <select v-model="locationId" class="wsp-select grow">
-        <option :value="countryId || ''">{{ t('profile.city') }}</option>
-        <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-      </select>
-      <select v-model="level" class="wsp-select">
-        <option value="">{{ t('profile.level') }}</option>
-        <option value="beginner">{{ t('levels.beginner') }}</option>
-        <option value="intermediate">{{ t('levels.intermediate') }}</option>
-        <option value="advanced">{{ t('levels.advanced') }}</option>
-      </select>
-      <button type="button" class="wsp-btn" @click="run">{{ t('search.run') }}</button>
+
+    <div class="wsp-panel filters">
+      <div class="filters-grid">
+        <select v-model="sportId" class="wsp-select">
+          <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
+        </select>
+        <select v-model="countryId" class="wsp-select" @change="onCountry">
+          <option value="">{{ t('profile.country') }}</option>
+          <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+        </select>
+        <select v-model="locationId" class="wsp-select">
+          <option :value="countryId || ''">{{ t('profile.city') }}</option>
+          <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+        </select>
+        <select v-model="level" class="wsp-select">
+          <option value="">{{ t('profile.level') }}</option>
+          <option value="beginner">{{ t('levels.beginner') }}</option>
+          <option value="intermediate">{{ t('levels.intermediate') }}</option>
+          <option value="advanced">{{ t('levels.advanced') }}</option>
+        </select>
+        <button type="button" class="wsp-btn run" @click="run">{{ t('search.run') }}</button>
+      </div>
     </div>
+
     <p v-if="error" class="wsp-err">{{ error }}</p>
     <p v-if="note" class="wsp-ok">{{ note }}</p>
+
     <ul class="list">
       <li v-for="r in results" :key="r.profileId" class="wsp-panel card">
         <div>
@@ -102,7 +115,7 @@ async function request(toUserProfileId: string) {
 <style scoped>
 .banner {
   position: relative;
-  min-height: 168px;
+  min-height: clamp(140px, 22vw, 200px);
   overflow: hidden;
   border-radius: 20px;
   isolation: isolate;
@@ -115,24 +128,54 @@ async function request(toUserProfileId: string) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 55%;
+  object-position: center 32%;
   z-index: 0;
 }
 .banner-veil {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(90deg, rgba(247,251,250,.92) 0%, rgba(247,251,250,.55) 55%, rgba(247,251,250,.2) 100%);
+  background: linear-gradient(95deg, rgba(247,251,250,.94) 0%, rgba(247,251,250,.72) 42%, rgba(247,251,250,.28) 100%);
 }
 .banner-copy {
   position: relative;
   z-index: 2;
-  padding: 1.35rem 1.4rem;
+  padding: clamp(1.1rem, 3vw, 1.5rem);
+  max-width: 34rem;
 }
-h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
-.banner-copy p { margin: 0; color: var(--wsp-muted); }
-.filters .grow { flex: 1 1 160px; min-width: 140px; }
+h1 { margin: 0 0 .3rem; font-size: clamp(1.45rem, 3vw, 1.75rem); }
+.banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.5; }
+
+.filters-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: .65rem;
+  align-items: center;
+}
+.run { white-space: nowrap; }
+
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
-.card { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+.card {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
 .card p { margin: .25rem 0 0; }
+
+@media (max-width: 900px) {
+  .filters-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .run { grid-column: 1 / -1; width: 100%; }
+}
+
+@media (max-width: 560px) {
+  .banner-media { object-position: 65% 28%; }
+  .banner-veil {
+    background: linear-gradient(180deg, rgba(247,251,250,.55) 0%, rgba(247,251,250,.92) 100%);
+  }
+  .filters-grid { grid-template-columns: 1fr; }
+}
 </style>
