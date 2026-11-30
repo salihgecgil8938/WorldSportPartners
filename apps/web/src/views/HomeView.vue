@@ -19,94 +19,168 @@ onMounted(async () => {
 
 <template>
   <div class="home">
-    <section class="hero">
-      <p class="brand-line">{{ t('brand') }}</p>
-      <h1>{{ t('tagline') }}</h1>
-      <p class="lead">{{ auth.isAuthenticated ? t('home.loggedLead') : t('home.lead') }}</p>
-      <div class="actions">
-        <router-link class="wsp-btn" :to="auth.isAuthenticated ? '/search' : '/register'">
-          {{ auth.isAuthenticated ? t('home.ctaSearch') : t('home.cta') }}
-        </router-link>
-        <router-link v-if="!auth.isAuthenticated" class="wsp-btn ghost" to="/login">{{ t('nav.login') }}</router-link>
-        <router-link v-else class="wsp-btn ghost" to="/profile">{{ t('nav.profile') }}</router-link>
+    <section class="hero" aria-label="hero">
+      <img
+        class="hero-media"
+        src="/images/hero-table-tennis.jpg"
+        alt=""
+        width="1920"
+        height="1080"
+        fetchpriority="high"
+      />
+      <div class="hero-veil" aria-hidden="true" />
+      <div class="hero-copy">
+        <p class="brand-line">{{ t('brand') }}</p>
+        <h1>{{ t('tagline') }}</h1>
+        <p class="lead">{{ auth.isAuthenticated ? t('home.loggedLead') : t('home.lead') }}</p>
+        <div class="actions">
+          <router-link class="wsp-btn" :to="auth.isAuthenticated ? '/search' : '/register'">
+            {{ auth.isAuthenticated ? t('home.ctaSearch') : t('home.cta') }}
+          </router-link>
+          <router-link v-if="!auth.isAuthenticated" class="wsp-btn ghost" to="/login">{{ t('nav.login') }}</router-link>
+          <router-link v-else class="wsp-btn ghost" to="/profile">{{ t('nav.profile') }}</router-link>
+        </div>
       </div>
     </section>
 
-    <section class="stats wsp-panel" :aria-label="t('home.statsTitle')">
-      <header class="stats-head">
-        <h2>{{ t('home.statsTitle') }}</h2>
-        <p class="wsp-muted">{{ t('home.statsSub') }}</p>
-      </header>
-      <div class="stat-grid">
-        <article>
-          <span class="num">{{ stats.athletes }}</span>
-          <span class="lbl">{{ t('home.statAthletes') }}</span>
-        </article>
-        <article>
-          <span class="num">{{ stats.countries }}</span>
-          <span class="lbl">{{ t('home.statCountries') }}</span>
-        </article>
-        <article>
-          <span class="num">{{ stats.cities }}</span>
-          <span class="lbl">{{ t('home.statCities') }}</span>
-        </article>
-        <article>
-          <span class="num">{{ stats.districts }}</span>
-          <span class="lbl">{{ t('home.statDistricts') }}</span>
-        </article>
+    <div class="body">
+      <section class="stats wsp-panel" :aria-label="t('home.statsTitle')">
+        <header class="stats-head">
+          <h2>{{ t('home.statsTitle') }}</h2>
+          <p class="wsp-muted">{{ t('home.statsSub') }}</p>
+        </header>
+        <div class="stat-grid">
+          <article>
+            <span class="num">{{ stats.athletes }}</span>
+            <span class="lbl">{{ t('home.statAthletes') }}</span>
+          </article>
+          <article>
+            <span class="num">{{ stats.countries }}</span>
+            <span class="lbl">{{ t('home.statCountries') }}</span>
+          </article>
+          <article>
+            <span class="num">{{ stats.cities }}</span>
+            <span class="lbl">{{ t('home.statCities') }}</span>
+          </article>
+          <article>
+            <span class="num">{{ stats.districts }}</span>
+            <span class="lbl">{{ t('home.statDistricts') }}</span>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <section class="moment" :aria-label="t('home.momentTitle')">
+      <img
+        class="moment-media"
+        src="/images/partners-arrival.jpg"
+        alt=""
+        width="1600"
+        height="900"
+        loading="lazy"
+      />
+      <div class="moment-veil" aria-hidden="true" />
+      <div class="moment-copy">
+        <h2>{{ t('home.momentTitle') }}</h2>
+        <p>{{ t('home.momentLead') }}</p>
       </div>
     </section>
 
-    <section v-if="auth.isAuthenticated" class="quick wsp-panel">
-      <h2>{{ t('home.quickTitle') }}</h2>
-      <div class="wsp-row">
-        <router-link class="wsp-btn" to="/search">{{ t('nav.search') }}</router-link>
-        <router-link class="wsp-btn ghost" to="/requests">{{ t('nav.requests') }}</router-link>
-        <router-link class="wsp-btn ghost" to="/messages">{{ t('nav.messages') }}</router-link>
-      </div>
-    </section>
+    <div v-if="auth.isAuthenticated" class="body tail">
+      <section class="quick wsp-panel">
+        <h2>{{ t('home.quickTitle') }}</h2>
+        <div class="wsp-row">
+          <router-link class="wsp-btn" to="/search">{{ t('nav.search') }}</router-link>
+          <router-link class="wsp-btn ghost" to="/requests">{{ t('nav.requests') }}</router-link>
+          <router-link class="wsp-btn ghost" to="/messages">{{ t('nav.messages') }}</router-link>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.home { display: grid; gap: 1.6rem; }
+.home { display: grid; gap: 0; }
 .hero {
-  min-height: min(64vh, 520px);
-  display: flex; flex-direction: column; justify-content: center; gap: .9rem;
-  padding: 1.25rem 0 .75rem;
   position: relative;
+  min-height: min(88vh, 720px);
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  isolation: isolate;
 }
-.hero::before {
-  content: "";
-  position: absolute; inset: -1.2rem -1rem auto;
-  height: 72%;
+.hero-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+  z-index: 0;
+  transform: scale(1.02);
+  animation: slowZoom 18s ease-in-out infinite alternate;
+}
+.hero-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   background:
-    radial-gradient(ellipse at 5% 35%, rgba(168,216,208,.45), transparent 48%),
-    radial-gradient(ellipse at 85% 5%, rgba(186,210,230,.4), transparent 42%);
-  z-index: -1;
-  animation: drift 12s ease-in-out infinite alternate;
+    linear-gradient(100deg, rgba(247, 251, 250, 0.92) 0%, rgba(247, 251, 250, 0.72) 36%, rgba(247, 251, 250, 0.18) 66%, rgba(238, 245, 244, 0.08) 100%),
+    linear-gradient(0deg, rgba(244, 241, 238, 0.5) 0%, transparent 42%);
 }
-@keyframes drift {
-  from { transform: translateY(0); opacity: .9; }
-  to { transform: translateY(8px); opacity: 1; }
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 4.5rem 1.5rem 3rem;
+  display: grid;
+  gap: 0.85rem;
+}
+@keyframes slowZoom {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.07); }
 }
 .brand-line {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 6.5vw, 4.2rem);
+  font-size: clamp(2.5rem, 6.5vw, 4.3rem);
   font-weight: 700;
   line-height: 1.02;
   color: var(--wsp-ink);
+  text-shadow: 0 1px 0 rgba(255,255,255,.35);
 }
 h1 {
   margin: 0;
-  font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+  font-size: clamp(1.25rem, 2.3vw, 1.7rem);
   font-weight: 500;
   color: var(--wsp-accent-strong);
   max-width: 22ch;
 }
-.lead { max-width: 36rem; color: var(--wsp-muted); line-height: 1.65; margin: 0; font-size: 1.05rem; }
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .4rem; }
+.lead {
+  max-width: 34rem;
+  color: var(--wsp-muted);
+  line-height: 1.65;
+  margin: 0;
+  font-size: 1.05rem;
+}
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .35rem; }
+.hero .wsp-btn.ghost {
+  background: rgba(255,255,255,.78);
+  backdrop-filter: blur(8px);
+}
+
+.body {
+  display: grid;
+  gap: 1.6rem;
+  padding: 1.75rem 1.5rem;
+  max-width: 1040px;
+  margin: 0 auto;
+  width: 100%;
+}
+.body.tail { padding-bottom: 2.5rem; }
+
 .stats-head h2 { margin: 0 0 .2rem; font-size: 1.35rem; }
 .stats-head p { margin: 0 0 1.1rem; }
 .stat-grid {
@@ -130,8 +204,59 @@ h1 {
   color: var(--wsp-accent-strong);
 }
 .lbl { color: var(--wsp-muted); font-size: .92rem; font-weight: 500; }
+
+.moment {
+  position: relative;
+  min-height: 300px;
+  overflow: hidden;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+}
+.moment-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  z-index: 0;
+}
+.moment-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(0deg, rgba(42,51,64,.55) 0%, rgba(42,51,64,.15) 55%, transparent 100%);
+}
+.moment-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+  color: #f7fbfa;
+}
+.moment-copy h2 {
+  margin: 0 0 .45rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  color: #f7fbfa;
+}
+.moment-copy p {
+  margin: 0;
+  max-width: 36rem;
+  color: rgba(247,251,250,.88);
+  line-height: 1.6;
+  font-size: 1.05rem;
+}
+
 .quick h2 { margin: 0 0 .9rem; font-size: 1.2rem; }
+
 @media (max-width: 800px) {
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-veil {
+    background:
+      linear-gradient(180deg, rgba(247,251,250,.88) 0%, rgba(247,251,250,.55) 48%, rgba(247,251,250,.72) 100%);
+  }
 }
 </style>

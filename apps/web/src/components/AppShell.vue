@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
+
+const fullBleed = computed(() => ['home', 'login', 'register'].includes(String(route.name)))
 
 function setLang(lang: string) {
   locale.value = lang
@@ -45,14 +49,14 @@ function logout() {
         </span>
       </nav>
     </header>
-    <main class="main">
+    <main class="main" :class="{ bleed: fullBleed }">
       <slot />
     </main>
   </div>
 </template>
 
 <style scoped>
-.shell { position: relative; min-height: 100vh; }
+.shell { position: relative; min-height: 100vh; overflow-x: clip; }
 .ambient {
   pointer-events: none;
   position: fixed; inset: 0;
@@ -98,7 +102,16 @@ nav a.router-link-active { color: var(--wsp-ink); }
   color: var(--wsp-accent-ink);
   border-color: transparent;
 }
-.main { padding: 1.5rem; max-width: 1040px; margin: 0 auto; }
+.main {
+  padding: 1.5rem;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.main.bleed {
+  padding: 0;
+  max-width: none;
+  margin: 0;
+}
 @media (max-width: 720px) {
   .top { flex-direction: column; align-items: flex-start; }
 }

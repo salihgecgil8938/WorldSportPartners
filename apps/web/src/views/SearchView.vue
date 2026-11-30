@@ -57,10 +57,14 @@ async function request(toUserProfileId: string) {
 
 <template>
   <div class="page wsp-stack">
-    <div>
-      <h1>{{ t('search.title') }}</h1>
-      <p class="wsp-muted">{{ t('search.sub') }}</p>
-    </div>
+    <header class="banner">
+      <img class="banner-media" src="/images/atmosphere-paddle.jpg" alt="" width="1200" height="900" loading="lazy" />
+      <div class="banner-veil" aria-hidden="true" />
+      <div class="banner-copy">
+        <h1>{{ t('search.title') }}</h1>
+        <p>{{ t('search.sub') }}</p>
+      </div>
+    </header>
     <div class="wsp-panel filters wsp-row">
       <select v-model="sportId" class="wsp-select grow">
         <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
@@ -96,7 +100,37 @@ async function request(toUserProfileId: string) {
 </template>
 
 <style scoped>
+.banner {
+  position: relative;
+  min-height: 168px;
+  overflow: hidden;
+  border-radius: 20px;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+}
+.banner-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  z-index: 0;
+}
+.banner-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(247,251,250,.92) 0%, rgba(247,251,250,.55) 55%, rgba(247,251,250,.2) 100%);
+}
+.banner-copy {
+  position: relative;
+  z-index: 2;
+  padding: 1.35rem 1.4rem;
+}
 h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
+.banner-copy p { margin: 0; color: var(--wsp-muted); }
 .filters .grow { flex: 1 1 160px; min-width: 140px; }
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
 .card { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
