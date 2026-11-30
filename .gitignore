@@ -1,0 +1,46 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.DotSettings.user
+project.lock.json
+artifacts/
+
+## Node / Vue
+node_modules/
+dist/
+dist-ssr/
+*.local
+.npm/
+.vite/
+
+## IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*~
+
+## Env / secrets
+.env
+.env.*
+!.env.example
+*.pfx
+appsettings.*.local.json
+
+## Logs / coverage
+*.log
+logs/
+coverage/
+*.coverage
+TestResults/
+
+## Misc
+*.swp
+*.tmp
+.cache/
