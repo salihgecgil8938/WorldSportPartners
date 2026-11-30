@@ -20,7 +20,10 @@ async function submit() {
     await auth.login(email.value, password.value)
     router.push((route.query.redirect as string) || '/profile')
   } catch (e: any) {
-    error.value = e.message || 'Error'
+    const raw = (e.message || '').toLowerCase()
+    if (raw.includes('email not confirmed')) error.value = t('auth.emailNotConfirmed')
+    else if (raw.includes('invalid credentials') || raw.includes('invalid_grant')) error.value = t('auth.invalidCredentials')
+    else error.value = e.message || 'Error'
   } finally {
     loading.value = false
   }

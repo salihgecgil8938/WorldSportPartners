@@ -24,7 +24,9 @@
     "confirmTitle": "E-posta onayı",
     "confirmSuccess": "E-posta onaylandı. Giriş yapabilirsin.",
     "captchaRequired": "Captcha’yı tamamla.",
-    "devCaptchaHint": "Turnstile site key yok — token: dev-bypass"
+    "devCaptchaHint": "Turnstile site key yok — token: dev-bypass",
+    "emailNotConfirmed": "E-posta henüz onaylanmamış. Mailpit’teki (http://127.0.0.1:8025) onay linkine tıkla.",
+    "invalidCredentials": "E-posta veya şifre hatalı."
   },
   "profile": {
     "title": "Profilin",

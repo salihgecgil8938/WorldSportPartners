@@ -24,7 +24,9 @@
     "confirmTitle": "Confirm email",
     "confirmSuccess": "Email confirmed. You can log in.",
     "captchaRequired": "Complete the captcha.",
-    "devCaptchaHint": "No Turnstile site key — enter token: dev-bypass"
+    "devCaptchaHint": "No Turnstile site key — enter token: dev-bypass",
+    "emailNotConfirmed": "Email not confirmed yet. Open the link in Mailpit (http://127.0.0.1:8025).",
+    "invalidCredentials": "Invalid email or password."
   },
   "profile": {
     "title": "Your profile",
