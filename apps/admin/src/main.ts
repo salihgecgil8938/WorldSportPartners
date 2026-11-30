@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createI18n } from 'vue-i18n'
 import PrimeVue from 'primevue/config'
-import Aura from '@primeuix/themes/aura'
+import Aura from '@primevue/themes/aura'
 import 'primeicons/primeicons.css'
 import './styles/theme.css'
 import App from './App.vue'

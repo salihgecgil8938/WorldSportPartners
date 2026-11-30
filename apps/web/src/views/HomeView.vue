@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from 'primevue/button'
 import { useAuthStore } from '../stores/auth'
 import { api } from '../api/client'
 
@@ -56,77 +55,82 @@ onMounted(async () => {
           <span class="lbl">{{ t('home.statDistricts') }}</span>
         </article>
       </div>
-      <p class="footnote wsp-muted">{{ t('home.europeNote') }}</p>
     </section>
 
     <section v-if="auth.isAuthenticated" class="quick wsp-panel">
       <h2>{{ t('home.quickTitle') }}</h2>
       <div class="wsp-row">
-        <Button :label="t('nav.search')" icon="pi pi-search" @click="$router.push('/search')" />
-        <Button :label="t('nav.requests')" icon="pi pi-users" severity="secondary" outlined @click="$router.push('/requests')" />
-        <Button :label="t('nav.messages')" icon="pi pi-comments" severity="secondary" outlined @click="$router.push('/messages')" />
+        <router-link class="wsp-btn" to="/search">{{ t('nav.search') }}</router-link>
+        <router-link class="wsp-btn ghost" to="/requests">{{ t('nav.requests') }}</router-link>
+        <router-link class="wsp-btn ghost" to="/messages">{{ t('nav.messages') }}</router-link>
       </div>
     </section>
   </div>
 </template>
 
 <style scoped>
-.home { display: grid; gap: 1.5rem; }
+.home { display: grid; gap: 1.6rem; }
 .hero {
-  min-height: min(68vh, 560px);
-  display: flex; flex-direction: column; justify-content: center; gap: .85rem;
-  padding: 1rem 0 0.5rem;
+  min-height: min(64vh, 520px);
+  display: flex; flex-direction: column; justify-content: center; gap: .9rem;
+  padding: 1.25rem 0 .75rem;
   position: relative;
 }
 .hero::before {
   content: "";
-  position: absolute; inset: -1rem -1rem auto;
-  height: 70%;
+  position: absolute; inset: -1.2rem -1rem auto;
+  height: 72%;
   background:
-    radial-gradient(ellipse at 0% 40%, rgba(45,212,191,.2), transparent 45%),
-    radial-gradient(ellipse at 80% 0%, rgba(15,118,110,.25), transparent 40%);
+    radial-gradient(ellipse at 5% 35%, rgba(168,216,208,.45), transparent 48%),
+    radial-gradient(ellipse at 85% 5%, rgba(186,210,230,.4), transparent 42%);
   z-index: -1;
+  animation: drift 12s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from { transform: translateY(0); opacity: .9; }
+  to { transform: translateY(8px); opacity: 1; }
 }
 .brand-line {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  font-size: clamp(2.5rem, 6.5vw, 4.2rem);
   font-weight: 700;
   line-height: 1.02;
-  color: #f0fdf9;
+  color: var(--wsp-ink);
 }
 h1 {
   margin: 0;
-  font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+  font-size: clamp(1.25rem, 2.3vw, 1.65rem);
   font-weight: 500;
-  color: #99f6e4;
-  max-width: 18ch;
+  color: var(--wsp-accent-strong);
+  max-width: 22ch;
 }
-.lead { max-width: 38rem; color: var(--wsp-muted); line-height: 1.6; margin: 0; }
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .35rem; }
-.stats-head h2 { margin: 0 0 .25rem; font-size: 1.35rem; }
-.stats-head p { margin: 0 0 1rem; }
+.lead { max-width: 36rem; color: var(--wsp-muted); line-height: 1.65; margin: 0; font-size: 1.05rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .4rem; }
+.stats-head h2 { margin: 0 0 .2rem; font-size: 1.35rem; }
+.stats-head p { margin: 0 0 1.1rem; }
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .85rem;
 }
 .stat-grid article {
-  padding: 1rem;
-  border-radius: 14px;
-  background: linear-gradient(160deg, rgba(45,212,191,.12), rgba(255,255,255,.03));
-  border: 1px solid rgba(148,233,214,.12);
+  padding: 1.05rem 1rem;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(216,239,233,.85), rgba(255,255,255,.55));
+  border: 1px solid rgba(95,158,148,.14);
+  transition: transform .2s ease;
 }
+.stat-grid article:hover { transform: translateY(-2px); }
 .num {
   display: block;
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-size: clamp(1.75rem, 3.8vw, 2.3rem);
   font-weight: 700;
-  color: #5eead4;
+  color: var(--wsp-accent-strong);
 }
-.lbl { color: var(--wsp-muted); font-size: .9rem; }
-.footnote { margin: 1rem 0 0; font-size: .85rem; }
-.quick h2 { margin: 0 0 .85rem; font-size: 1.2rem; }
+.lbl { color: var(--wsp-muted); font-size: .92rem; font-weight: 500; }
+.quick h2 { margin: 0 0 .9rem; font-size: 1.2rem; }
 @media (max-width: 800px) {
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

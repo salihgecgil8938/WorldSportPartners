@@ -1,6 +1,6 @@
 {
   "brand": "WorldSportPartners",
-  "tagline": "Find sport partners across Europe",
+  "tagline": "Find the right partner to play with",
   "nav": {
     "home": "Home",
     "search": "Search",
@@ -12,35 +12,35 @@
     "logout": "Log out"
   },
   "home": {
-    "cta": "Find a partner",
-    "ctaSearch": "Search partners",
-    "lead": "Table tennis first. Join with European locations, complete your profile, find partners.",
-    "loggedLead": "Welcome back — search, request, accept, and message.",
-    "statsTitle": "Community snapshot",
-    "statsSub": "Active athletes and the Europe location network",
+    "cta": "Get started",
+    "ctaSearch": "Find partners",
+    "lead": "Meet athletes across Europe, match by level and location, and get on the court together.",
+    "loggedLead": "Update your profile, discover nearby players, and plan your next match.",
+    "statsTitle": "Our European network",
+    "statsSub": "A growing community at a glance",
     "statAthletes": "Athletes",
     "statCountries": "Countries",
     "statCities": "Cities",
     "statDistricts": "Districts",
-    "europeNote": "Location seed is Europe for now; worldwide coverage comes later.",
-    "quickTitle": "Quick links"
+    "quickTitle": "Where to next?"
   },
   "auth": {
     "email": "Email",
     "password": "Password",
-    "loginTitle": "Log in",
-    "registerTitle": "Create account",
-    "registerSuccess": "Check your email to confirm (local: Mailpit).",
+    "loginTitle": "Welcome back",
+    "loginCta": "Log in",
+    "registerTitle": "Join the community",
+    "registerCta": "Create account",
+    "registerSuccess": "Great! Check your email to activate your account.",
     "confirmTitle": "Confirm email",
-    "confirmSuccess": "Email confirmed. You can log in.",
-    "captchaRequired": "Complete the captcha.",
-    "devCaptchaHint": "No Turnstile site key — enter token: dev-bypass",
-    "emailNotConfirmed": "Email not confirmed yet. Use the Mailpit confirmation link.",
-    "invalidCredentials": "Invalid email or password."
+    "confirmSuccess": "Email confirmed. You can log in now.",
+    "captchaRequired": "Please complete the verification.",
+    "emailNotConfirmed": "Email not confirmed yet. Use the confirmation link in your inbox.",
+    "invalidCredentials": "Incorrect email or password."
   },
   "profile": {
     "title": "Your profile",
-    "hint": "Table tennis fields and Europe location (country → city → district).",
+    "hint": "Add your location and sport details so partners can find you more easily.",
     "displayName": "Display name",
     "location": "Location",
     "country": "Country",
@@ -52,7 +52,7 @@
     "club": "Club",
     "availability": "Availability",
     "save": "Save",
-    "saved": "Profile saved."
+    "saved": "Your profile was updated."
   },
   "levels": {
     "beginner": "Beginner",
@@ -61,25 +61,25 @@
   },
   "search": {
     "title": "Find partners",
-    "sub": "Filter by sport, location, and level.",
+    "sub": "Explore by sport, location, and level.",
     "run": "Search",
     "request": "Send request",
     "requestSent": "Request sent.",
-    "empty": "No partners found."
+    "empty": "No partners match these filters yet."
   },
   "requests": {
     "title": "Partner requests",
-    "sub": "Manage incoming and outgoing requests.",
+    "sub": "Manage invitations you’ve sent and received.",
     "accept": "Accept",
-    "reject": "Reject",
+    "reject": "Decline",
     "incoming": "Incoming",
     "outgoing": "Outgoing"
   },
   "messages": {
     "title": "Messages",
-    "sub": "Only accepted partnerships.",
+    "sub": "Chat with your partners and plan a match.",
     "send": "Send",
-    "pick": "Pick an accepted partnership",
+    "pick": "Choose a partnership",
     "placeholder": "Write a message…"
   }
 }

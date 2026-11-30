@@ -50,5 +50,5 @@ async function toggle(u: any) {
 <style scoped>
 h1 { margin: 0 0 1rem; }
 table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: .55rem; border-bottom: 1px solid #334155; }
+th, td { text-align: left; padding: .55rem; border-bottom: 1px solid rgba(106,158,184,.18); }
 </style>

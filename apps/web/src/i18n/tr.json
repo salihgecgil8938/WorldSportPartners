@@ -1,6 +1,6 @@
 {
   "brand": "WorldSportPartners",
-  "tagline": "Avrupa’da spor partneri bul",
+  "tagline": "Birlikte oynamak için doğru partneri bul",
   "nav": {
     "home": "Ana sayfa",
     "search": "Ara",
@@ -12,35 +12,35 @@
     "logout": "Çıkış"
   },
   "home": {
-    "cta": "Partner bul",
+    "cta": "Hemen başla",
     "ctaSearch": "Partner ara",
-    "lead": "İlk spor: masa tenisi. Avrupa konumlarıyla kayıt ol, profilini doldur, partner bul.",
-    "loggedLead": "Topluluğa hoş geldin — ara, istek gönder, kabul et, mesajlaş.",
-    "statsTitle": "Topluluk anlık görünümü",
-    "statsSub": "Aktif sporcular ve Avrupa konum ağı",
+    "lead": "Avrupa’daki sporcularla tanış, seviyenize uygun partnerlerle eşleşin ve sahaya çıkın.",
+    "loggedLead": "Profilini güncelle, yakındaki sporcuları keşfet ve yeni bir maç planla.",
+    "statsTitle": "Avrupa ağımız",
+    "statsSub": "Büyüyen topluluğa göz at",
     "statAthletes": "Sporcu",
     "statCountries": "Ülke",
     "statCities": "Şehir",
     "statDistricts": "İlçe",
-    "europeNote": "Konum seed şimdilik Avrupa; dünya sonraki fazda genişler.",
-    "quickTitle": "Hızlı git"
+    "quickTitle": "Nereye gitmek istersin?"
   },
   "auth": {
     "email": "E-posta",
     "password": "Şifre",
-    "loginTitle": "Giriş yap",
-    "registerTitle": "Hesap oluştur",
-    "registerSuccess": "Hesabını doğrulamak için e-postanı kontrol et (lokal: Mailpit).",
+    "loginTitle": "Tekrar hoş geldin",
+    "loginCta": "Giriş yap",
+    "registerTitle": "Aramıza katıl",
+    "registerCta": "Hesap oluştur",
+    "registerSuccess": "Harika! Hesabını etkinleştirmek için e-postanı kontrol et.",
     "confirmTitle": "E-posta onayı",
-    "confirmSuccess": "E-posta onaylandı. Giriş yapabilirsin.",
-    "captchaRequired": "Captcha’yı tamamla.",
-    "devCaptchaHint": "Turnstile site key yok — token: dev-bypass",
-    "emailNotConfirmed": "E-posta henüz onaylanmamış. Mailpit’teki onay linkine tıkla.",
+    "confirmSuccess": "E-postan onaylandı. Artık giriş yapabilirsin.",
+    "captchaRequired": "Lütfen doğrulamayı tamamla.",
+    "emailNotConfirmed": "E-posta henüz onaylanmamış. Gelen kutundaki onay bağlantısını kullan.",
     "invalidCredentials": "E-posta veya şifre hatalı."
   },
   "profile": {
     "title": "Profilin",
-    "hint": "Masa tenisi alanları ve Avrupa konumu (ülke → şehir → ilçe).",
+    "hint": "Konumunu ve spor bilgilerini ekle; partnerler seni daha kolay bulsun.",
     "displayName": "Görünen ad",
     "location": "Konum",
     "country": "Ülke",
@@ -52,7 +52,7 @@
     "club": "Kulüp",
     "availability": "Müsaitlik",
     "save": "Kaydet",
-    "saved": "Profil kaydedildi."
+    "saved": "Profilin güncellendi."
   },
   "levels": {
     "beginner": "Başlangıç",
@@ -60,26 +60,26 @@
     "advanced": "İleri"
   },
   "search": {
-    "title": "Partner ara",
-    "sub": "Spor, konum ve seviyeye göre filtrele.",
+    "title": "Partner bul",
+    "sub": "Spor, konum ve seviyeye göre keşfet.",
     "run": "Ara",
     "request": "İstek gönder",
     "requestSent": "İstek gönderildi.",
-    "empty": "Partner bulunamadı."
+    "empty": "Bu filtrelerle henüz partner yok."
   },
   "requests": {
     "title": "Partner istekleri",
-    "sub": "Gelen ve giden istekleri yönet.",
-    "accept": "Kabul",
-    "reject": "Red",
+    "sub": "Gelen ve giden davetleri yönet.",
+    "accept": "Kabul et",
+    "reject": "Reddet",
     "incoming": "Gelen",
     "outgoing": "Giden"
   },
   "messages": {
     "title": "Mesajlar",
-    "sub": "Yalnızca kabul edilmiş partnerler.",
+    "sub": "Partnerlerinle sohbet et ve maç ayarla.",
     "send": "Gönder",
-    "pick": "Kabul edilmiş bir ortaklık seç",
-    "placeholder": "Mesaj yaz…"
+    "pick": "Bir partnerlik seç",
+    "placeholder": "Mesajını yaz…"
   }
 }

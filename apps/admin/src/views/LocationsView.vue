@@ -72,7 +72,7 @@ async function add() {
 <style scoped>
 h1 { margin: 0 0 .35rem; }
 .stack { display: grid; gap: .85rem; }
-label { display: grid; gap: .35rem; max-width: 480px; color: #94a3b8; }
+label { display: grid; gap: .35rem; max-width: 480px; color: var(--adm-muted); }
 .row { display: flex; gap: .5rem; flex-wrap: wrap; }
 ul { padding-left: 1.1rem; max-height: 320px; overflow: auto; margin: 0; }
 </style>

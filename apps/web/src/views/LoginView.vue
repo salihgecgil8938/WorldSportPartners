@@ -43,7 +43,7 @@ async function submit() {
       <input v-model="password" class="wsp-input" type="password" required minlength="8" autocomplete="current-password" />
     </label>
     <p v-if="error" class="wsp-err">{{ error }}</p>
-    <button class="wsp-btn" type="submit" :disabled="loading">{{ t('auth.loginTitle') }}</button>
+    <button class="wsp-btn" type="submit" :disabled="loading">{{ t('auth.loginCta') }}</button>
     <p class="wsp-muted">
       <router-link to="/register">{{ t('nav.register') }}</router-link>
     </p>
@@ -51,7 +51,14 @@ async function submit() {
 </template>
 
 <style scoped>
-.auth-card { max-width: 440px; margin: 1rem auto; }
-.eyebrow { margin: 0 0 .35rem; color: #5eead4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; }
-h1 { margin: 0; font-size: 1.8rem; }
+.auth-card { max-width: 440px; margin: 1.5rem auto; }
+.eyebrow {
+  margin: 0 0 .4rem;
+  color: var(--wsp-accent-strong);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-size: .75rem;
+}
+h1 { margin: 0; font-size: 1.85rem; }
 </style>

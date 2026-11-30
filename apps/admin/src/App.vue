@@ -47,23 +47,24 @@ function doLogout() {
 .top {
   display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(148,163,184,.15);
-  background: rgba(2, 6, 23, .55);
-  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(106,158,184,.16);
+  background: rgba(255, 255, 255, .7);
+  backdrop-filter: blur(12px);
 }
 .brand { display: flex; align-items: center; gap: .65rem; }
 .mark {
-  width: 2rem; height: 2rem; border-radius: 8px; display: grid; place-items: center;
-  font-size: .7rem; font-weight: 800; background: linear-gradient(135deg, #7dd3fc, #0284c7); color: #082f49;
+  width: 2rem; height: 2rem; border-radius: 10px; display: grid; place-items: center;
+  font-size: .7rem; font-weight: 800;
+  background: linear-gradient(135deg, #b7d4e4, #6a9eb8); color: #1e3a4a;
 }
 nav { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
-nav a { color: #94a3b8; text-decoration: none; }
-nav a.router-link-active { color: #fff; }
+nav a { color: var(--adm-muted); text-decoration: none; font-weight: 500; }
+nav a.router-link-active { color: var(--adm-ink); }
 button {
-  background: transparent; border: 1px solid #475569; color: #cbd5e1;
-  border-radius: 8px; padding: .25rem .55rem; cursor: pointer;
+  background: transparent; border: 1px solid rgba(106,119,136,.25); color: var(--adm-muted);
+  border-radius: 8px; padding: .25rem .55rem; cursor: pointer; font-weight: 600;
 }
-button.on { background: #0369a1; border-color: #0369a1; color: #fff; }
-button.ghost { border-color: #64748b; }
+button.on { background: #d7ebf3; border-color: transparent; color: #1e3a4a; }
+button.ghost { border-color: rgba(106,119,136,.25); }
 main { padding: 1.25rem; max-width: 1040px; margin: 0 auto; }
 </style>

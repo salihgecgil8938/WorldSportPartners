@@ -33,9 +33,16 @@ async function submit() {
 </template>
 
 <style scoped>
-.card { max-width: 420px; margin: 4rem auto; display: grid; gap: .8rem; }
-.eyebrow { margin: 0; color: #7dd3fc; text-transform: uppercase; letter-spacing: .06em; font-size: .75rem; font-weight: 700; }
+.card { max-width: 420px; margin: 4rem auto; display: grid; gap: .85rem; }
+.eyebrow {
+  margin: 0;
+  color: #5f8fa8;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: .75rem;
+  font-weight: 700;
+}
 h1 { margin: 0; }
-label { display: grid; gap: .3rem; color: #94a3b8; font-size: .9rem; }
-.err { color: #fca5a5; margin: 0; }
+label { display: grid; gap: .35rem; color: var(--adm-muted); font-size: .92rem; font-weight: 500; }
+.err { color: #c45c6a; margin: 0; }
 </style>

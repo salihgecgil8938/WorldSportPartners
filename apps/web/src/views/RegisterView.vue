@@ -64,15 +64,21 @@ async function submit() {
       <input v-model="password" class="wsp-input" type="password" required minlength="8" />
     </label>
     <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" data-callback="onTurnstileSuccess" />
-    <p v-else class="wsp-muted">{{ t('auth.devCaptchaHint') }}</p>
     <p v-if="error" class="wsp-err">{{ error }}</p>
     <p v-if="message" class="wsp-ok">{{ message }}</p>
-    <button class="wsp-btn" type="submit" :disabled="loading">{{ t('auth.registerTitle') }}</button>
+    <button class="wsp-btn" type="submit" :disabled="loading">{{ t('auth.registerCta') }}</button>
   </form>
 </template>
 
 <style scoped>
-.auth-card { max-width: 440px; margin: 1rem auto; }
-.eyebrow { margin: 0 0 .35rem; color: #5eead4; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .75rem; }
-h1 { margin: 0; font-size: 1.8rem; }
+.auth-card { max-width: 440px; margin: 1.5rem auto; }
+.eyebrow {
+  margin: 0 0 .4rem;
+  color: var(--wsp-accent-strong);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-size: .75rem;
+}
+h1 { margin: 0; font-size: 1.85rem; }
 </style>
