@@ -5,6 +5,7 @@ import { api } from '../api/client'
 
 const { t, locale } = useI18n()
 const displayName = ref('')
+const preferredVenue = ref('')
 const countryId = ref('')
 const cityId = ref('')
 const districtId = ref('')
@@ -16,8 +17,20 @@ const countries = ref<any[]>([])
 const cities = ref<any[]>([])
 const districts = ref<any[]>([])
 const sports = ref<any[]>([])
+const availabilities = ref<any[]>([])
+const ratings = ref<any>(null)
 const message = ref('')
 const error = ref('')
+
+const avCountryId = ref('')
+const avCityId = ref('')
+const avDistrictId = ref('')
+const avCities = ref<any[]>([])
+const avDistricts = ref<any[]>([])
+const avFrom = ref('')
+const avTo = ref('')
+const avVenue = ref('')
+const avNote = ref('')
 
 const locName = (l: any) => (locale.value === 'tr' ? l.nameTr : l.nameEn)
 
@@ -28,6 +41,9 @@ onMounted(async () => {
   try {
     const me = await api<any>('/api/profiles/me')
     displayName.value = me.displayName || ''
+    preferredVenue.value = me.preferredVenue || ''
+    ratings.value = me.ratings || null
+    availabilities.value = me.availabilities || []
     if (me.sportProfiles?.[0]) {
       const sp = me.sportProfiles[0]
       sportId.value = sp.sportId
@@ -35,9 +51,7 @@ onMounted(async () => {
       club.value = sp.club || ''
       availability.value = sp.availability || ''
     }
-    if (me.location) {
-      await hydrateLocation(me.location)
-    }
+    if (me.location) await hydrateLocation(me.location)
   } catch {
     /* new user */
   }
@@ -49,18 +63,14 @@ async function hydrateLocation(loc: any) {
     cities.value = await api(`/api/locations?parentId=${loc.id}`)
   } else if (loc.level === 1) {
     cityId.value = loc.id
-    const parent = loc.parentId
-    if (parent) {
-      countryId.value = parent
-      cities.value = await api(`/api/locations?parentId=${parent}`)
+    if (loc.parentId) {
+      countryId.value = loc.parentId
+      cities.value = await api(`/api/locations?parentId=${loc.parentId}`)
       districts.value = await api(`/api/locations?parentId=${loc.id}`)
     }
   } else if (loc.level === 2) {
     districtId.value = loc.id
-    // need parents: fetch all and walk — locations list by id not available; use parent chain via queries
-    // me.location only has direct fields; reload parents from search of cities
-    const allCountries = countries.value
-    for (const c of allCountries) {
+    for (const c of countries.value) {
       const cs = await api<any[]>(`/api/locations?parentId=${c.id}`)
       for (const city of cs) {
         const ds = await api<any[]>(`/api/locations?parentId=${city.id}`)
@@ -88,22 +98,77 @@ watch(cityId, async (id) => {
   districtId.value = ''
 })
 
+watch(avCountryId, async (id) => {
+  avCities.value = id ? await api(`/api/locations?parentId=${id}`) : []
+  avCityId.value = ''
+  avDistricts.value = []
+  avDistrictId.value = ''
+})
+
+watch(avCityId, async (id) => {
+  avDistricts.value = id ? await api(`/api/locations?parentId=${id}`) : []
+  avDistrictId.value = ''
+})
+
 async function save() {
   error.value = ''
   message.value = ''
   try {
-    await api('/api/profiles/me', {
+    const me = await api<any>('/api/profiles/me', {
       method: 'PUT',
       body: JSON.stringify({
         displayName: displayName.value,
         locationId: districtId.value || cityId.value || countryId.value || null,
+        preferredVenue: preferredVenue.value || null,
         sportId: sportId.value,
         level: level.value,
         club: club.value,
         availability: availability.value,
       }),
     })
+    ratings.value = me.ratings || ratings.value
+    availabilities.value = me.availabilities || availabilities.value
     message.value = t('profile.saved')
+  } catch (e: any) {
+    error.value = e.message
+  }
+}
+
+async function addAvailability() {
+  error.value = ''
+  message.value = ''
+  const locationId = avDistrictId.value || avCityId.value || avCountryId.value
+  if (!locationId || !avFrom.value || !avTo.value) {
+    error.value = t('profile.availabilityRequired')
+    return
+  }
+  try {
+    await api('/api/profiles/me/availabilities', {
+      method: 'POST',
+      body: JSON.stringify({
+        locationId,
+        fromDate: avFrom.value,
+        toDate: avTo.value,
+        venueName: avVenue.value || null,
+        note: avNote.value || null,
+      }),
+    })
+    const me = await api<any>('/api/profiles/me')
+    availabilities.value = me.availabilities || []
+    avFrom.value = ''
+    avTo.value = ''
+    avVenue.value = ''
+    avNote.value = ''
+    message.value = t('profile.availabilityAdded')
+  } catch (e: any) {
+    error.value = e.message
+  }
+}
+
+async function removeAvailability(id: string) {
+  try {
+    await api(`/api/profiles/me/availabilities/${id}`, { method: 'DELETE' })
+    availabilities.value = availabilities.value.filter((a) => a.id !== id)
   } catch (e: any) {
     error.value = e.message
   }
@@ -113,15 +178,7 @@ async function save() {
 <template>
   <div class="page wsp-stack">
     <header class="banner">
-      <img
-        class="banner-media"
-        src="/images/atmosphere-paddle.jpg"
-        alt=""
-        width="1200"
-        height="900"
-        loading="lazy"
-        decoding="async"
-      />
+      <img class="banner-media" src="/images/atmosphere-paddle.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async" />
       <div class="banner-veil" aria-hidden="true" />
       <div class="banner-copy">
         <h1>{{ t('profile.title') }}</h1>
@@ -129,9 +186,23 @@ async function save() {
       </div>
     </header>
 
+    <section v-if="ratings && ratings.ratingCount > 0" class="wsp-panel ratings">
+      <h2>{{ t('ratings.title') }}</h2>
+      <p class="overall">{{ ratings.overallRating.toFixed(1) }} <span>/ 5 · {{ ratings.ratingCount }} {{ t('ratings.count') }}</span></p>
+      <div class="dims">
+        <span>{{ t('ratings.reliability') }}: {{ ratings.avgReliability.toFixed(1) }}</span>
+        <span>{{ t('ratings.skillMatch') }}: {{ ratings.avgSkillMatch.toFixed(1) }}</span>
+        <span>{{ t('ratings.sportsmanship') }}: {{ ratings.avgSportsmanship.toFixed(1) }}</span>
+        <span>{{ t('ratings.communication') }}: {{ ratings.avgCommunication.toFixed(1) }}</span>
+      </div>
+    </section>
+
     <form class="wsp-panel form wsp-stack" @submit.prevent="save">
       <label class="wsp-label">{{ t('profile.displayName') }}
         <input v-model="displayName" class="wsp-input" required />
+      </label>
+      <label class="wsp-label">{{ t('profile.preferredVenue') }}
+        <input v-model="preferredVenue" class="wsp-input" :placeholder="t('profile.preferredVenuePh')" />
       </label>
       <div class="loc-grid">
         <label class="wsp-label">{{ t('profile.country') }}
@@ -169,10 +240,61 @@ async function save() {
       </div>
       <label class="wsp-label">{{ t('profile.club') }}<input v-model="club" class="wsp-input" /></label>
       <label class="wsp-label">{{ t('profile.availability') }}<input v-model="availability" class="wsp-input" /></label>
-      <p v-if="error" class="wsp-err">{{ error }}</p>
-      <p v-if="message" class="wsp-ok">{{ message }}</p>
       <button class="wsp-btn" type="submit">{{ t('profile.save') }}</button>
     </form>
+
+    <section class="wsp-panel wsp-stack">
+      <h2>{{ t('profile.presenceTitle') }}</h2>
+      <p class="wsp-muted">{{ t('profile.presenceHint') }}</p>
+      <ul class="av-list">
+        <li v-for="a in availabilities" :key="a.id">
+          <div>
+            <strong>{{ locName(a.location) }}</strong>
+            <span class="wsp-muted"> · {{ a.fromDate }} → {{ a.toDate }}</span>
+            <p v-if="a.venueName" class="wsp-muted">{{ a.venueName }}</p>
+          </div>
+          <button type="button" class="wsp-btn danger" @click="removeAvailability(a.id)">{{ t('profile.remove') }}</button>
+        </li>
+      </ul>
+      <div class="loc-grid">
+        <label class="wsp-label">{{ t('profile.country') }}
+          <select v-model="avCountryId" class="wsp-select">
+            <option value="">—</option>
+            <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+          </select>
+        </label>
+        <label v-if="avCities.length" class="wsp-label">{{ t('profile.city') }}
+          <select v-model="avCityId" class="wsp-select">
+            <option value="">—</option>
+            <option v-for="c in avCities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+          </select>
+        </label>
+        <label v-if="avDistricts.length" class="wsp-label">{{ t('profile.district') }}
+          <select v-model="avDistrictId" class="wsp-select">
+            <option value="">—</option>
+            <option v-for="d in avDistricts" :key="d.id" :value="d.id">{{ locName(d) }}</option>
+          </select>
+        </label>
+      </div>
+      <div class="loc-grid">
+        <label class="wsp-label">{{ t('profile.fromDate') }}
+          <input v-model="avFrom" class="wsp-input" type="date" />
+        </label>
+        <label class="wsp-label">{{ t('profile.toDate') }}
+          <input v-model="avTo" class="wsp-input" type="date" />
+        </label>
+        <label class="wsp-label">{{ t('profile.venueThere') }}
+          <input v-model="avVenue" class="wsp-input" />
+        </label>
+      </div>
+      <label class="wsp-label">{{ t('profile.note') }}
+        <input v-model="avNote" class="wsp-input" />
+      </label>
+      <button type="button" class="wsp-btn" @click="addAvailability">{{ t('profile.addPresence') }}</button>
+    </section>
+
+    <p v-if="error" class="wsp-err">{{ error }}</p>
+    <p v-if="message" class="wsp-ok">{{ message }}</p>
   </div>
 </template>
 
@@ -187,27 +309,16 @@ async function save() {
   align-items: end;
 }
 .banner-media {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 60% 50%;
-  z-index: 0;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 60% 50%; z-index: 0;
 }
 .banner-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+  position: absolute; inset: 0; z-index: 1;
   background: linear-gradient(95deg, rgba(247,251,250,.94) 0%, rgba(247,251,250,.7) 48%, rgba(247,251,250,.25) 100%);
 }
-.banner-copy {
-  position: relative;
-  z-index: 2;
-  padding: clamp(1rem, 2.5vw, 1.35rem);
-  max-width: 36rem;
-}
+.banner-copy { position: relative; z-index: 2; padding: clamp(1rem, 2.5vw, 1.35rem); max-width: 36rem; }
 h1 { margin: 0 0 .3rem; font-size: clamp(1.45rem, 3vw, 1.7rem); }
+h2 { margin: 0 0 .35rem; font-size: 1.2rem; }
 .banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.5; }
 .form { max-width: 720px; }
 .loc-grid {
@@ -215,9 +326,13 @@ h1 { margin: 0 0 .3rem; font-size: clamp(1.45rem, 3vw, 1.7rem); }
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: .85rem;
 }
-@media (max-width: 560px) {
-  .banner-veil {
-    background: linear-gradient(180deg, rgba(247,251,250,.5) 0%, rgba(247,251,250,.92) 100%);
-  }
+.ratings .overall { font-family: var(--font-display); font-size: 1.8rem; margin: .2rem 0 .6rem; }
+.ratings .overall span { font-family: var(--font-body); font-size: .95rem; color: var(--wsp-muted); font-weight: 500; }
+.dims { display: flex; flex-wrap: wrap; gap: .65rem 1.1rem; color: var(--wsp-muted); font-size: .92rem; }
+.av-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.av-list li {
+  display: flex; justify-content: space-between; gap: .75rem; align-items: center; flex-wrap: wrap;
+  padding: .65rem 0; border-bottom: 1px solid rgba(95,158,148,.12);
 }
+.av-list p { margin: .2rem 0 0; }
 </style>

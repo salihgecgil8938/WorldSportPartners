@@ -11,6 +11,7 @@ const sportId = ref('')
 const countryId = ref('')
 const locationId = ref('')
 const level = ref('')
+const date = ref('')
 const results = ref<any[]>([])
 const error = ref('')
 const note = ref('')
@@ -34,6 +35,7 @@ async function run() {
   const params = new URLSearchParams({ sportId: sportId.value })
   if (locationId.value) params.set('locationId', locationId.value)
   if (level.value) params.set('level', level.value)
+  if (date.value) params.set('date', date.value)
   try {
     results.value = await api(`/api/partners/search?${params}`)
     if (!results.value.length) note.value = t('search.empty')
@@ -58,15 +60,7 @@ async function request(toUserProfileId: string) {
 <template>
   <div class="page wsp-stack">
     <header class="banner">
-      <img
-        class="banner-media"
-        src="/images/partners-arrival.jpg"
-        alt=""
-        width="1600"
-        height="900"
-        loading="lazy"
-        decoding="async"
-      />
+      <img class="banner-media" src="/images/partners-arrival.jpg" alt="" width="1600" height="900" loading="lazy" decoding="async" />
       <div class="banner-veil" aria-hidden="true" />
       <div class="banner-copy">
         <h1>{{ t('search.title') }}</h1>
@@ -93,6 +87,7 @@ async function request(toUserProfileId: string) {
           <option value="intermediate">{{ t('levels.intermediate') }}</option>
           <option value="advanced">{{ t('levels.advanced') }}</option>
         </select>
+        <input v-model="date" class="wsp-input" type="date" :title="t('search.date')" />
         <button type="button" class="wsp-btn run" @click="run">{{ t('search.run') }}</button>
       </div>
     </div>
@@ -104,7 +99,15 @@ async function request(toUserProfileId: string) {
       <li v-for="r in results" :key="r.profileId" class="wsp-panel card">
         <div>
           <strong>{{ r.displayName }}</strong>
-          <p class="wsp-muted">{{ locName(r.location) }} · {{ r.level }} · {{ r.club }}</p>
+          <p class="wsp-muted">
+            {{ locName(r.location) }} · {{ r.level }}
+            <template v-if="r.preferredVenue"> · {{ r.preferredVenue }}</template>
+            <template v-else-if="r.club"> · {{ r.club }}</template>
+          </p>
+          <p v-if="r.ratings?.ratingCount" class="rating">
+            ★ {{ Number(r.ratings.overallRating).toFixed(1) }}
+            <span class="wsp-muted">({{ r.ratings.ratingCount }})</span>
+          </p>
         </div>
         <button type="button" class="wsp-btn" @click="request(r.profileId)">{{ t('search.request') }}</button>
       </li>
@@ -123,59 +126,34 @@ async function request(toUserProfileId: string) {
   align-items: end;
 }
 .banner-media {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 32%;
-  z-index: 0;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 32%; z-index: 0;
 }
 .banner-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+  position: absolute; inset: 0; z-index: 1;
   background: linear-gradient(95deg, rgba(247,251,250,.94) 0%, rgba(247,251,250,.72) 42%, rgba(247,251,250,.28) 100%);
 }
-.banner-copy {
-  position: relative;
-  z-index: 2;
-  padding: clamp(1.1rem, 3vw, 1.5rem);
-  max-width: 34rem;
-}
+.banner-copy { position: relative; z-index: 2; padding: clamp(1.1rem, 3vw, 1.5rem); max-width: 34rem; }
 h1 { margin: 0 0 .3rem; font-size: clamp(1.45rem, 3vw, 1.75rem); }
 .banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.5; }
-
 .filters-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   gap: .65rem;
   align-items: center;
 }
 .run { white-space: nowrap; }
-
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
 .card {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
+  display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap;
 }
 .card p { margin: .25rem 0 0; }
-
+.rating { font-weight: 600; color: var(--wsp-accent-strong); }
 @media (max-width: 900px) {
-  .filters-grid {
-    grid-template-columns: 1fr 1fr;
-  }
+  .filters-grid { grid-template-columns: 1fr 1fr; }
   .run { grid-column: 1 / -1; width: 100%; }
 }
-
 @media (max-width: 560px) {
-  .banner-media { object-position: 65% 28%; }
-  .banner-veil {
-    background: linear-gradient(180deg, rgba(247,251,250,.55) 0%, rgba(247,251,250,.92) 100%);
-  }
   .filters-grid { grid-template-columns: 1fr; }
 }
 </style>

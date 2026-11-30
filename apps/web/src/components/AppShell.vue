@@ -35,6 +35,7 @@ function logout() {
         <template v-if="auth.isAuthenticated">
           <router-link to="/search">{{ t('nav.search') }}</router-link>
           <router-link to="/requests">{{ t('nav.requests') }}</router-link>
+          <router-link to="/sessions">{{ t('nav.sessions') }}</router-link>
           <router-link to="/messages">{{ t('nav.messages') }}</router-link>
           <router-link to="/profile">{{ t('nav.profile') }}</router-link>
           <button type="button" class="linkish" @click="logout">{{ t('nav.logout') }}</button>

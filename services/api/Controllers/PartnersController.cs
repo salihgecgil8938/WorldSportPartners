@@ -26,64 +26,110 @@ public class PartnersController : ControllerBase
         return await _db.UserProfiles.FirstOrDefaultAsync(p => p.IdentityUserId == uid, ct);
     }
 
-    /// <summary>Search partner candidates by sport / location / level.</summary>
+    /// <summary>
+    /// Search partners by sport / location tree / level / optional presence date.
+    /// Date matches users whose availability window covers that day at the location (or primary location fallback).
+    /// </summary>
     [HttpGet("search")]
     public async Task<ActionResult<IEnumerable<object>>> Search(
         [FromQuery] Guid sportId,
         [FromQuery] Guid? locationId,
         [FromQuery] string? level,
+        [FromQuery] DateOnly? date,
         CancellationToken ct)
     {
         var me = await MyProfile(ct);
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
+
+        List<Guid>? locationIds = null;
+        if (locationId.HasValue)
+            locationIds = await ExpandLocationTree(locationId.Value, ct);
+
+        List<Guid>? availableProfileIds = null;
+        if (date.HasValue || locationIds is not null)
+        {
+            var availQ = _db.UserLocationAvailabilities.AsNoTracking().AsQueryable();
+            if (date.HasValue)
+                availQ = availQ.Where(a => a.FromDate <= date.Value && a.ToDate >= date.Value);
+            if (locationIds is not null)
+                availQ = availQ.Where(a => locationIds.Contains(a.LocationId));
+
+            availableProfileIds = await availQ.Select(a => a.UserProfileId).Distinct().ToListAsync(ct);
+        }
 
         var q = _db.SportProfiles.AsNoTracking()
             .Include(sp => sp.UserProfile)!.ThenInclude(u => u!.Location)
             .Include(sp => sp.Sport)
             .Where(sp => sp.SportId == sportId && sp.UserProfileId != me.Id && sp.UserProfile!.IsActive);
 
-        if (locationId.HasValue)
-        {
-            // Match exact location or any descendant (country → city → district).
-            var rootId = locationId.Value;
-            var cityIds = await _db.Locations.AsNoTracking()
-                .Where(l => l.ParentId == rootId)
-                .Select(l => l.Id)
-                .ToListAsync(ct);
-            var districtIds = cityIds.Count == 0
-                ? new List<Guid>()
-                : await _db.Locations.AsNoTracking()
-                    .Where(l => l.ParentId != null && cityIds.Contains(l.ParentId.Value))
-                    .Select(l => l.Id)
-                    .ToListAsync(ct);
-            var locationIds = new List<Guid> { rootId };
-            locationIds.AddRange(cityIds);
-            locationIds.AddRange(districtIds);
-            q = q.Where(sp => sp.UserProfile!.LocationId != null && locationIds.Contains(sp.UserProfile.LocationId.Value));
-        }
-
         if (!string.IsNullOrWhiteSpace(level))
             q = q.Where(sp => sp.Level == level);
 
-        var results = await q.Take(50).Select(sp => new
+        if (date.HasValue)
         {
-            ProfileId = sp.UserProfileId,
-            sp.UserProfile!.DisplayName,
-            Location = sp.UserProfile.Location == null ? null : new
+            // Date-scoped search: only presence windows covering that day.
+            var ids = availableProfileIds ?? new List<Guid>();
+            q = q.Where(sp => ids.Contains(sp.UserProfileId));
+        }
+        else if (locationIds is not null)
+        {
+            var ids = availableProfileIds ?? new List<Guid>();
+            q = q.Where(sp =>
+                ids.Contains(sp.UserProfileId)
+                || (sp.UserProfile!.LocationId != null && locationIds.Contains(sp.UserProfile.LocationId.Value)));
+        }
+
+        var results = await q
+            .OrderByDescending(sp => sp.UserProfile!.OverallRating)
+            .ThenByDescending(sp => sp.UserProfile!.RatingCount)
+            .Take(50)
+            .Select(sp => new
             {
-                sp.UserProfile.Location.Id,
-                sp.UserProfile.Location.NameEn,
-                sp.UserProfile.Location.NameTr,
-                sp.UserProfile.Location.Code
-            },
-            SportId = sp.SportId,
-            SportName = sp.Sport!.Name,
-            sp.Level,
-            sp.Club,
-            sp.Availability
-        }).ToListAsync(ct);
+                ProfileId = sp.UserProfileId,
+                sp.UserProfile!.DisplayName,
+                Location = sp.UserProfile.Location == null ? null : new
+                {
+                    sp.UserProfile.Location.Id,
+                    sp.UserProfile.Location.NameEn,
+                    sp.UserProfile.Location.NameTr,
+                    sp.UserProfile.Location.Code
+                },
+                PreferredVenue = sp.UserProfile.PreferredVenue,
+                SportId = sp.SportId,
+                SportName = sp.Sport!.Name,
+                sp.Level,
+                sp.Club,
+                sp.Availability,
+                Ratings = new
+                {
+                    sp.UserProfile.OverallRating,
+                    sp.UserProfile.RatingCount,
+                    sp.UserProfile.AvgReliability,
+                    sp.UserProfile.AvgSkillMatch,
+                    sp.UserProfile.AvgSportsmanship,
+                    sp.UserProfile.AvgCommunication
+                }
+            }).ToListAsync(ct);
 
         return Ok(results);
+    }
+
+    private async Task<List<Guid>> ExpandLocationTree(Guid rootId, CancellationToken ct)
+    {
+        var cityIds = await _db.Locations.AsNoTracking()
+            .Where(l => l.ParentId == rootId)
+            .Select(l => l.Id)
+            .ToListAsync(ct);
+        var districtIds = cityIds.Count == 0
+            ? new List<Guid>()
+            : await _db.Locations.AsNoTracking()
+                .Where(l => l.ParentId != null && cityIds.Contains(l.ParentId.Value))
+                .Select(l => l.Id)
+                .ToListAsync(ct);
+        var ids = new List<Guid> { rootId };
+        ids.AddRange(cityIds);
+        ids.AddRange(districtIds);
+        return ids;
     }
 
     [HttpGet("requests")]
@@ -106,8 +152,20 @@ public class PartnersController : ControllerBase
                 r.CreatedAt,
                 r.RespondedAt,
                 Sport = new { r.Sport!.Id, r.Sport.Name },
-                From = new { r.FromUserProfile!.Id, r.FromUserProfile.DisplayName },
-                To = new { r.ToUserProfile!.Id, r.ToUserProfile.DisplayName },
+                From = new
+                {
+                    r.FromUserProfile!.Id,
+                    r.FromUserProfile.DisplayName,
+                    r.FromUserProfile.OverallRating,
+                    r.FromUserProfile.RatingCount
+                },
+                To = new
+                {
+                    r.ToUserProfile!.Id,
+                    r.ToUserProfile.DisplayName,
+                    r.ToUserProfile.OverallRating,
+                    r.ToUserProfile.RatingCount
+                },
                 Direction = r.FromUserProfileId == me.Id ? "outgoing" : "incoming"
             })
             .ToListAsync(ct);

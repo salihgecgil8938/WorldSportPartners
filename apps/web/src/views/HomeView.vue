@@ -93,7 +93,7 @@ onMounted(async () => {
         <h2>{{ t('home.quickTitle') }}</h2>
         <div class="wsp-row">
           <router-link class="wsp-btn" to="/search">{{ t('nav.search') }}</router-link>
-          <router-link class="wsp-btn ghost" to="/requests">{{ t('nav.requests') }}</router-link>
+          <router-link class="wsp-btn ghost" to="/sessions">{{ t('nav.sessions') }}</router-link>
           <router-link class="wsp-btn ghost" to="/messages">{{ t('nav.messages') }}</router-link>
         </div>
       </section>
