@@ -22,27 +22,52 @@ async function submit() {
 </script>
 
 <template>
-  <form class="adm-panel card" @submit.prevent="submit">
-    <p class="eyebrow">WorldSportPartners</p>
-    <h1>{{ t('auth.login') }}</h1>
-    <label>{{ t('auth.email') }}<input v-model="email" class="adm-input" type="email" required /></label>
-    <label>{{ t('auth.password') }}<input v-model="password" class="adm-input" type="password" required /></label>
-    <p v-if="error" class="err">{{ error }}</p>
-    <button class="adm-btn" type="submit">{{ t('auth.login') }}</button>
-  </form>
+  <div class="auth">
+    <div class="panel adm-panel">
+      <p class="eyebrow">WorldSportPartners</p>
+      <h1>{{ t('auth.login') }}</h1>
+      <p class="adm-muted lead">Admin console</p>
+      <form class="form" @submit.prevent="submit">
+        <label>{{ t('auth.email') }}
+          <input v-model="email" class="adm-input" type="email" required />
+        </label>
+        <label>{{ t('auth.password') }}
+          <input v-model="password" class="adm-input" type="password" required />
+        </label>
+        <p v-if="error" class="err">{{ error }}</p>
+        <button class="adm-btn wide" type="submit">{{ t('auth.login') }}</button>
+      </form>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.card { max-width: 420px; margin: 4rem auto; display: grid; gap: .85rem; }
+.auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(186,210,230,.55), transparent 45%),
+    radial-gradient(ellipse at 90% 100%, rgba(168,216,208,.35), transparent 40%);
+}
+.panel {
+  width: min(440px, 100%);
+  display: grid;
+  gap: .85rem;
+}
 .eyebrow {
   margin: 0;
-  color: #5f8fa8;
+  color: var(--adm-accent-strong);
   text-transform: uppercase;
-  letter-spacing: .06em;
-  font-size: .75rem;
+  letter-spacing: .08em;
+  font-size: .72rem;
   font-weight: 700;
 }
-h1 { margin: 0; }
-label { display: grid; gap: .35rem; color: var(--adm-muted); font-size: .92rem; font-weight: 500; }
-.err { color: #c45c6a; margin: 0; }
+h1 { margin: 0; font-size: 1.85rem; }
+.lead { margin: 0; }
+.form { display: grid; gap: .85rem; }
+label { display: grid; gap: .35rem; color: var(--adm-muted); font-size: .9rem; font-weight: 500; }
+.err { color: #b84d5c; margin: 0; }
+.wide { width: 100%; }
 </style>

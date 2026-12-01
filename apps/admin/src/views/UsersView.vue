@@ -23,9 +23,12 @@ async function toggle(u: any) {
 
 <template>
   <div>
-    <h1>{{ t('users.title') }}</h1>
+    <header class="adm-page-head">
+      <h1>{{ t('users.title') }}</h1>
+      <p class="adm-muted">Activate or suspend athlete profiles.</p>
+    </header>
     <div class="adm-panel">
-      <table>
+      <table class="adm-table">
         <thead>
           <tr>
             <th>{{ t('users.name') }}</th>
@@ -36,19 +39,17 @@ async function toggle(u: any) {
         </thead>
         <tbody>
           <tr v-for="u in users" :key="u.id">
-            <td>{{ u.displayName }}</td>
-            <td>{{ u.email }}</td>
-            <td>{{ u.isActive }}</td>
-            <td><button class="adm-btn" type="button" @click="toggle(u)">{{ t('users.toggle') }}</button></td>
+            <td><strong>{{ u.displayName }}</strong></td>
+            <td class="adm-muted">{{ u.email }}</td>
+            <td>
+              <span class="adm-chip" :class="{ off: !u.isActive }">{{ u.isActive ? 'ON' : 'OFF' }}</span>
+            </td>
+            <td>
+              <button class="adm-btn ghost" type="button" @click="toggle(u)">{{ t('users.toggle') }}</button>
+            </td>
           </tr>
         </tbody>
       </table>
     </div>
   </div>
 </template>
-
-<style scoped>
-h1 { margin: 0 0 1rem; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: .55rem; border-bottom: 1px solid rgba(106,158,184,.18); }
-</style>

@@ -24,17 +24,32 @@ async function add() {
 
 <template>
   <div class="wrap">
-    <h1>{{ t('sports.title') }}</h1>
-    <div class="adm-panel">
-      <table>
-        <thead><tr><th>{{ t('sports.code') }}</th><th>{{ t('sports.name') }}</th><th>{{ t('sports.active') }}</th></tr></thead>
+    <header class="adm-page-head">
+      <h1>{{ t('sports.title') }}</h1>
+      <p class="adm-muted">Catalog of sports available to athletes.</p>
+    </header>
+    <div class="adm-panel adm-stack">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>{{ t('sports.code') }}</th>
+            <th>{{ t('sports.name') }}</th>
+            <th>{{ t('sports.active') }}</th>
+          </tr>
+        </thead>
         <tbody>
-          <tr v-for="s in sports" :key="s.id"><td>{{ s.code }}</td><td>{{ s.name }}</td><td>{{ s.isActive }}</td></tr>
+          <tr v-for="s in sports" :key="s.id">
+            <td><code>{{ s.code }}</code></td>
+            <td>{{ s.name }}</td>
+            <td>
+              <span class="adm-chip" :class="{ off: !s.isActive }">{{ s.isActive ? 'ON' : 'OFF' }}</span>
+            </td>
+          </tr>
         </tbody>
       </table>
-      <form class="row" @submit.prevent="add">
+      <form class="adm-row" @submit.prevent="add">
         <input v-model="code" class="adm-input" :placeholder="t('sports.code')" required />
-        <input v-model="name" class="adm-input" :placeholder="t('sports.name')" required />
+        <input v-model="name" class="adm-input grow" :placeholder="t('sports.name')" required />
         <button class="adm-btn" type="submit">{{ t('sports.add') }}</button>
       </form>
     </div>
@@ -42,8 +57,12 @@ async function add() {
 </template>
 
 <style scoped>
-h1 { margin: 0 0 1rem; }
-table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
-th, td { text-align: left; padding: .55rem; border-bottom: 1px solid rgba(106,158,184,.18); }
-.row { display: flex; gap: .5rem; flex-wrap: wrap; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .86rem;
+  background: rgba(215,235,243,.55);
+  padding: .15rem .4rem;
+  border-radius: 6px;
+}
+.grow { flex: 1 1 180px; }
 </style>

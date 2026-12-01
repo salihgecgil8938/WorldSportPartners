@@ -25,46 +25,111 @@ function doLogout() {
     <header v-if="authed" class="top">
       <div class="brand">
         <span class="mark">ADM</span>
-        <strong>{{ t('brand') }}</strong>
+        <div>
+          <strong>{{ t('brand') }}</strong>
+          <span class="sub">Admin</span>
+        </div>
       </div>
       <nav>
         <router-link to="/sports">{{ t('nav.sports') }}</router-link>
         <router-link to="/locations">{{ t('nav.locations') }}</router-link>
         <router-link to="/users">{{ t('nav.users') }}</router-link>
         <button type="button" class="ghost" @click="doLogout">{{ t('nav.logout') }}</button>
-        <button type="button" :class="{ on: locale === 'tr' }" @click="setLang('tr')">TR</button>
-        <button type="button" :class="{ on: locale === 'en' }" @click="setLang('en')">EN</button>
+        <span class="langs">
+          <button type="button" :class="{ on: locale === 'tr' }" @click="setLang('tr')">TR</button>
+          <button type="button" :class="{ on: locale === 'en' }" @click="setLang('en')">EN</button>
+        </span>
       </nav>
     </header>
-    <main>
+    <main :class="{ login: !authed }">
       <router-view />
     </main>
   </div>
 </template>
 
 <style scoped>
-.shell { min-height: 100vh; }
+.shell { min-height: 100vh; position: relative; z-index: 1; }
 .top {
-  display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(106,158,184,.16);
-  background: rgba(255, 255, 255, .7);
-  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: .9rem clamp(1rem, 3vw, 1.35rem);
+  border-bottom: 1px solid rgba(106,158,184,.14);
+  background: rgba(255, 252, 250, .82);
+  backdrop-filter: blur(14px);
 }
-.brand { display: flex; align-items: center; gap: .65rem; }
+.brand { display: flex; align-items: center; gap: .7rem; }
+.brand strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: -.02em;
+}
+.sub {
+  display: block;
+  color: var(--adm-muted);
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
 .mark {
-  width: 2rem; height: 2rem; border-radius: 10px; display: grid; place-items: center;
-  font-size: .7rem; font-weight: 800;
-  background: linear-gradient(135deg, #b7d4e4, #6a9eb8); color: #1e3a4a;
+  width: 2.15rem; height: 2.15rem; border-radius: 11px; display: grid; place-items: center;
+  font-size: .68rem; font-weight: 800;
+  background: linear-gradient(145deg, #c5dcea, #6a9eb8); color: #1e3a4a;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5);
 }
-nav { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
-nav a { color: var(--adm-muted); text-decoration: none; font-weight: 500; }
-nav a.router-link-active { color: var(--adm-ink); }
+nav { display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; }
+nav a {
+  color: var(--adm-muted);
+  text-decoration: none;
+  font-weight: 500;
+  padding: .4rem .7rem;
+  border-radius: 10px;
+}
+nav a.router-link-active {
+  color: #1e3a4a;
+  background: rgba(215,235,243,.8);
+}
+nav a:hover { color: var(--adm-ink); }
 button {
-  background: transparent; border: 1px solid rgba(106,119,136,.25); color: var(--adm-muted);
-  border-radius: 8px; padding: .25rem .55rem; cursor: pointer; font-weight: 600;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--adm-muted);
+  border-radius: 8px;
+  padding: .28rem .55rem;
+  cursor: pointer;
+  font-weight: 600;
+  font: inherit;
 }
-button.on { background: #d7ebf3; border-color: transparent; color: #1e3a4a; }
-button.ghost { border-color: rgba(106,119,136,.25); }
-main { padding: 1.25rem; max-width: 1040px; margin: 0 auto; }
+button.on {
+  background: #fff;
+  border-color: rgba(106,158,184,.25);
+  color: #1e3a4a;
+}
+button.ghost {
+  border-color: rgba(106,119,136,.2);
+  margin-left: .25rem;
+}
+.langs {
+  display: inline-flex;
+  gap: .2rem;
+  margin-left: .35rem;
+  padding-left: .55rem;
+  border-left: 1px solid rgba(106,119,136,.16);
+}
+main {
+  padding: clamp(1.15rem, 3vw, 1.5rem);
+  max-width: 1080px;
+  margin: 0 auto;
+}
+main.login {
+  max-width: none;
+  padding: 0;
+  min-height: 100vh;
+}
 </style>

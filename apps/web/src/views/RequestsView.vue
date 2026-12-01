@@ -24,22 +24,35 @@ async function respond(id: string, accept: boolean) {
   })
   await load()
 }
+
+function statusKey(status: string | number) {
+  const s = String(status)
+  if (s === '0' || s === 'Pending') return 'pending'
+  if (s === '1' || s === 'Accepted') return 'accepted'
+  if (s === '2' || s === 'Rejected') return 'rejected'
+  return 'pending'
+}
 </script>
 
 <template>
-  <div class="wsp-stack">
-    <div>
+  <div class="page wsp-stack wsp-rise">
+    <header class="wsp-page-head">
       <h1>{{ t('requests.title') }}</h1>
-      <p class="wsp-muted">{{ t('requests.sub') }}</p>
-    </div>
+      <p>{{ t('requests.sub') }}</p>
+    </header>
     <p v-if="error" class="wsp-err">{{ error }}</p>
+    <p v-if="!items.length && !error" class="wsp-empty">{{ t('requests.sub') }}</p>
     <ul class="list">
       <li v-for="r in items" :key="r.id" class="wsp-panel row">
-        <div>
-          <strong>{{ r.direction === 'incoming' ? t('requests.incoming') : t('requests.outgoing') }}</strong>
-          <p class="wsp-muted">{{ r.from.displayName }} → {{ r.to.displayName }} · {{ r.sport.name }} · {{ r.status }}</p>
+        <div class="meta">
+          <div class="top-line">
+            <span class="wsp-chip" :class="statusKey(r.status)">{{ r.status }}</span>
+            <span class="dir">{{ r.direction === 'incoming' ? t('requests.incoming') : t('requests.outgoing') }}</span>
+          </div>
+          <strong>{{ r.from.displayName }} → {{ r.to.displayName }}</strong>
+          <p class="wsp-muted">{{ r.sport.name }}</p>
         </div>
-        <div v-if="r.direction === 'incoming' && r.status === 'Pending'" class="wsp-row">
+        <div v-if="r.direction === 'incoming' && statusKey(r.status) === 'pending'" class="wsp-row">
           <button type="button" class="wsp-btn" @click="respond(r.id, true)">{{ t('requests.accept') }}</button>
           <button type="button" class="wsp-btn danger" @click="respond(r.id, false)">{{ t('requests.reject') }}</button>
         </div>
@@ -49,8 +62,16 @@ async function respond(id: string, accept: boolean) {
 </template>
 
 <style scoped>
-h1 { margin: 0 0 .25rem; font-size: 1.7rem; }
-.list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
-.row { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: center; }
-.row p { margin: .3rem 0 0; }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: .85rem; }
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.meta { display: grid; gap: .35rem; }
+.top-line { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; }
+.dir { color: var(--wsp-muted); font-size: .88rem; font-weight: 500; }
+.meta p { margin: 0; }
 </style>

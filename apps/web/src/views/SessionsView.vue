@@ -94,11 +94,11 @@ async function submitRating() {
 </script>
 
 <template>
-  <div class="page wsp-stack">
-    <div>
+  <div class="page wsp-stack wsp-rise">
+    <header class="wsp-page-head">
       <h1>{{ t('sessions.title') }}</h1>
-      <p class="wsp-muted">{{ t('sessions.sub') }}</p>
-    </div>
+      <p>{{ t('sessions.sub') }}</p>
+    </header>
 
     <form class="wsp-panel wsp-stack create" @submit.prevent="createSession">
       <h2>{{ t('sessions.new') }}</h2>
@@ -124,7 +124,7 @@ async function submitRating() {
     <p v-if="error" class="wsp-err">{{ error }}</p>
     <p v-if="note" class="wsp-ok">{{ note }}</p>
 
-    <ul class="list">
+    <ul v-if="sessions.length" class="list">
       <li v-for="s in sessions" :key="s.id" class="wsp-panel card">
         <div>
           <strong>{{ s.partner?.displayName }}</strong>
@@ -133,34 +133,36 @@ async function submitRating() {
             <template v-if="s.venueName"> · {{ s.venueName }}</template>
           </p>
           <p class="status">
-            <span :class="{ on: s.myConfirmed }">{{ t('sessions.you') }}: {{ s.myConfirmed ? t('sessions.yes') : t('sessions.waiting') }}</span>
-            ·
-            <span :class="{ on: s.otherConfirmed }">{{ t('sessions.partner') }}: {{ s.otherConfirmed ? t('sessions.yes') : t('sessions.waiting') }}</span>
+            <span class="wsp-chip" :class="s.myConfirmed ? 'ok' : 'pending'">{{ t('sessions.you') }}: {{ s.myConfirmed ? t('sessions.yes') : t('sessions.waiting') }}</span>
+            <span class="wsp-chip" :class="s.otherConfirmed ? 'ok' : 'pending'">{{ t('sessions.partner') }}: {{ s.otherConfirmed ? t('sessions.yes') : t('sessions.waiting') }}</span>
           </p>
         </div>
         <div class="actions">
           <button v-if="!s.myConfirmed" type="button" class="wsp-btn" @click="confirm(s.id)">{{ t('sessions.confirm') }}</button>
           <button v-if="s.canRate" type="button" class="wsp-btn ghost" @click="ratingFor = s.id">{{ t('sessions.rate') }}</button>
-          <span v-if="s.alreadyRated" class="wsp-muted">{{ t('sessions.alreadyRated') }}</span>
+          <span v-if="s.alreadyRated" class="wsp-chip ok">{{ t('sessions.alreadyRated') }}</span>
         </div>
       </li>
     </ul>
+    <p v-else class="wsp-empty">{{ t('sessions.sub') }}</p>
 
     <form v-if="ratingFor" class="wsp-panel wsp-stack rate" @submit.prevent="submitRating">
       <h2>{{ t('sessions.rateTitle') }}</h2>
       <p class="wsp-muted">{{ t('sessions.rateHint') }}</p>
-      <label class="wsp-label">{{ t('ratings.reliability') }}
-        <input v-model.number="reliability" class="wsp-input" type="number" min="1" max="5" required />
-      </label>
-      <label class="wsp-label">{{ t('ratings.skillMatch') }}
-        <input v-model.number="skillMatch" class="wsp-input" type="number" min="1" max="5" required />
-      </label>
-      <label class="wsp-label">{{ t('ratings.sportsmanship') }}
-        <input v-model.number="sportsmanship" class="wsp-input" type="number" min="1" max="5" required />
-      </label>
-      <label class="wsp-label">{{ t('ratings.communication') }}
-        <input v-model.number="communication" class="wsp-input" type="number" min="1" max="5" required />
-      </label>
+      <div class="score-grid">
+        <label class="wsp-label">{{ t('ratings.reliability') }}
+          <input v-model.number="reliability" class="wsp-input" type="number" min="1" max="5" required />
+        </label>
+        <label class="wsp-label">{{ t('ratings.skillMatch') }}
+          <input v-model.number="skillMatch" class="wsp-input" type="number" min="1" max="5" required />
+        </label>
+        <label class="wsp-label">{{ t('ratings.sportsmanship') }}
+          <input v-model.number="sportsmanship" class="wsp-input" type="number" min="1" max="5" required />
+        </label>
+        <label class="wsp-label">{{ t('ratings.communication') }}
+          <input v-model.number="communication" class="wsp-input" type="number" min="1" max="5" required />
+        </label>
+      </div>
       <label class="wsp-label">{{ t('sessions.comment') }}
         <input v-model="comment" class="wsp-input" />
       </label>
@@ -173,15 +175,14 @@ async function submitRating() {
 </template>
 
 <style scoped>
-h1 { margin: 0 0 .3rem; font-size: clamp(1.45rem, 3vw, 1.7rem); }
-h2 { margin: 0; font-size: 1.15rem; }
-.create, .rate { max-width: 640px; }
-.row2 {
+h2 { margin: 0; font-size: 1.18rem; }
+.create, .rate { max-width: 680px; }
+.row2, .score-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: .85rem;
 }
-.list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: .8rem; }
 .card {
   display: flex;
   justify-content: space-between;
@@ -189,8 +190,7 @@ h2 { margin: 0; font-size: 1.15rem; }
   flex-wrap: wrap;
   align-items: center;
 }
-.card p { margin: .3rem 0 0; }
-.status { font-size: .92rem; }
-.status .on { color: var(--wsp-ok); font-weight: 600; }
+.card p { margin: .35rem 0 0; }
+.status { display: flex; flex-wrap: wrap; gap: .4rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 </style>

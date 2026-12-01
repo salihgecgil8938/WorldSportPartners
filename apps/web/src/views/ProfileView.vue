@@ -176,7 +176,7 @@ async function removeAvailability(id: string) {
 </script>
 
 <template>
-  <div class="page wsp-stack">
+  <div class="page wsp-stack wsp-rise">
     <header class="banner">
       <img class="banner-media" src="/images/atmosphere-paddle.jpg" alt="" width="1200" height="900" loading="lazy" decoding="async" />
       <div class="banner-veil" aria-hidden="true" />
@@ -190,10 +190,10 @@ async function removeAvailability(id: string) {
       <h2>{{ t('ratings.title') }}</h2>
       <p class="overall">{{ ratings.overallRating.toFixed(1) }} <span>/ 5 · {{ ratings.ratingCount }} {{ t('ratings.count') }}</span></p>
       <div class="dims">
-        <span>{{ t('ratings.reliability') }}: {{ ratings.avgReliability.toFixed(1) }}</span>
-        <span>{{ t('ratings.skillMatch') }}: {{ ratings.avgSkillMatch.toFixed(1) }}</span>
-        <span>{{ t('ratings.sportsmanship') }}: {{ ratings.avgSportsmanship.toFixed(1) }}</span>
-        <span>{{ t('ratings.communication') }}: {{ ratings.avgCommunication.toFixed(1) }}</span>
+        <span class="wsp-chip">{{ t('ratings.reliability') }} {{ ratings.avgReliability.toFixed(1) }}</span>
+        <span class="wsp-chip">{{ t('ratings.skillMatch') }} {{ ratings.avgSkillMatch.toFixed(1) }}</span>
+        <span class="wsp-chip">{{ t('ratings.sportsmanship') }} {{ ratings.avgSportsmanship.toFixed(1) }}</span>
+        <span class="wsp-chip">{{ t('ratings.communication') }} {{ ratings.avgCommunication.toFixed(1) }}</span>
       </div>
     </section>
 
@@ -301,12 +301,13 @@ async function removeAvailability(id: string) {
 <style scoped>
 .banner {
   position: relative;
-  min-height: clamp(120px, 18vw, 160px);
+  min-height: clamp(140px, 20vw, 180px);
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--wsp-radius);
   isolation: isolate;
   display: grid;
   align-items: end;
+  box-shadow: var(--wsp-shadow-sm);
 }
 .banner-media {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -314,25 +315,25 @@ async function removeAvailability(id: string) {
 }
 .banner-veil {
   position: absolute; inset: 0; z-index: 1;
-  background: linear-gradient(95deg, rgba(247,251,250,.94) 0%, rgba(247,251,250,.7) 48%, rgba(247,251,250,.25) 100%);
+  background: linear-gradient(95deg, rgba(247,251,250,.95) 0%, rgba(247,251,250,.72) 48%, rgba(247,251,250,.22) 100%);
 }
-.banner-copy { position: relative; z-index: 2; padding: clamp(1rem, 2.5vw, 1.35rem); max-width: 36rem; }
-h1 { margin: 0 0 .3rem; font-size: clamp(1.45rem, 3vw, 1.7rem); }
-h2 { margin: 0 0 .35rem; font-size: 1.2rem; }
-.banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.5; }
-.form { max-width: 720px; }
+.banner-copy { position: relative; z-index: 2; padding: clamp(1.1rem, 2.6vw, 1.5rem); max-width: 38rem; }
+h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
+h2 { margin: 0 0 .4rem; font-size: 1.22rem; }
+.banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.55; }
+.form { max-width: 760px; }
 .loc-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: .85rem;
+  gap: .9rem;
 }
-.ratings .overall { font-family: var(--font-display); font-size: 1.8rem; margin: .2rem 0 .6rem; }
+.ratings .overall { font-family: var(--font-display); font-size: 1.9rem; margin: .25rem 0 .7rem; }
 .ratings .overall span { font-family: var(--font-body); font-size: .95rem; color: var(--wsp-muted); font-weight: 500; }
-.dims { display: flex; flex-wrap: wrap; gap: .65rem 1.1rem; color: var(--wsp-muted); font-size: .92rem; }
-.av-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.dims { display: flex; flex-wrap: wrap; gap: .45rem; }
+.av-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .35rem; }
 .av-list li {
   display: flex; justify-content: space-between; gap: .75rem; align-items: center; flex-wrap: wrap;
-  padding: .65rem 0; border-bottom: 1px solid rgba(95,158,148,.12);
+  padding: .75rem 0; border-bottom: 1px solid rgba(95,158,148,.12);
 }
 .av-list p { margin: .2rem 0 0; }
 </style>

@@ -30,7 +30,7 @@ onMounted(async () => {
         decoding="async"
       />
       <div class="hero-veil" aria-hidden="true" />
-      <div class="hero-copy">
+      <div class="hero-copy wsp-rise">
         <p class="brand-line">{{ t('brand') }}</p>
         <h1>{{ t('tagline') }}</h1>
         <p class="lead">{{ auth.isAuthenticated ? t('home.loggedLead') : t('home.lead') }}</p>
@@ -45,7 +45,7 @@ onMounted(async () => {
     </section>
 
     <div class="body">
-      <section class="stats wsp-panel" :aria-label="t('home.statsTitle')">
+      <section class="stats wsp-panel wsp-rise" :aria-label="t('home.statsTitle')">
         <header class="stats-head">
           <h2>{{ t('home.statsTitle') }}</h2>
           <p class="wsp-muted">{{ t('home.statsSub') }}</p>
@@ -85,6 +85,9 @@ onMounted(async () => {
       <div class="moment-copy">
         <h2>{{ t('home.momentTitle') }}</h2>
         <p>{{ t('home.momentLead') }}</p>
+        <router-link class="wsp-btn" :to="auth.isAuthenticated ? '/search' : '/register'">
+          {{ auth.isAuthenticated ? t('home.ctaSearch') : t('home.cta') }}
+        </router-link>
       </div>
     </section>
 
@@ -105,7 +108,7 @@ onMounted(async () => {
 .home { display: grid; gap: 0; }
 .hero {
   position: relative;
-  min-height: clamp(420px, 78vh, 680px);
+  min-height: clamp(440px, 82vh, 700px);
   display: grid;
   align-items: end;
   overflow: hidden;
@@ -120,42 +123,43 @@ onMounted(async () => {
   object-position: 68% 28%;
   z-index: 0;
   transform: scale(1.02);
-  animation: slowZoom 18s ease-in-out infinite alternate;
+  animation: slowZoom 20s ease-in-out infinite alternate;
 }
 .hero-veil {
   position: absolute;
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(105deg, rgba(247, 251, 250, 0.94) 0%, rgba(247, 251, 250, 0.82) 32%, rgba(247, 251, 250, 0.28) 58%, rgba(247, 251, 250, 0.05) 100%),
-    linear-gradient(0deg, rgba(244, 241, 238, 0.45) 0%, transparent 38%);
+    linear-gradient(108deg, rgba(247, 251, 250, 0.95) 0%, rgba(247, 251, 250, 0.84) 30%, rgba(247, 251, 250, 0.28) 56%, rgba(247, 251, 250, 0.04) 100%),
+    linear-gradient(0deg, rgba(244, 241, 238, 0.5) 0%, transparent 40%);
 }
 .hero-copy {
   position: relative;
   z-index: 2;
-  max-width: 1040px;
+  max-width: 1080px;
   width: 100%;
   margin: 0 auto;
-  padding: clamp(2.5rem, 6vw, 4.75rem) clamp(1.1rem, 3vw, 1.5rem) clamp(2rem, 4vw, 3rem);
+  padding: clamp(2.6rem, 6vw, 5rem) clamp(1.15rem, 3vw, 1.6rem) clamp(2.1rem, 4vw, 3.2rem);
   display: grid;
-  gap: 0.85rem;
+  gap: 0.9rem;
 }
 @keyframes slowZoom {
   from { transform: scale(1.02); }
-  to { transform: scale(1.06); }
+  to { transform: scale(1.07); }
 }
 .brand-line {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 6vw, 4.2rem);
+  font-size: clamp(2.35rem, 6.2vw, 4.4rem);
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1.0;
   color: var(--wsp-ink);
-  max-width: 14ch;
+  max-width: 13ch;
+  text-wrap: balance;
 }
 h1 {
   margin: 0;
-  font-size: clamp(1.15rem, 2.2vw, 1.65rem);
+  font-size: clamp(1.18rem, 2.3vw, 1.7rem);
   font-weight: 500;
   color: var(--wsp-accent-strong);
   max-width: 22ch;
@@ -165,41 +169,49 @@ h1 {
   color: var(--wsp-muted);
   line-height: 1.65;
   margin: 0;
-  font-size: clamp(0.98rem, 1.5vw, 1.08rem);
+  font-size: clamp(1rem, 1.5vw, 1.1rem);
 }
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .35rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: .4rem; }
+.hero .wsp-btn { min-width: 9.5rem; }
 .hero .wsp-btn.ghost {
-  background: rgba(255,255,255,.82);
-  backdrop-filter: blur(8px);
+  background: rgba(255,255,255,.86);
+  backdrop-filter: blur(10px);
 }
 
 .body {
   display: grid;
-  gap: 1.4rem;
-  padding: clamp(1.25rem, 3vw, 1.85rem) clamp(1.1rem, 3vw, 1.5rem);
-  max-width: 1040px;
+  gap: 1.5rem;
+  padding: clamp(1.4rem, 3.2vw, 2rem) clamp(1.15rem, 3vw, 1.6rem);
+  max-width: 1080px;
   margin: 0 auto;
   width: 100%;
 }
-.body.tail { padding-bottom: 2.5rem; }
+.body.tail { padding-bottom: 2.75rem; }
 
-.stats-head h2 { margin: 0 0 .2rem; font-size: clamp(1.2rem, 2vw, 1.35rem); }
-.stats-head p { margin: 0 0 1.1rem; }
+.stats { animation-delay: .08s; }
+.stats-head h2 { margin: 0 0 .25rem; font-size: clamp(1.25rem, 2vw, 1.4rem); }
+.stats-head p { margin: 0 0 1.15rem; }
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: .75rem;
+  gap: .8rem;
 }
 .stat-grid article {
-  padding: 1rem .9rem;
-  border-radius: 16px;
-  background: linear-gradient(160deg, rgba(216,239,233,.85), rgba(255,255,255,.55));
+  padding: 1.05rem .95rem;
+  border-radius: 14px;
+  background:
+    linear-gradient(165deg, rgba(215,239,232,.9), rgba(255,255,255,.62));
   border: 1px solid rgba(95,158,148,.14);
+  transition: transform .2s var(--ease-out), box-shadow .2s ease;
+}
+.stat-grid article:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--wsp-shadow-sm);
 }
 .num {
   display: block;
   font-family: var(--font-display);
-  font-size: clamp(1.55rem, 3.5vw, 2.25rem);
+  font-size: clamp(1.6rem, 3.5vw, 2.3rem);
   font-weight: 700;
   color: var(--wsp-accent-strong);
 }
@@ -207,7 +219,7 @@ h1 {
 
 .moment {
   position: relative;
-  min-height: clamp(240px, 42vw, 360px);
+  min-height: clamp(260px, 44vw, 380px);
   overflow: hidden;
   display: grid;
   align-items: end;
@@ -226,20 +238,23 @@ h1 {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(0deg, rgba(42,51,64,.62) 0%, rgba(42,51,64,.22) 48%, rgba(42,51,64,.08) 100%);
+  background: linear-gradient(15deg, rgba(36,48,60,.72) 0%, rgba(36,48,60,.28) 52%, rgba(36,48,60,.12) 100%);
 }
 .moment-copy {
   position: relative;
   z-index: 2;
-  max-width: 1040px;
+  max-width: 1080px;
   width: 100%;
   margin: 0 auto;
-  padding: clamp(1.6rem, 4vw, 2.6rem) clamp(1.1rem, 3vw, 1.5rem);
+  padding: clamp(1.7rem, 4vw, 2.8rem) clamp(1.15rem, 3vw, 1.6rem);
   color: #f7fbfa;
+  display: grid;
+  gap: .7rem;
+  justify-items: start;
 }
 .moment-copy h2 {
-  margin: 0 0 .45rem;
-  font-size: clamp(1.35rem, 3vw, 2rem);
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2.05rem);
   color: #f7fbfa;
 }
 .moment-copy p {
@@ -249,16 +264,17 @@ h1 {
   line-height: 1.6;
   font-size: clamp(0.98rem, 1.6vw, 1.08rem);
 }
+.moment .wsp-btn { margin-top: .25rem; }
 
-.quick h2 { margin: 0 0 .9rem; font-size: 1.2rem; }
+.quick h2 { margin: 0 0 1rem; font-size: 1.25rem; }
 
 @media (max-width: 900px) {
   .hero-media { object-position: 62% 22%; }
   .hero-veil {
     background:
-      linear-gradient(180deg, rgba(247,251,250,.78) 0%, rgba(247,251,250,.55) 40%, rgba(247,251,250,.88) 100%);
+      linear-gradient(180deg, rgba(247,251,250,.8) 0%, rgba(247,251,250,.58) 38%, rgba(247,251,250,.9) 100%);
   }
-  .hero { align-items: end; min-height: clamp(460px, 86vh, 640px); }
+  .hero { align-items: end; min-height: clamp(480px, 88vh, 660px); }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .moment-media { object-position: 55% 35%; }
 }
@@ -267,10 +283,11 @@ h1 {
   .actions { width: 100%; }
   .actions .wsp-btn { flex: 1 1 auto; min-width: 140px; }
   .hero-media { object-position: 70% 18%; }
-  .moment { min-height: 220px; }
+  .moment { min-height: 240px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-media { animation: none; }
+  .stat-grid article { transition: none; }
 }
 </style>

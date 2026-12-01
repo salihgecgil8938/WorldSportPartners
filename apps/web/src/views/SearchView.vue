@@ -58,7 +58,7 @@ async function request(toUserProfileId: string) {
 </script>
 
 <template>
-  <div class="page wsp-stack">
+  <div class="page wsp-stack wsp-rise">
     <header class="banner">
       <img class="banner-media" src="/images/partners-arrival.jpg" alt="" width="1600" height="900" loading="lazy" decoding="async" />
       <div class="banner-veil" aria-hidden="true" />
@@ -95,7 +95,7 @@ async function request(toUserProfileId: string) {
     <p v-if="error" class="wsp-err">{{ error }}</p>
     <p v-if="note" class="wsp-ok">{{ note }}</p>
 
-    <ul class="list">
+    <ul v-if="results.length" class="list">
       <li v-for="r in results" :key="r.profileId" class="wsp-panel card">
         <div>
           <strong>{{ r.displayName }}</strong>
@@ -105,8 +105,7 @@ async function request(toUserProfileId: string) {
             <template v-else-if="r.club"> · {{ r.club }}</template>
           </p>
           <p v-if="r.ratings?.ratingCount" class="rating">
-            ★ {{ Number(r.ratings.overallRating).toFixed(1) }}
-            <span class="wsp-muted">({{ r.ratings.ratingCount }})</span>
+            <span class="wsp-chip">★ {{ Number(r.ratings.overallRating).toFixed(1) }} · {{ r.ratings.ratingCount }}</span>
           </p>
         </div>
         <button type="button" class="wsp-btn" @click="request(r.profileId)">{{ t('search.request') }}</button>
@@ -118,12 +117,13 @@ async function request(toUserProfileId: string) {
 <style scoped>
 .banner {
   position: relative;
-  min-height: clamp(140px, 22vw, 200px);
+  min-height: clamp(150px, 22vw, 210px);
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--wsp-radius);
   isolation: isolate;
   display: grid;
   align-items: end;
+  box-shadow: var(--wsp-shadow-sm);
 }
 .banner-media {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -131,24 +131,26 @@ async function request(toUserProfileId: string) {
 }
 .banner-veil {
   position: absolute; inset: 0; z-index: 1;
-  background: linear-gradient(95deg, rgba(247,251,250,.94) 0%, rgba(247,251,250,.72) 42%, rgba(247,251,250,.28) 100%);
+  background: linear-gradient(95deg, rgba(247,251,250,.95) 0%, rgba(247,251,250,.74) 42%, rgba(247,251,250,.24) 100%);
 }
-.banner-copy { position: relative; z-index: 2; padding: clamp(1.1rem, 3vw, 1.5rem); max-width: 34rem; }
-h1 { margin: 0 0 .3rem; font-size: clamp(1.45rem, 3vw, 1.75rem); }
-.banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.5; }
+.banner-copy { position: relative; z-index: 2; padding: clamp(1.2rem, 3vw, 1.6rem); max-width: 36rem; }
+h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
+.banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.55; }
 .filters-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  gap: .65rem;
+  gap: .7rem;
   align-items: center;
 }
-.run { white-space: nowrap; }
-.list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+.run { white-space: nowrap; min-width: 7.5rem; }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: .8rem; }
 .card {
   display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap;
+  transition: transform .18s var(--ease-out), box-shadow .18s ease;
 }
-.card p { margin: .25rem 0 0; }
-.rating { font-weight: 600; color: var(--wsp-accent-strong); }
+.card:hover { transform: translateY(-1px); box-shadow: var(--wsp-shadow); }
+.card p { margin: .3rem 0 0; }
+.rating { font-weight: 600; }
 @media (max-width: 900px) {
   .filters-grid { grid-template-columns: 1fr 1fr; }
   .run { grid-column: 1 / -1; width: 100%; }

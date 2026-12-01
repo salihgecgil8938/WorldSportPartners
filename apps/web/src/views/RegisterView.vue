@@ -54,21 +54,16 @@ async function submit() {
 <template>
   <div class="auth-layout">
     <aside class="visual" aria-hidden="true">
-      <img
-        src="/images/partners-arrival.jpg"
-        alt=""
-        width="1600"
-        height="900"
-        decoding="async"
-      />
+      <img src="/images/partners-arrival.jpg" alt="" width="1600" height="900" decoding="async" />
       <div class="visual-veil" />
       <p class="visual-caption">{{ t('home.momentTitle') }}</p>
     </aside>
     <section class="form-side">
-      <form class="wsp-panel auth-card wsp-stack" @submit.prevent="submit">
-        <div>
+      <form class="wsp-panel auth-card wsp-stack wsp-rise" @submit.prevent="submit">
+        <div class="intro">
           <p class="eyebrow">{{ t('brand') }}</p>
           <h1>{{ t('auth.registerTitle') }}</h1>
+          <p class="wsp-muted sub">{{ t('home.lead') }}</p>
         </div>
         <label class="wsp-label">{{ t('auth.email') }}
           <input v-model="email" class="wsp-input" type="email" required />
@@ -79,8 +74,8 @@ async function submit() {
         <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" data-callback="onTurnstileSuccess" />
         <p v-if="error" class="wsp-err">{{ error }}</p>
         <p v-if="message" class="wsp-ok">{{ message }}</p>
-        <button class="wsp-btn" type="submit" :disabled="loading">{{ t('auth.registerCta') }}</button>
-        <p class="wsp-muted">
+        <button class="wsp-btn wide" type="submit" :disabled="loading">{{ t('auth.registerCta') }}</button>
+        <p class="switch wsp-muted">
           <router-link to="/login">{{ t('nav.login') }}</router-link>
         </p>
       </form>
@@ -90,73 +85,49 @@ async function submit() {
 
 <style scoped>
 .auth-layout {
-  min-height: calc(100vh - 72px);
+  min-height: calc(100vh - 68px);
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
 }
-.visual {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  min-height: 100%;
-}
+.visual { position: relative; overflow: hidden; isolation: isolate; min-height: 100%; }
 .visual img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 35%;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 35%;
 }
 .visual-veil {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(180deg, rgba(247,251,250,.12) 0%, rgba(42,51,64,.42) 100%);
+  position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgba(247,251,250,.1) 0%, rgba(36,48,60,.48) 100%);
 }
 .visual-caption {
-  position: absolute;
-  z-index: 2;
-  left: 1.5rem;
-  right: 1.5rem;
-  bottom: 1.5rem;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
-  color: #f7fbfa;
-  text-shadow: 0 8px 24px rgba(0,0,0,.25);
-  max-width: 16ch;
+  position: absolute; z-index: 2; left: 1.6rem; right: 1.6rem; bottom: 1.6rem; margin: 0;
+  font-family: var(--font-display); font-size: clamp(1.4rem, 2.4vw, 2rem); color: #f7fbfa;
+  text-shadow: 0 10px 28px rgba(0,0,0,.28); max-width: 16ch;
 }
 .form-side {
-  display: grid;
-  place-items: center;
-  padding: clamp(1.25rem, 4vw, 2.5rem);
+  display: grid; place-items: center;
+  padding: clamp(1.35rem, 4vw, 2.6rem);
   background:
-    radial-gradient(ellipse at 80% 0%, rgba(186,210,230,.3), transparent 45%),
-    linear-gradient(180deg, #f7fbfa, #eef5f4);
+    radial-gradient(ellipse at 85% 0%, rgba(186,210,230,.34), transparent 48%),
+    linear-gradient(185deg, #f8fbfa, #eaf3f1);
 }
-.auth-card {
-  width: min(420px, 100%);
-  margin: 0;
-}
+.auth-card { width: min(440px, 100%); margin: 0; gap: 1.05rem; }
+.intro { display: grid; gap: .35rem; }
 .eyebrow {
-  margin: 0 0 .4rem;
-  color: var(--wsp-accent-strong);
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  font-size: .75rem;
+  margin: 0; color: var(--wsp-accent-strong); font-weight: 650;
+  letter-spacing: .08em; text-transform: uppercase; font-size: .72rem;
 }
-h1 { margin: 0; font-size: clamp(1.55rem, 3vw, 1.85rem); }
-
+h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2rem); }
+.sub { margin: 0; font-size: .95rem; line-height: 1.5; }
+.wide { width: 100%; }
+.switch { margin: 0; text-align: center; }
 @media (max-width: 860px) {
   .auth-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(180px, 28vh) 1fr;
+    grid-template-rows: minmax(190px, 30vh) 1fr;
   }
-  .visual { min-height: 180px; }
+  .visual { min-height: 190px; }
   .visual img { object-position: 60% 30%; }
-  .visual-caption { left: 1.1rem; bottom: 1rem; font-size: 1.3rem; }
-  .form-side { align-content: start; padding-top: 1.25rem; }
+  .visual-caption { left: 1.15rem; bottom: 1.05rem; font-size: 1.35rem; }
+  .form-side { align-content: start; padding-top: 1.35rem; }
 }
 </style>
