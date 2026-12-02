@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using WorldSportPartners.Domain.Enums;
 using WorldSportPartners.Infrastructure.Persistence;
 
 namespace WorldSportPartners.Api.Controllers;
@@ -63,8 +64,12 @@ public class FeedController : ControllerBase
             })
             .ToListAsync(ct);
 
+        // Public feed: never expose private partner-request messages (phone/WhatsApp/etc.).
         var requestRows = await _db.PartnerRequests.AsNoTracking()
-            .Where(r => r.FromUserProfile!.IsActive && !r.FromUserProfile.IsAdmin)
+            .Where(r =>
+                r.Status == PartnerRequestStatus.Pending &&
+                r.FromUserProfile!.IsActive &&
+                !r.FromUserProfile.IsAdmin)
             .OrderByDescending(r => r.CreatedAt)
             .Take(candidateTake)
             .Select(r => new
@@ -73,7 +78,6 @@ public class FeedController : ControllerBase
                 ProfileId = r.FromUserProfileId,
                 DisplayName = r.FromUserProfile!.DisplayName,
                 PreferredVenue = r.FromUserProfile.PreferredVenue,
-                Note = r.Message,
                 r.CreatedAt,
                 OverallRating = r.FromUserProfile.OverallRating,
                 RatingCount = r.FromUserProfile.RatingCount,
@@ -119,7 +123,7 @@ public class FeedController : ControllerBase
                 r.PreferredVenue,
                 null,
                 null,
-                r.Note,
+                null, // do not publish private request notes
                 r.LocId is null ? null : new FeedLocationDto(r.LocId.Value, r.LocNameEn!, r.LocNameTr!, r.LocCode!, r.LocLevel ?? 0),
                 r.CreatedAt,
                 r.OverallRating,

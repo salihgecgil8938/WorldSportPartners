@@ -419,18 +419,21 @@ public class PartnersController : ControllerBase
             .AnyAsync(s => s.Id == dto.SportId && s.IsActive, ct);
         if (!sportOk) return BadRequest(new { message = "Sport not found." });
 
-        var existing = await _db.PartnerRequests
+        // Same direction rows (for reuse) + either direction active (Pending/Accepted).
+        var pairRows = await _db.PartnerRequests
             .Where(r =>
-                r.FromUserProfileId == me.Id &&
-                r.ToUserProfileId == dto.ToUserProfileId &&
-                r.SportId == dto.SportId)
+                r.SportId == dto.SportId &&
+                ((r.FromUserProfileId == me.Id && r.ToUserProfileId == dto.ToUserProfileId) ||
+                 (r.FromUserProfileId == dto.ToUserProfileId && r.ToUserProfileId == me.Id)))
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync(ct);
 
-        if (existing.Any(r => r.Status == PartnerRequestStatus.Pending))
-            return Conflict(new { message = "Pending request already exists." });
-        if (existing.Any(r => r.Status == PartnerRequestStatus.Accepted))
-            return Conflict(new { message = "You are already partners." });
+        if (pairRows.Any(r => r.Status is PartnerRequestStatus.Pending or PartnerRequestStatus.Accepted))
+            return Conflict(new { message = "A pending or accepted partnership already exists with this player." });
+
+        var existing = pairRows
+            .Where(r => r.FromUserProfileId == me.Id && r.ToUserProfileId == dto.ToUserProfileId)
+            .ToList();
 
         // Reuse the latest cancelled/rejected row instead of stacking duplicates.
         var reusable = existing.FirstOrDefault(r =>

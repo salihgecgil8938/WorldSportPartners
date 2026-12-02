@@ -46,11 +46,16 @@ function onPageSize(size: number) {
 }
 
 async function respond(id: string, accept: boolean) {
-  await api(`/api/partners/requests/${id}/respond`, {
-    method: 'POST',
-    body: JSON.stringify({ accept }),
-  })
-  await load()
+  error.value = ''
+  try {
+    await api(`/api/partners/requests/${id}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ accept }),
+    })
+    await load()
+  } catch (e: any) {
+    error.value = e.message
+  }
 }
 
 function statusKey(status: string | number) {

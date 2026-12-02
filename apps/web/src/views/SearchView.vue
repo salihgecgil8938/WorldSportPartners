@@ -181,20 +181,21 @@ function onPageSize(size: number) {
   run(true)
 }
 
-async function request(toUserProfileId: string) {
+async function request(row: any) {
   error.value = ''
   note.value = ''
   try {
     const res = await api<any>('/api/partners/requests', {
       method: 'POST',
-      body: JSON.stringify({ toUserProfileId, sportId: sportId.value, message: '' }),
+      body: JSON.stringify({
+        toUserProfileId: row.profileId,
+        sportId: row.sportId || sportId.value,
+        message: '',
+      }),
     })
     note.value = t('search.requestSent')
-    const row = results.value.find((r) => r.profileId === toUserProfileId)
-    if (row) {
-      row.requestSent = true
-      row.pendingRequestId = res.id
-    }
+    row.requestSent = true
+    row.pendingRequestId = res.id
   } catch (e: any) {
     error.value = e.message
   }
@@ -366,7 +367,7 @@ const showBroaden = computed(() =>
           v-else
           type="button"
           class="wsp-btn"
-          @click="request(r.profileId)"
+          @click="request(r)"
         >
           {{ t('search.request') }}
         </button>

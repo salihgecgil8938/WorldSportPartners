@@ -24,7 +24,9 @@ async function submit() {
   loading.value = true
   try {
     await auth.login(email.value, password.value, captchaToken.value)
-    router.push((route.query.redirect as string) || '/')
+    const raw = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    const safe = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
+    router.push(safe)
   } catch (e: any) {
     const raw = (e.message || '').toLowerCase()
     if (raw.includes('email not confirmed')) error.value = t('auth.emailNotConfirmed')

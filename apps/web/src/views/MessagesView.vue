@@ -119,14 +119,19 @@ async function loadMessages() {
     totalPages.value = 0
     return
   }
+  const requestId = selected.value
+  const requestPage = page.value
+  const requestPageSize = pageSize.value
   loadingThread.value = true
   try {
     const params = new URLSearchParams({
-      partnerRequestId: selected.value,
-      page: String(page.value),
-      pageSize: String(pageSize.value),
+      partnerRequestId: requestId,
+      page: String(requestPage),
+      pageSize: String(requestPageSize),
     })
     const data = await api<any>(`/api/messages?${params}`)
+    // Ignore stale responses after the user switched conversations.
+    if (selected.value !== requestId) return
     messages.value = data.items || []
     total.value = data.total || 0
     totalPages.value = data.totalPages || 0
@@ -134,7 +139,7 @@ async function loadMessages() {
     if (data.pageSize) pageSize.value = data.pageSize
 
     // Opening the thread marks inbound as read — refresh sidebar badges.
-    const conv = conversations.value.find((c) => c.partnerRequestId === selected.value)
+    const conv = conversations.value.find((c) => c.partnerRequestId === requestId)
     if (conv && conv.unreadCount > 0) {
       conv.unreadCount = 0
       conversations.value = [...conversations.value].sort((a, b) => {
@@ -143,9 +148,9 @@ async function loadMessages() {
       })
     }
     await nextTick()
-    scrollStreamToBottom()
+    if (selected.value === requestId) scrollStreamToBottom()
   } finally {
-    loadingThread.value = false
+    if (selected.value === requestId) loadingThread.value = false
   }
 }
 

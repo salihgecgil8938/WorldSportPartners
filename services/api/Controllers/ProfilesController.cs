@@ -36,6 +36,12 @@ public class ProfilesController : ControllerBase
     {
         var expected = _configuration["Bootstrap:Key"] ?? "";
         var provided = Request.Headers["X-Bootstrap-Key"].FirstOrDefault();
+        var env = _configuration["ASPNETCORE_ENVIRONMENT"]
+            ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? "";
+        var isDev = string.Equals(env, "Development", StringComparison.OrdinalIgnoreCase);
+        if (!isDev && (string.IsNullOrWhiteSpace(expected) || expected is "dev-bootstrap-key"))
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Bootstrap is not configured." });
         if (string.IsNullOrWhiteSpace(expected) || !string.Equals(expected, provided, StringComparison.Ordinal))
             return Unauthorized(new { message = "Invalid bootstrap key." });
 
@@ -170,7 +176,7 @@ public class ProfilesController : ControllerBase
             .Include(p => p.Availabilities).ThenInclude(a => a.Location)
             .FirstOrDefaultAsync(p => p.Id == id && p.IsActive, ct);
         if (profile is null) return NotFound();
-        return Ok(Map(profile));
+        return Ok(MapPublic(profile));
     }
 
     [HttpPut("me")]
@@ -316,6 +322,29 @@ public class ProfilesController : ControllerBase
         if (uid is null) return null;
         return await _db.UserProfiles.FirstOrDefaultAsync(p => p.IdentityUserId == uid, ct);
     }
+
+    private static object MapPublic(UserProfile p) => new
+    {
+        p.Id,
+        p.DisplayName,
+        p.LocationId,
+        p.PreferredVenue,
+        p.AboutText,
+        Location = p.Location is null ? null : new { p.Location.Id, p.Location.Code, p.Location.NameEn, p.Location.NameTr, p.Location.Level, p.Location.ParentId },
+        Ratings = new
+        {
+            p.OverallRating,
+            p.RatingCount,
+            p.AvgReliability,
+            p.AvgSkillMatch,
+            p.AvgSportsmanship,
+            p.AvgCommunication
+        },
+        SportProfiles = p.SportProfiles.Select(s => new { s.Id, s.SportId, s.Level, s.Club, s.Availability }),
+        Availabilities = p.Availabilities
+            .OrderBy(a => a.FromDate)
+            .Select(MapAvailability)
+    };
 
     private static object Map(UserProfile p) => new
     {
