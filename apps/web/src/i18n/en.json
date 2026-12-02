@@ -120,13 +120,25 @@
     "total": "{total} items"
   },
   "requests": {
-    "title": "Partner requests",
-    "sub": "Manage table tennis invitations you’ve sent and received.",
+    "title": "Incoming partner requests",
+    "sub": "Manage table tennis partner requests sent to you.",
+    "empty": "No incoming requests yet.",
     "accept": "Accept",
     "reject": "Decline",
     "withdraw": "Withdraw request",
     "incoming": "Incoming",
     "outgoing": "Outgoing"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAll": "Mark all read",
+    "loading": "Loading…",
+    "empty": "No notifications yet.",
+    "kinds": {
+      "request": "Request",
+      "message": "Message",
+      "admin": "Announcement"
+    }
   },
   "sessions": {
     "title": "Training & matches",

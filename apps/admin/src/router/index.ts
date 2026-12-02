@@ -8,6 +8,7 @@ const router = createRouter({
     { path: '/sports', component: () => import('../views/SportsView.vue'), meta: { auth: true } },
     { path: '/locations', component: () => import('../views/LocationsView.vue'), meta: { auth: true } },
     { path: '/users', component: () => import('../views/UsersView.vue'), meta: { auth: true } },
+    { path: '/notifications', component: () => import('../views/NotificationsView.vue'), meta: { auth: true } },
   ],
 })
 

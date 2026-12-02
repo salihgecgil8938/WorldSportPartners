@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Domain.Entities;
 using WorldSportPartners.Domain.Enums;
 using WorldSportPartners.Infrastructure.Persistence;
+using WorldSportPartners.Infrastructure.Services;
 
 namespace WorldSportPartners.Api.Controllers;
 
@@ -81,6 +82,17 @@ public class MessagesController : ControllerBase
             SentAt = DateTimeOffset.UtcNow
         };
         _db.ChatMessages.Add(msg);
+
+        var recipientId = req.FromUserProfileId == me.Id ? req.ToUserProfileId : req.FromUserProfileId;
+        var preview = body.Length > 120 ? body[..117] + "…" : body;
+        _db.Notifications.Add(NotificationWriter.Create(
+            recipientId,
+            NotificationKind.Message,
+            "Yeni mesaj",
+            $"{me.DisplayName}: {preview}",
+            "/messages",
+            msg.Id));
+
         await _db.SaveChangesAsync(ct);
         return Ok(new { msg.Id, msg.SenderProfileId, msg.Body, msg.SentAt });
     }

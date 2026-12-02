@@ -120,13 +120,25 @@
     "total": "{total} kayıt"
   },
   "requests": {
-    "title": "Partner istekleri",
-    "sub": "Masa tenisi davetlerini yönet — gelen ve giden.",
+    "title": "Gelen partner istekleri",
+    "sub": "Sana gelen masa tenisi partner isteklerini yönet.",
+    "empty": "Henüz sana gelen istek yok.",
     "accept": "Kabul et",
     "reject": "Reddet",
     "withdraw": "İsteği geri çek",
     "incoming": "Gelen",
     "outgoing": "Giden"
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "markAll": "Tümünü okundu",
+    "loading": "Yükleniyor…",
+    "empty": "Bildirim yok.",
+    "kinds": {
+      "request": "İstek",
+      "message": "Mesaj",
+      "admin": "Duyuru"
+    }
   },
   "sessions": {
     "title": "Antrenmanlar & maçlar",

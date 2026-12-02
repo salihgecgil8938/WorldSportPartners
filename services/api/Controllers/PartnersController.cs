@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Domain.Entities;
 using WorldSportPartners.Domain.Enums;
 using WorldSportPartners.Infrastructure.Persistence;
+using WorldSportPartners.Infrastructure.Services;
 
 namespace WorldSportPartners.Api.Controllers;
 
@@ -173,6 +174,7 @@ public class PartnersController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 25,
         [FromQuery] string? status = null,
+        [FromQuery] string? direction = null,
         CancellationToken ct = default)
     {
         var me = await MyProfile(ct);
@@ -181,6 +183,11 @@ public class PartnersController : ControllerBase
 
         var q = _db.PartnerRequests.AsNoTracking()
             .Where(r => r.FromUserProfileId == me.Id || r.ToUserProfileId == me.Id);
+
+        if (string.Equals(direction, "incoming", StringComparison.OrdinalIgnoreCase))
+            q = q.Where(r => r.ToUserProfileId == me.Id);
+        else if (string.Equals(direction, "outgoing", StringComparison.OrdinalIgnoreCase))
+            q = q.Where(r => r.FromUserProfileId == me.Id);
 
         if (!string.IsNullOrWhiteSpace(status)
             && Enum.TryParse<PartnerRequestStatus>(status, ignoreCase: true, out var statusFilter))
@@ -247,6 +254,13 @@ public class PartnersController : ControllerBase
             CreatedAt = DateTimeOffset.UtcNow
         };
         _db.PartnerRequests.Add(req);
+        _db.Notifications.Add(NotificationWriter.Create(
+            dto.ToUserProfileId,
+            NotificationKind.PartnerRequest,
+            "Yeni partner isteği",
+            $"{me.DisplayName} sana partner isteği gönderdi.",
+            "/requests",
+            req.Id));
         await _db.SaveChangesAsync(ct);
         return Ok(new { req.Id, req.Status });
     }

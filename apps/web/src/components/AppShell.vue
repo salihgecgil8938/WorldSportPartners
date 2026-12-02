@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import NotificationBell from './NotificationBell.vue'
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
@@ -38,6 +39,7 @@ function logout() {
           <router-link to="/sessions">{{ t('nav.sessions') }}</router-link>
           <router-link to="/messages">{{ t('nav.messages') }}</router-link>
           <router-link to="/profile">{{ t('nav.profile') }}</router-link>
+          <NotificationBell />
           <button type="button" class="linkish" @click="logout">{{ t('nav.logout') }}</button>
         </template>
         <template v-else>

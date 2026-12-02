@@ -34,6 +34,7 @@ function doLogout() {
         <router-link to="/sports">{{ t('nav.sports') }}</router-link>
         <router-link to="/locations">{{ t('nav.locations') }}</router-link>
         <router-link to="/users">{{ t('nav.users') }}</router-link>
+        <router-link to="/notifications">{{ t('nav.notifications') }}</router-link>
         <button type="button" class="ghost" @click="doLogout">{{ t('nav.logout') }}</button>
         <span class="langs">
           <button type="button" :class="{ on: locale === 'tr' }" @click="setLang('tr')">TR</button>

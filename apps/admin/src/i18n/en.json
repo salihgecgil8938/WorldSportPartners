@@ -1,6 +1,6 @@
 {
   "brand": "WorldSportPartners Admin",
-  "nav": { "sports": "Sports", "locations": "Locations", "users": "Users", "login": "Log in", "logout": "Log out" },
+  "nav": { "sports": "Sports", "locations": "Locations", "users": "Users", "notifications": "Notifications", "login": "Log in", "logout": "Log out" },
   "common": { "empty": "No results.", "prev": "Previous", "next": "Next", "pageSize": "Page size" },
   "sports": {
     "title": "Sports",
@@ -33,5 +33,23 @@
     "active": "Active",
     "toggle": "Toggle"
   },
-  "auth": { "email": "Email", "password": "Password", "login": "Log in" }
+  "auth": { "email": "Email", "password": "Password", "login": "Log in" },
+  "notifications": {
+    "title": "Send notification",
+    "sub": "Broadcast to a user, sport, or country/city. Recipients see it in the bell.",
+    "msgTitle": "Title",
+    "body": "Body",
+    "href": "Link (optional)",
+    "target": "Target",
+    "byUser": "User",
+    "bySport": "Sport",
+    "byLocation": "Country / city",
+    "pickUser": "Pick a user",
+    "pickCountry": "Pick a country",
+    "country": "Country",
+    "city": "City",
+    "allCities": "All cities",
+    "send": "Send",
+    "sent": "Sent to {count} users."
+  }
 }
