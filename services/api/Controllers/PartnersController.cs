@@ -168,6 +168,14 @@ public class PartnersController : ControllerBase
             })
             // Location-first: drop distant noise when a place is selected.
             .Where(x => locationIds is null || x.Rank <= 1)
+            // One row per user (keep best rank / date hit / rating).
+            .GroupBy(x => x.Row.ProfileId)
+            .Select(g => g
+                .OrderBy(x => x.Rank)
+                .ThenByDescending(x => x.DateHit)
+                .ThenByDescending(x => x.Row.Ratings.OverallRating)
+                .ThenByDescending(x => x.Row.Ratings.RatingCount)
+                .First())
             .OrderBy(x => x.Rank)
             .ThenByDescending(x => x.DateHit)
             .ThenByDescending(x => x.Row.Ratings.OverallRating)
@@ -184,9 +192,12 @@ public class PartnersController : ControllerBase
                 r.SportId == sportId &&
                 r.Status == PartnerRequestStatus.Pending &&
                 profileIds.Contains(r.ToUserProfileId))
-            .Select(r => new { r.Id, r.ToUserProfileId })
+            .Select(r => new { r.Id, r.ToUserProfileId, r.CreatedAt })
             .ToListAsync(ct);
-        var pendingByTarget = pending.ToDictionary(x => x.ToUserProfileId, x => x.Id);
+        // One pending marker per target (latest wins if legacy duplicates exist).
+        var pendingByTarget = pending
+            .GroupBy(x => x.ToUserProfileId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreatedAt).First().Id);
 
         // Availability windows for chips (look ahead from window start or today).
         var chipFrom = windowFrom ?? DateOnly.FromDateTime(DateTime.UtcNow.Date);
@@ -337,6 +348,9 @@ public class PartnersController : ControllerBase
         (page, pageSize) = Paging.Normalize(page, pageSize);
 
         var q = _db.PartnerRequests.AsNoTracking()
+            .Include(r => r.Sport)
+            .Include(r => r.FromUserProfile)
+            .Include(r => r.ToUserProfile)
             .Where(r => r.FromUserProfileId == me.Id || r.ToUserProfileId == me.Id);
 
         if (string.Equals(direction, "incoming", StringComparison.OrdinalIgnoreCase))
@@ -350,9 +364,23 @@ public class PartnersController : ControllerBase
             q = q.Where(r => r.Status == statusFilter);
         }
 
-        var ordered = q.OrderByDescending(r => r.CreatedAt);
-        var total = await ordered.CountAsync(ct);
-        var items = await ordered
+        // One row per counterpart user (+ sport): keep the most recent request only.
+        var latest = await q
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(ct);
+
+        var deduped = latest
+            .GroupBy(r =>
+            {
+                var otherId = r.FromUserProfileId == me.Id ? r.ToUserProfileId : r.FromUserProfileId;
+                return (OtherId: otherId, r.SportId);
+            })
+            .Select(g => g.First()) // already ordered by CreatedAt desc
+            .OrderByDescending(r => r.CreatedAt)
+            .ToList();
+
+        var total = deduped.Count;
+        var pageItems = deduped
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(r => new
@@ -379,9 +407,9 @@ public class PartnersController : ControllerBase
                 },
                 Direction = r.FromUserProfileId == me.Id ? "outgoing" : "incoming"
             })
-            .ToListAsync(ct);
+            .ToList();
 
-        return Ok(Paging.Result(items, total, page, pageSize));
+        return Ok(Paging.Result(pageItems, total, page, pageSize));
     }
 
     [HttpPost("requests")]
@@ -391,24 +419,46 @@ public class PartnersController : ControllerBase
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
         if (dto.ToUserProfileId == me.Id) return BadRequest(new { message = "Cannot request yourself." });
 
-        var exists = await _db.PartnerRequests.AnyAsync(r =>
-            r.FromUserProfileId == me.Id &&
-            r.ToUserProfileId == dto.ToUserProfileId &&
-            r.SportId == dto.SportId &&
-            r.Status == PartnerRequestStatus.Pending, ct);
-        if (exists) return Conflict(new { message = "Pending request already exists." });
+        var existing = await _db.PartnerRequests
+            .Where(r =>
+                r.FromUserProfileId == me.Id &&
+                r.ToUserProfileId == dto.ToUserProfileId &&
+                r.SportId == dto.SportId)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(ct);
 
-        var req = new PartnerRequest
+        if (existing.Any(r => r.Status == PartnerRequestStatus.Pending))
+            return Conflict(new { message = "Pending request already exists." });
+        if (existing.Any(r => r.Status == PartnerRequestStatus.Accepted))
+            return Conflict(new { message = "You are already partners." });
+
+        // Reuse the latest cancelled/rejected row instead of stacking duplicates.
+        var reusable = existing.FirstOrDefault(r =>
+            r.Status is PartnerRequestStatus.Cancelled or PartnerRequestStatus.Rejected);
+        PartnerRequest req;
+        if (reusable is not null)
         {
-            Id = Guid.NewGuid(),
-            FromUserProfileId = me.Id,
-            ToUserProfileId = dto.ToUserProfileId,
-            SportId = dto.SportId,
-            Message = dto.Message,
-            Status = PartnerRequestStatus.Pending,
-            CreatedAt = DateTimeOffset.UtcNow
-        };
-        _db.PartnerRequests.Add(req);
+            reusable.Status = PartnerRequestStatus.Pending;
+            reusable.Message = dto.Message;
+            reusable.CreatedAt = DateTimeOffset.UtcNow;
+            reusable.RespondedAt = null;
+            req = reusable;
+        }
+        else
+        {
+            req = new PartnerRequest
+            {
+                Id = Guid.NewGuid(),
+                FromUserProfileId = me.Id,
+                ToUserProfileId = dto.ToUserProfileId,
+                SportId = dto.SportId,
+                Message = dto.Message,
+                Status = PartnerRequestStatus.Pending,
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+            _db.PartnerRequests.Add(req);
+        }
+
         _db.Notifications.Add(NotificationWriter.Create(
             dto.ToUserProfileId,
             NotificationKind.PartnerRequest,
