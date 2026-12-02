@@ -28,8 +28,9 @@ public class PartnersController : ControllerBase
     }
 
     /// <summary>
-    /// Search partners by sport / location tree / level / optional presence date.
-    /// Date matches users whose availability window covers that day at the location (or primary location fallback).
+    /// Search partners by sport / location / level with optional soft date window.
+    /// Location is the primary hard filter when set. Date is soft: prefer overlapping
+    /// availability, keep nearby players when the window is sparse, never dump distant noise.
     /// </summary>
     [HttpGet("search")]
     public async Task<ActionResult<object>> Search(
@@ -37,6 +38,8 @@ public class PartnersController : ControllerBase
         [FromQuery] Guid? locationId,
         [FromQuery] string? level,
         [FromQuery] DateOnly? date,
+        [FromQuery] DateOnly? dateFrom,
+        [FromQuery] DateOnly? dateTo,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 25,
         CancellationToken ct = default)
@@ -45,20 +48,40 @@ public class PartnersController : ControllerBase
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
         (page, pageSize) = Paging.Normalize(page, pageSize);
 
-        List<Guid>? locationIds = null;
-        if (locationId.HasValue)
-            locationIds = await ExpandLocationTree(locationId.Value, ct);
+        // Soft window: dateFrom/dateTo preferred; legacy single `date` still works.
+        DateOnly? windowFrom = dateFrom ?? date;
+        DateOnly? windowTo = dateTo ?? date;
+        if (windowFrom.HasValue && windowTo.HasValue && windowTo < windowFrom)
+            (windowFrom, windowTo) = (windowTo, windowFrom);
+        var dateMatters = windowFrom.HasValue && windowTo.HasValue;
 
-        List<Guid>? availableProfileIds = null;
-        if (date.HasValue || locationIds is not null)
+        List<Guid>? locationIds = null;
+        Guid? selectedCountryId = null;
+        if (locationId.HasValue)
         {
-            var availQ = _db.UserLocationAvailabilities.AsNoTracking().AsQueryable();
-            if (date.HasValue)
-                availQ = availQ.Where(a => a.FromDate <= date.Value && a.ToDate >= date.Value);
+            locationIds = await ExpandLocationTree(locationId.Value, ct);
+            selectedCountryId = await ResolveCountryId(locationId.Value, ct);
+        }
+
+        // Profiles with availability overlapping the soft window (optionally at location).
+        HashSet<Guid> dateMatchIds = new();
+        if (dateMatters)
+        {
+            var availQ = _db.UserLocationAvailabilities.AsNoTracking()
+                .Where(a => a.FromDate <= windowTo!.Value && a.ToDate >= windowFrom!.Value);
             if (locationIds is not null)
                 availQ = availQ.Where(a => locationIds.Contains(a.LocationId));
+            dateMatchIds = (await availQ.Select(a => a.UserProfileId).Distinct().ToListAsync(ct)).ToHashSet();
+        }
 
-            availableProfileIds = await availQ.Select(a => a.UserProfileId).Distinct().ToListAsync(ct);
+        HashSet<Guid>? locationPresenceIds = null;
+        if (locationIds is not null)
+        {
+            locationPresenceIds = (await _db.UserLocationAvailabilities.AsNoTracking()
+                .Where(a => locationIds.Contains(a.LocationId))
+                .Select(a => a.UserProfileId)
+                .Distinct()
+                .ToListAsync(ct)).ToHashSet();
         }
 
         var q = _db.SportProfiles.AsNoTracking()
@@ -72,58 +95,89 @@ public class PartnersController : ControllerBase
         if (!string.IsNullOrWhiteSpace(level))
             q = q.Where(sp => sp.Level == level);
 
-        if (date.HasValue)
+        // Location-first hard scope: home location in tree OR availability at location.
+        if (locationIds is not null)
         {
-            // Date-scoped search: only presence windows covering that day.
-            var ids = availableProfileIds ?? new List<Guid>();
-            q = q.Where(sp => ids.Contains(sp.UserProfileId));
-        }
-        else if (locationIds is not null)
-        {
-            var ids = availableProfileIds ?? new List<Guid>();
+            var presence = locationPresenceIds ?? new HashSet<Guid>();
             q = q.Where(sp =>
-                ids.Contains(sp.UserProfileId)
-                || (sp.UserProfile!.LocationId != null && locationIds.Contains(sp.UserProfile.LocationId.Value)));
+                (sp.UserProfile!.LocationId != null && locationIds.Contains(sp.UserProfile.LocationId.Value))
+                || presence.Contains(sp.UserProfileId));
         }
 
-        var ordered = q
-            .OrderByDescending(sp => sp.UserProfile!.OverallRating)
-            .ThenByDescending(sp => sp.UserProfile!.RatingCount);
-
-        var total = await ordered.CountAsync(ct);
-        var rows = await ordered
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .Select(sp => new
+        var candidates = await q.Select(sp => new
+        {
+            ProfileId = sp.UserProfileId,
+            sp.UserProfile!.DisplayName,
+            LocationId = sp.UserProfile.LocationId,
+            Location = sp.UserProfile.Location == null ? null : new
             {
-                ProfileId = sp.UserProfileId,
-                sp.UserProfile!.DisplayName,
-                Location = sp.UserProfile.Location == null ? null : new
-                {
-                    sp.UserProfile.Location.Id,
-                    sp.UserProfile.Location.NameEn,
-                    sp.UserProfile.Location.NameTr,
-                    sp.UserProfile.Location.Code
-                },
-                PreferredVenue = sp.UserProfile.PreferredVenue,
-                AboutText = sp.UserProfile.AboutText,
-                SportId = sp.SportId,
-                SportName = sp.Sport!.Name,
-                sp.Level,
-                sp.Club,
-                sp.Availability,
-                Ratings = new
-                {
-                    sp.UserProfile.OverallRating,
-                    sp.UserProfile.RatingCount,
-                    sp.UserProfile.AvgReliability,
-                    sp.UserProfile.AvgSkillMatch,
-                    sp.UserProfile.AvgSportsmanship,
-                    sp.UserProfile.AvgCommunication
-                }
-            }).ToListAsync(ct);
+                sp.UserProfile.Location.Id,
+                sp.UserProfile.Location.ParentId,
+                sp.UserProfile.Location.NameEn,
+                sp.UserProfile.Location.NameTr,
+                sp.UserProfile.Location.Code,
+                sp.UserProfile.Location.Level
+            },
+            PreferredVenue = sp.UserProfile.PreferredVenue,
+            AboutText = sp.UserProfile.AboutText,
+            SportId = sp.SportId,
+            SportName = sp.Sport!.Name,
+            sp.Level,
+            sp.Club,
+            sp.Availability,
+            Ratings = new
+            {
+                sp.UserProfile.OverallRating,
+                sp.UserProfile.RatingCount,
+                sp.UserProfile.AvgReliability,
+                sp.UserProfile.AvgSkillMatch,
+                sp.UserProfile.AvgSportsmanship,
+                sp.UserProfile.AvgCommunication
+            }
+        }).ToListAsync(ct);
 
-        var profileIds = rows.Select(r => r.ProfileId).ToList();
+        var dateMatchCount = candidates.Count(c => dateMatchIds.Contains(c.ProfileId));
+        // Soft empty window: keep location cohort instead of zeroing out.
+        var relaxedDate = dateMatters && dateMatchCount == 0 && locationIds is not null;
+
+        var presenceSet = locationPresenceIds ?? new HashSet<Guid>();
+        var ranked = candidates
+            .Select(c =>
+            {
+                var inTree = locationIds is not null
+                    && c.LocationId.HasValue
+                    && locationIds.Contains(c.LocationId.Value);
+                var hasPresence = presenceSet.Contains(c.ProfileId);
+                var sameCountry = false;
+                if (selectedCountryId.HasValue && c.Location is not null)
+                {
+                    sameCountry = c.Location.Level == 0
+                        ? c.Location.Id == selectedCountryId.Value
+                        : c.Location.ParentId == selectedCountryId.Value
+                          || c.Location.Id == selectedCountryId.Value;
+                }
+
+                var dateHit = dateMatters && dateMatchIds.Contains(c.ProfileId);
+                // Lower is better: date+local → local → same country → distant.
+                var rank = dateHit && (inTree || hasPresence) ? 0
+                    : (inTree || hasPresence) ? (dateMatters ? 1 : 0)
+                    : sameCountry ? 2
+                    : 3;
+
+                return new { Row = c, Rank = rank, DateHit = dateHit };
+            })
+            // Location-first: drop distant noise when a place is selected.
+            .Where(x => locationIds is null || x.Rank <= 1)
+            .OrderBy(x => x.Rank)
+            .ThenByDescending(x => x.DateHit)
+            .ThenByDescending(x => x.Row.Ratings.OverallRating)
+            .ThenByDescending(x => x.Row.Ratings.RatingCount)
+            .ToList();
+
+        var total = ranked.Count;
+        var pageRows = ranked.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        var profileIds = pageRows.Select(r => r.Row.ProfileId).ToList();
+
         var pending = await _db.PartnerRequests.AsNoTracking()
             .Where(r =>
                 r.FromUserProfileId == me.Id &&
@@ -134,24 +188,122 @@ public class PartnersController : ControllerBase
             .ToListAsync(ct);
         var pendingByTarget = pending.ToDictionary(x => x.ToUserProfileId, x => x.Id);
 
-        var results = rows.Select(r => new
+        // Availability windows for chips (look ahead from window start or today).
+        var chipFrom = windowFrom ?? DateOnly.FromDateTime(DateTime.UtcNow.Date);
+        var chipTo = windowTo ?? chipFrom.AddDays(14);
+        if (chipTo < chipFrom.AddDays(14))
+            chipTo = chipFrom.AddDays(14);
+
+        var availRows = profileIds.Count == 0
+            ? new List<UserLocationAvailability>()
+            : await _db.UserLocationAvailabilities.AsNoTracking()
+                .Include(a => a.Location)
+                .Where(a => profileIds.Contains(a.UserProfileId)
+                    && a.FromDate <= chipTo
+                    && a.ToDate >= chipFrom)
+                .OrderBy(a => a.FromDate)
+                .ToListAsync(ct);
+        var availByProfile = availRows
+            .GroupBy(a => a.UserProfileId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var results = pageRows.Select(x =>
         {
-            r.ProfileId,
-            r.DisplayName,
-            r.Location,
-            r.PreferredVenue,
-            r.AboutText,
-            r.SportId,
-            r.SportName,
-            r.Level,
-            r.Club,
-            r.Availability,
-            r.Ratings,
-            PendingRequestId = pendingByTarget.TryGetValue(r.ProfileId, out var reqId) ? (Guid?)reqId : null,
-            RequestSent = pendingByTarget.ContainsKey(r.ProfileId)
+            var r = x.Row;
+            availByProfile.TryGetValue(r.ProfileId, out var windows);
+            windows ??= new List<UserLocationAvailability>();
+            var days = ExpandAvailabilityDays(windows, chipFrom, chipTo, maxDays: 10);
+            return new
+            {
+                r.ProfileId,
+                r.DisplayName,
+                Location = r.Location is null ? null : new
+                {
+                    r.Location.Id,
+                    r.Location.NameEn,
+                    r.Location.NameTr,
+                    r.Location.Code,
+                    r.Location.Level
+                },
+                r.PreferredVenue,
+                r.AboutText,
+                r.SportId,
+                r.SportName,
+                r.Level,
+                r.Club,
+                r.Availability,
+                r.Ratings,
+                MatchedDate = x.DateHit,
+                AvailabilityDays = days,
+                AvailabilityWindows = windows.Select(a => new
+                {
+                    a.FromDate,
+                    a.ToDate,
+                    a.VenueName,
+                    Location = a.Location is null ? null : new
+                    {
+                        a.Location.Id,
+                        a.Location.NameEn,
+                        a.Location.NameTr,
+                        a.Location.Code
+                    }
+                }),
+                PendingRequestId = pendingByTarget.TryGetValue(r.ProfileId, out var reqId) ? (Guid?)reqId : null,
+                RequestSent = pendingByTarget.ContainsKey(r.ProfileId)
+            };
         }).ToList();
 
-        return Ok(Paging.Result(results, total, page, pageSize));
+        var totalPages = pageSize <= 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize);
+        return Ok(new
+        {
+            items = results,
+            total,
+            page,
+            pageSize,
+            totalPages,
+            dateMatters,
+            relaxedDate,
+            dateMatchCount,
+            window = dateMatters ? new { from = windowFrom, to = windowTo } : null
+        });
+    }
+
+    private static List<string> ExpandAvailabilityDays(
+        IEnumerable<UserLocationAvailability> windows,
+        DateOnly from,
+        DateOnly to,
+        int maxDays)
+    {
+        var days = new List<string>();
+        foreach (var w in windows.OrderBy(a => a.FromDate))
+        {
+            var start = w.FromDate < from ? from : w.FromDate;
+            var end = w.ToDate > to ? to : w.ToDate;
+            for (var d = start; d <= end; d = d.AddDays(1))
+            {
+                var iso = d.ToString("yyyy-MM-dd");
+                if (days.Contains(iso)) continue;
+                days.Add(iso);
+                if (days.Count >= maxDays) return days;
+            }
+        }
+        return days;
+    }
+
+    private async Task<Guid?> ResolveCountryId(Guid locationId, CancellationToken ct)
+    {
+        var loc = await _db.Locations.AsNoTracking()
+            .FirstOrDefaultAsync(l => l.Id == locationId, ct);
+        if (loc is null) return null;
+        if (loc.Level == 0) return loc.Id;
+        if (loc.Level == 1) return loc.ParentId;
+        if (loc.Level == 2 && loc.ParentId.HasValue)
+        {
+            var city = await _db.Locations.AsNoTracking()
+                .FirstOrDefaultAsync(l => l.Id == loc.ParentId.Value, ct);
+            return city?.ParentId;
+        }
+        return null;
     }
 
     private async Task<List<Guid>> ExpandLocationTree(Guid rootId, CancellationToken ct)
