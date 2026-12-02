@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import SearchableSelect from '../components/SearchableSelect.vue'
+import { addDaysIso, todayIso } from '../utils/dates'
 
 const { t, locale } = useI18n()
 const displayName = ref('')
@@ -30,8 +31,8 @@ const avCityId = ref('')
 const avDistrictId = ref('')
 const avCities = ref<any[]>([])
 const avDistricts = ref<any[]>([])
-const avFrom = ref('')
-const avTo = ref('')
+const avFrom = ref(todayIso())
+const avTo = ref(addDaysIso(7))
 const avVenue = ref('')
 const avNote = ref('')
 
@@ -168,8 +169,8 @@ async function addAvailability() {
     })
     const me = await api<any>('/api/profiles/me')
     availabilities.value = me.availabilities || []
-    avFrom.value = ''
-    avTo.value = ''
+    avFrom.value = todayIso()
+    avTo.value = addDaysIso(7)
     avVenue.value = ''
     avNote.value = ''
     message.value = t('profile.availabilityAdded')

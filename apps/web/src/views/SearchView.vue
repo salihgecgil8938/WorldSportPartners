@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
+import { todayIso } from '../utils/dates'
 
 const { t, locale } = useI18n()
 const sports = ref<any[]>([])
@@ -13,7 +14,7 @@ const sportId = ref('')
 const countryId = ref('')
 const locationId = ref('')
 const level = ref('')
-const date = ref('')
+const date = ref(todayIso())
 const results = ref<any[]>([])
 const page = ref(1)
 const pageSize = ref(25)
@@ -21,16 +22,84 @@ const total = ref(0)
 const totalPages = ref(0)
 const error = ref('')
 const note = ref('')
+/** Skip location reset while applying profile defaults. */
+const applyingDefaults = ref(false)
 
 const locName = (l: any) => l ? (locale.value === 'tr' ? l.nameTr : l.nameEn) : ''
+
+async function applyProfileDefaults() {
+  applyingDefaults.value = true
+  try {
+    const me = await api<any>('/api/profiles/me')
+    if (me.sportProfiles?.[0]?.sportId) {
+      sportId.value = me.sportProfiles[0].sportId
+    }
+    if (me.sportProfiles?.[0]?.level) {
+      level.value = me.sportProfiles[0].level
+    }
+    if (me.location) await hydrateLocation(me.location)
+  } catch {
+    // No profile yet — keep catalog defaults.
+  } finally {
+    applyingDefaults.value = false
+  }
+}
+
+async function hydrateLocation(loc: any) {
+  if (loc.level === 0) {
+    countryId.value = loc.id
+    cities.value = await api(`/api/locations?parentId=${loc.id}`)
+    locationId.value = loc.id
+    return
+  }
+  if (loc.level === 1) {
+    if (loc.parentId) {
+      countryId.value = loc.parentId
+      cities.value = await api(`/api/locations?parentId=${loc.parentId}`)
+    }
+    locationId.value = loc.id
+    return
+  }
+  if (loc.level === 2) {
+    // District → find parent city + country, select city for search.
+    for (const c of countries.value) {
+      const cs = await api<any[]>(`/api/locations?parentId=${c.id}`)
+      for (const city of cs) {
+        const ds = await api<any[]>(`/api/locations?parentId=${city.id}`)
+        if (ds.some((d) => d.id === loc.id)) {
+          countryId.value = c.id
+          cities.value = cs
+          locationId.value = city.id
+          return
+        }
+      }
+    }
+    if (loc.parentId) {
+      // Fallback: parent is city; load its siblings via country lookup if needed.
+      const cityId = loc.parentId as string
+      for (const c of countries.value) {
+        const cs = await api<any[]>(`/api/locations?parentId=${c.id}`)
+        if (cs.some((city) => city.id === cityId)) {
+          countryId.value = c.id
+          cities.value = cs
+          locationId.value = cityId
+          return
+        }
+      }
+    }
+  }
+}
 
 onMounted(async () => {
   sports.value = await api('/api/sports')
   countries.value = await api('/api/locations?level=0')
   if (sports.value[0]) sportId.value = sports.value[0].id
+  await applyProfileDefaults()
+  if (sportId.value) await run()
 })
 
 watch(countryId, async (id) => {
+  if (applyingDefaults.value) return
   cities.value = id ? await api(`/api/locations?parentId=${id}`) : []
   locationId.value = id || ''
 })

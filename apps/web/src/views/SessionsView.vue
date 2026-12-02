@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
+import { todayIso } from '../utils/dates'
 
 const { t } = useI18n()
 const sessions = ref<any[]>([])
@@ -16,7 +17,7 @@ const error = ref('')
 const note = ref('')
 
 const partnerRequestId = ref('')
-const sessionDate = ref('')
+const sessionDate = ref(todayIso())
 const venueName = ref('')
 
 const ratingFor = ref<string | null>(null)
@@ -82,7 +83,7 @@ async function createSession() {
     })
     note.value = t('sessions.created')
     partnerRequestId.value = ''
-    sessionDate.value = ''
+    sessionDate.value = todayIso()
     venueName.value = ''
     page.value = 1
     await load()
