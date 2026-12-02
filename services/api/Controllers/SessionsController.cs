@@ -28,12 +28,16 @@ public class SessionsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<object>>> Mine(CancellationToken ct)
+    public async Task<ActionResult<object>> Mine(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25,
+        CancellationToken ct = default)
     {
         var me = await MyProfile(ct);
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        (page, pageSize) = Paging.Normalize(page, pageSize);
 
-        var items = await _db.TrainingSessions.AsNoTracking()
+        var q = _db.TrainingSessions.AsNoTracking()
             .Include(s => s.PartnerRequest)!.ThenInclude(r => r!.FromUserProfile)
             .Include(s => s.PartnerRequest)!.ThenInclude(r => r!.ToUserProfile)
             .Include(s => s.PartnerRequest)!.ThenInclude(r => r!.Sport)
@@ -41,9 +45,15 @@ public class SessionsController : ControllerBase
             .Include(s => s.Ratings)
             .Where(s => s.PartnerRequest!.FromUserProfileId == me.Id || s.PartnerRequest.ToUserProfileId == me.Id)
             .OrderByDescending(s => s.SessionDate)
+            .ThenByDescending(s => s.CreatedAt);
+
+        var total = await q.CountAsync(ct);
+        var items = await q
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(ct);
 
-        return Ok(items.Select(s => MapSession(s, me.Id)));
+        return Ok(Paging.Result(items.Select(s => MapSession(s, me.Id)).ToList(), total, page, pageSize));
     }
 
     [HttpPost]

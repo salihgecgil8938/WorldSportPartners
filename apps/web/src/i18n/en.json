@@ -27,7 +27,7 @@
     "momentLead": "Meet new partners, plan sets at your level, and keep your training rhythm alive.",
     "quickTitle": "What’s next?",
     "feedTitle": "Latest partner seekers",
-    "feedSub": "New availabilities and partner requests — newest first.",
+    "feedSub": "New availabilities and partner requests — one newest entry per player.",
     "feedEmpty": "No one is looking yet. Be the first.",
     "feedAvailability": "Added availability",
     "feedRequest": "Requested a partner",
@@ -113,7 +113,11 @@
     "withdraw": "Withdraw request",
     "requestSent": "Request sent.",
     "requestWithdrawn": "Request withdrawn.",
-    "empty": "No players match these filters yet."
+    "empty": "No players match these filters yet.",
+    "pageOf": "{page} / {totalPages}"
+  },
+  "pager": {
+    "total": "{total} items"
   },
   "requests": {
     "title": "Partner requests",

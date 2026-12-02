@@ -27,23 +27,35 @@ public class MessagesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<object>>> List([FromQuery] Guid partnerRequestId, CancellationToken ct)
+    public async Task<ActionResult<object>> List(
+        [FromQuery] Guid partnerRequestId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        CancellationToken ct = default)
     {
         var me = await MyProfile(ct);
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        (page, pageSize) = Paging.Normalize(page, pageSize);
 
         var req = await _db.PartnerRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == partnerRequestId, ct);
         if (req is null) return NotFound();
         if (req.Status != PartnerRequestStatus.Accepted) return Forbid();
         if (req.FromUserProfileId != me.Id && req.ToUserProfileId != me.Id) return Forbid();
 
-        var messages = await _db.ChatMessages.AsNoTracking()
-            .Where(m => m.PartnerRequestId == partnerRequestId)
-            .OrderBy(m => m.SentAt)
+        var q = _db.ChatMessages.AsNoTracking()
+            .Where(m => m.PartnerRequestId == partnerRequestId);
+
+        var total = await q.CountAsync(ct);
+        // Newest page first: page 1 = latest messages, returned chronological for the UI.
+        var slice = await q
+            .OrderByDescending(m => m.SentAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(m => new { m.Id, m.SenderProfileId, m.Body, m.SentAt, m.IsRead })
             .ToListAsync(ct);
+        slice.Reverse();
 
-        return Ok(messages);
+        return Ok(Paging.Result(slice, total, page, pageSize));
     }
 
     [HttpPost]

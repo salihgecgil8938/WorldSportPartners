@@ -31,15 +31,18 @@ public class PartnersController : ControllerBase
     /// Date matches users whose availability window covers that day at the location (or primary location fallback).
     /// </summary>
     [HttpGet("search")]
-    public async Task<ActionResult<IEnumerable<object>>> Search(
+    public async Task<ActionResult<object>> Search(
         [FromQuery] Guid sportId,
         [FromQuery] Guid? locationId,
         [FromQuery] string? level,
         [FromQuery] DateOnly? date,
-        CancellationToken ct)
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25,
+        CancellationToken ct = default)
     {
         var me = await MyProfile(ct);
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        (page, pageSize) = Paging.Normalize(page, pageSize);
 
         List<Guid>? locationIds = null;
         if (locationId.HasValue)
@@ -79,10 +82,14 @@ public class PartnersController : ControllerBase
                 || (sp.UserProfile!.LocationId != null && locationIds.Contains(sp.UserProfile.LocationId.Value)));
         }
 
-        var rows = await q
+        var ordered = q
             .OrderByDescending(sp => sp.UserProfile!.OverallRating)
-            .ThenByDescending(sp => sp.UserProfile!.RatingCount)
-            .Take(50)
+            .ThenByDescending(sp => sp.UserProfile!.RatingCount);
+
+        var total = await ordered.CountAsync(ct);
+        var rows = await ordered
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(sp => new
             {
                 ProfileId = sp.UserProfileId,
@@ -138,9 +145,9 @@ public class PartnersController : ControllerBase
             r.Ratings,
             PendingRequestId = pendingByTarget.TryGetValue(r.ProfileId, out var reqId) ? (Guid?)reqId : null,
             RequestSent = pendingByTarget.ContainsKey(r.ProfileId)
-        });
+        }).ToList();
 
-        return Ok(results);
+        return Ok(Paging.Result(results, total, page, pageSize));
     }
 
     private async Task<List<Guid>> ExpandLocationTree(Guid rootId, CancellationToken ct)
@@ -162,17 +169,30 @@ public class PartnersController : ControllerBase
     }
 
     [HttpGet("requests")]
-    public async Task<ActionResult<IEnumerable<object>>> MyRequests(CancellationToken ct)
+    public async Task<ActionResult<object>> MyRequests(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25,
+        [FromQuery] string? status = null,
+        CancellationToken ct = default)
     {
         var me = await MyProfile(ct);
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        (page, pageSize) = Paging.Normalize(page, pageSize);
 
-        var items = await _db.PartnerRequests.AsNoTracking()
-            .Include(r => r.FromUserProfile)
-            .Include(r => r.ToUserProfile)
-            .Include(r => r.Sport)
-            .Where(r => r.FromUserProfileId == me.Id || r.ToUserProfileId == me.Id)
-            .OrderByDescending(r => r.CreatedAt)
+        var q = _db.PartnerRequests.AsNoTracking()
+            .Where(r => r.FromUserProfileId == me.Id || r.ToUserProfileId == me.Id);
+
+        if (!string.IsNullOrWhiteSpace(status)
+            && Enum.TryParse<PartnerRequestStatus>(status, ignoreCase: true, out var statusFilter))
+        {
+            q = q.Where(r => r.Status == statusFilter);
+        }
+
+        var ordered = q.OrderByDescending(r => r.CreatedAt);
+        var total = await ordered.CountAsync(ct);
+        var items = await ordered
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(r => new
             {
                 r.Id,
@@ -199,7 +219,7 @@ public class PartnersController : ControllerBase
             })
             .ToListAsync(ct);
 
-        return Ok(items);
+        return Ok(Paging.Result(items, total, page, pageSize));
     }
 
     [HttpPost("requests")]

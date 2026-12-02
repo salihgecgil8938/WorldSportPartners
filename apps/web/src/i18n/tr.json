@@ -27,7 +27,7 @@
     "momentLead": "Yeni partnerlerle tanış, seviyenize uyan setler planlayın ve antrenman ritminizi paylaşın.",
     "quickTitle": "Sıradaki adım",
     "feedTitle": "En son partner arayanlar",
-    "feedSub": "Yeni müsaitlikler ve partner istekleri — en yeniler üstte.",
+    "feedSub": "Yeni müsaitlikler ve partner istekleri — kullanıcı başına en güncel kayıt.",
     "feedEmpty": "Henüz partner arayan yok. İlk sen ol.",
     "feedAvailability": "Müsaitlik ekledi",
     "feedRequest": "Partner istedi",
@@ -113,7 +113,11 @@
     "withdraw": "İsteği geri çek",
     "requestSent": "İstek gönderildi.",
     "requestWithdrawn": "İstek geri çekildi.",
-    "empty": "Bu filtrelerle henüz oyuncu yok."
+    "empty": "Bu filtrelerle henüz oyuncu yok.",
+    "pageOf": "{page} / {totalPages}"
+  },
+  "pager": {
+    "total": "{total} kayıt"
   },
   "requests": {
     "title": "Partner istekleri",

@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import Pager from '../components/Pager.vue'
 
 const { t, locale } = useI18n()
 const sports = ref<any[]>([])
@@ -13,6 +14,10 @@ const locationId = ref('')
 const level = ref('')
 const date = ref('')
 const results = ref<any[]>([])
+const page = ref(1)
+const pageSize = ref(25)
+const total = ref(0)
+const totalPages = ref(0)
 const error = ref('')
 const note = ref('')
 
@@ -29,23 +34,44 @@ async function onCountry() {
   locationId.value = countryId.value
 }
 
-async function run() {
+async function run(resetPage = true) {
   error.value = ''
   note.value = ''
   if (!sportId.value) {
     error.value = t('search.sportRequired')
     return
   }
-  const params = new URLSearchParams({ sportId: sportId.value })
+  if (resetPage) page.value = 1
+  const params = new URLSearchParams({
+    sportId: sportId.value,
+    page: String(page.value),
+    pageSize: String(pageSize.value),
+  })
   if (locationId.value) params.set('locationId', locationId.value)
   if (level.value) params.set('level', level.value)
   if (date.value) params.set('date', date.value)
   try {
-    results.value = await api(`/api/partners/search?${params}`)
+    const data = await api<any>(`/api/partners/search?${params}`)
+    results.value = data.items || []
+    total.value = data.total || 0
+    totalPages.value = data.totalPages || 0
+    if (data.page) page.value = data.page
+    if (data.pageSize) pageSize.value = data.pageSize
     if (!results.value.length) note.value = t('search.empty')
   } catch (e: any) {
     error.value = e.message
   }
+}
+
+function onPage(p: number) {
+  page.value = p
+  run(false)
+}
+
+function onPageSize(size: number) {
+  if (size === pageSize.value) return
+  pageSize.value = size
+  run(true)
 }
 
 async function request(toUserProfileId: string) {
@@ -133,13 +159,23 @@ async function withdraw(row: any) {
           <input v-model="date" class="wsp-input" type="date" />
         </label>
         <div class="run-wrap">
-          <button type="button" class="wsp-btn run" @click="run">{{ t('search.run') }}</button>
+          <button type="button" class="wsp-btn run" @click="run()">{{ t('search.run') }}</button>
         </div>
       </div>
     </div>
 
     <p v-if="error" class="wsp-err">{{ error }}</p>
     <p v-if="note" class="wsp-ok">{{ note }}</p>
+
+    <Pager
+      v-if="total > 0"
+      :page="page"
+      :page-size="pageSize"
+      :total-pages="totalPages"
+      :total="total"
+      @update:page="onPage"
+      @update:page-size="onPageSize"
+    />
 
     <ul v-if="results.length" class="list">
       <li v-for="r in results" :key="r.profileId" class="wsp-panel card">
@@ -173,6 +209,16 @@ async function withdraw(row: any) {
         </button>
       </li>
     </ul>
+
+    <Pager
+      v-if="total > 0"
+      :page="page"
+      :page-size="pageSize"
+      :total-pages="totalPages"
+      :total="total"
+      @update:page="onPage"
+      @update:page-size="onPageSize"
+    />
   </div>
 </template>
 

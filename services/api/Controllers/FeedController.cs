@@ -18,6 +18,7 @@ public class FeedController : ControllerBase
 
     /// <summary>
     /// Newest partner-seeking activity first: location availabilities + outgoing partner requests.
+    /// At most one entry per user (the most recent activity).
     /// </summary>
     [HttpGet("recent-seekers")]
     [AllowAnonymous]
@@ -28,10 +29,13 @@ public class FeedController : ControllerBase
         if (take < 1) take = 12;
         if (take > 40) take = 40;
 
+        // Pull extra rows so per-user dedupe still fills the page.
+        var candidateTake = Math.Clamp(take * 6, take, 120);
+
         var availRows = await _db.UserLocationAvailabilities.AsNoTracking()
             .Where(a => a.UserProfile!.IsActive)
             .OrderByDescending(a => a.CreatedAt)
-            .Take(take)
+            .Take(candidateTake)
             .Select(a => new
             {
                 a.Id,
@@ -62,7 +66,7 @@ public class FeedController : ControllerBase
         var requestRows = await _db.PartnerRequests.AsNoTracking()
             .Where(r => r.FromUserProfile!.IsActive)
             .OrderByDescending(r => r.CreatedAt)
-            .Take(take)
+            .Take(candidateTake)
             .Select(r => new
             {
                 r.Id,
@@ -122,7 +126,14 @@ public class FeedController : ControllerBase
                 r.RatingCount));
         }
 
-        return Ok(feed.OrderByDescending(x => x.CreatedAt).Take(take).ToList());
+        // One row per user — keep the newest activity only.
+        var unique = feed
+            .OrderByDescending(x => x.CreatedAt)
+            .DistinctBy(x => x.ProfileId)
+            .Take(take)
+            .ToList();
+
+        return Ok(unique);
     }
 }
 

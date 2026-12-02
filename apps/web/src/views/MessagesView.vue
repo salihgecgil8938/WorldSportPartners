@@ -2,11 +2,16 @@
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import Pager from '../components/Pager.vue'
 
 const { t } = useI18n()
 const partnerships = ref<any[]>([])
 const selected = ref('')
 const messages = ref<any[]>([])
+const page = ref(1)
+const pageSize = ref(50)
+const total = ref(0)
+const totalPages = ref(0)
 const body = ref('')
 const myProfileId = ref('')
 const error = ref('')
@@ -16,14 +21,51 @@ onMounted(async () => {
     const me = await api<any>('/api/profiles/me')
     myProfileId.value = me.id
   } catch { /* */ }
-  const reqs = await api<any[]>('/api/partners/requests')
-  partnerships.value = reqs.filter((r) => r.status === 'Accepted' || r.status === 1)
+  const data = await api<any>('/api/partners/requests?status=Accepted&page=1&pageSize=100')
+  partnerships.value = data.items || []
 })
 
-watch(selected, async (id) => {
-  if (!id) return
-  messages.value = await api(`/api/messages?partnerRequestId=${id}`)
+async function loadMessages() {
+  if (!selected.value) {
+    messages.value = []
+    total.value = 0
+    totalPages.value = 0
+    return
+  }
+  const params = new URLSearchParams({
+    partnerRequestId: selected.value,
+    page: String(page.value),
+    pageSize: String(pageSize.value),
+  })
+  const data = await api<any>(`/api/messages?${params}`)
+  messages.value = data.items || []
+  total.value = data.total || 0
+  totalPages.value = data.totalPages || 0
+  if (data.page) page.value = data.page
+  if (data.pageSize) pageSize.value = data.pageSize
+}
+
+watch(selected, async () => {
+  page.value = 1
+  error.value = ''
+  try {
+    await loadMessages()
+  } catch (e: any) {
+    error.value = e.message
+  }
 })
+
+function onPage(p: number) {
+  page.value = p
+  loadMessages().catch((e: any) => { error.value = e.message })
+}
+
+function onPageSize(size: number) {
+  if (size === pageSize.value) return
+  pageSize.value = size
+  page.value = 1
+  loadMessages().catch((e: any) => { error.value = e.message })
+}
 
 async function send() {
   error.value = ''
@@ -33,7 +75,8 @@ async function send() {
       body: JSON.stringify({ partnerRequestId: selected.value, body: body.value }),
     })
     body.value = ''
-    messages.value = await api(`/api/messages?partnerRequestId=${selected.value}`)
+    page.value = 1
+    await loadMessages()
   } catch (e: any) {
     error.value = e.message
   }
@@ -56,6 +99,15 @@ const label = (r: any) => {
       <option v-for="p in partnerships" :key="p.id" :value="p.id">{{ label(p) }}</option>
     </select>
     <div v-if="selected" class="wsp-panel thread">
+      <Pager
+        v-if="total > 0"
+        :page="page"
+        :page-size="pageSize"
+        :total-pages="totalPages"
+        :total="total"
+        @update:page="onPage"
+        @update:page-size="onPageSize"
+      />
       <div class="stream">
         <div
           v-for="m in messages"
@@ -84,7 +136,7 @@ const label = (r: any) => {
   display: grid;
   gap: .85rem;
   min-height: 320px;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: auto 1fr auto;
 }
 .stream {
   display: grid;

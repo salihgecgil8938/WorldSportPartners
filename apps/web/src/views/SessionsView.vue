@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import Pager from '../components/Pager.vue'
 
 const { t } = useI18n()
 const sessions = ref<any[]>([])
 const partnerships = ref<any[]>([])
+const page = ref(1)
+const pageSize = ref(25)
+const total = ref(0)
+const totalPages = ref(0)
 const error = ref('')
 const note = ref('')
 
@@ -20,21 +25,46 @@ const sportsmanship = ref(5)
 const communication = ref(5)
 const comment = ref('')
 
-const accepted = computed(() =>
-  partnerships.value.filter((r) => r.status === 'Accepted' || r.status === 1)
-)
+async function loadPartnerships() {
+  const data = await api<any>('/api/partners/requests?status=Accepted&page=1&pageSize=100')
+  partnerships.value = data.items || []
+}
+
+async function loadSessions() {
+  const params = new URLSearchParams({
+    page: String(page.value),
+    pageSize: String(pageSize.value),
+  })
+  const data = await api<any>(`/api/sessions?${params}`)
+  sessions.value = data.items || []
+  total.value = data.total || 0
+  totalPages.value = data.totalPages || 0
+  if (data.page) page.value = data.page
+  if (data.pageSize) pageSize.value = data.pageSize
+}
 
 async function load() {
   error.value = ''
   try {
-    partnerships.value = await api('/api/partners/requests')
-    sessions.value = await api('/api/sessions')
+    await Promise.all([loadPartnerships(), loadSessions()])
   } catch (e: any) {
     error.value = e.message
   }
 }
 
 onMounted(load)
+
+function onPage(p: number) {
+  page.value = p
+  loadSessions().catch((e: any) => { error.value = e.message })
+}
+
+function onPageSize(size: number) {
+  if (size === pageSize.value) return
+  pageSize.value = size
+  page.value = 1
+  loadSessions().catch((e: any) => { error.value = e.message })
+}
 
 async function createSession() {
   error.value = ''
@@ -53,6 +83,7 @@ async function createSession() {
     partnerRequestId.value = ''
     sessionDate.value = ''
     venueName.value = ''
+    page.value = 1
     await load()
   } catch (e: any) {
     error.value = e.message
@@ -63,7 +94,7 @@ async function confirm(id: string) {
   try {
     await api(`/api/sessions/${id}/confirm`, { method: 'POST', body: '{}' })
     note.value = t('sessions.confirmed')
-    await load()
+    await loadSessions()
   } catch (e: any) {
     error.value = e.message
   }
@@ -86,7 +117,7 @@ async function submitRating() {
     note.value = t('sessions.rated')
     ratingFor.value = null
     comment.value = ''
-    await load()
+    await loadSessions()
   } catch (e: any) {
     error.value = e.message
   }
@@ -105,7 +136,7 @@ async function submitRating() {
       <label class="wsp-label">{{ t('sessions.partnership') }}
         <select v-model="partnerRequestId" class="wsp-select" required>
           <option disabled value="">{{ t('sessions.pickPartnership') }}</option>
-          <option v-for="p in accepted" :key="p.id" :value="p.id">
+          <option v-for="p in partnerships" :key="p.id" :value="p.id">
             {{ p.direction === 'outgoing' ? p.to.displayName : p.from.displayName }} · {{ p.sport.name }}
           </option>
         </select>
@@ -123,6 +154,16 @@ async function submitRating() {
 
     <p v-if="error" class="wsp-err">{{ error }}</p>
     <p v-if="note" class="wsp-ok">{{ note }}</p>
+
+    <Pager
+      v-if="total > 0"
+      :page="page"
+      :page-size="pageSize"
+      :total-pages="totalPages"
+      :total="total"
+      @update:page="onPage"
+      @update:page-size="onPageSize"
+    />
 
     <ul v-if="sessions.length" class="list">
       <li v-for="s in sessions" :key="s.id" class="wsp-panel card">
@@ -145,6 +186,16 @@ async function submitRating() {
       </li>
     </ul>
     <p v-else class="wsp-empty">{{ t('sessions.sub') }}</p>
+
+    <Pager
+      v-if="total > 0"
+      :page="page"
+      :page-size="pageSize"
+      :total-pages="totalPages"
+      :total="total"
+      @update:page="onPage"
+      @update:page-size="onPageSize"
+    />
 
     <form v-if="ratingFor" class="wsp-panel wsp-stack rate" @submit.prevent="submitRating">
       <h2>{{ t('sessions.rateTitle') }}</h2>

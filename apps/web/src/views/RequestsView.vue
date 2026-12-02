@@ -2,20 +2,47 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import Pager from '../components/Pager.vue'
 
 const { t } = useI18n()
 const items = ref<any[]>([])
+const page = ref(1)
+const pageSize = ref(25)
+const total = ref(0)
+const totalPages = ref(0)
 const error = ref('')
 
 async function load() {
+  error.value = ''
   try {
-    items.value = await api('/api/partners/requests')
+    const params = new URLSearchParams({
+      page: String(page.value),
+      pageSize: String(pageSize.value),
+    })
+    const data = await api<any>(`/api/partners/requests?${params}`)
+    items.value = data.items || []
+    total.value = data.total || 0
+    totalPages.value = data.totalPages || 0
+    if (data.page) page.value = data.page
+    if (data.pageSize) pageSize.value = data.pageSize
   } catch (e: any) {
     error.value = e.message
   }
 }
 
 onMounted(load)
+
+function onPage(p: number) {
+  page.value = p
+  load()
+}
+
+function onPageSize(size: number) {
+  if (size === pageSize.value) return
+  pageSize.value = size
+  page.value = 1
+  load()
+}
 
 async function respond(id: string, accept: boolean) {
   await api(`/api/partners/requests/${id}/respond`, {
@@ -55,6 +82,15 @@ function statusKey(status: string | number) {
       <p>{{ t('requests.sub') }}</p>
     </header>
     <p v-if="error" class="wsp-err">{{ error }}</p>
+    <Pager
+      v-if="total > 0"
+      :page="page"
+      :page-size="pageSize"
+      :total-pages="totalPages"
+      :total="total"
+      @update:page="onPage"
+      @update:page-size="onPageSize"
+    />
     <p v-if="!items.length && !error" class="wsp-empty">{{ t('requests.sub') }}</p>
     <ul class="list">
       <li v-for="r in items" :key="r.id" class="wsp-panel row">
@@ -75,6 +111,15 @@ function statusKey(status: string | number) {
         </div>
       </li>
     </ul>
+    <Pager
+      v-if="total > 0"
+      :page="page"
+      :page-size="pageSize"
+      :total-pages="totalPages"
+      :total="total"
+      @update:page="onPage"
+      @update:page-size="onPageSize"
+    />
   </div>
 </template>
 
