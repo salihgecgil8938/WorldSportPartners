@@ -203,7 +203,16 @@
     "sub": "Partnerlerinle sohbet et, set ve salon ayarla.",
     "send": "Gönder",
     "pick": "Bir partnerlik seç",
-    "placeholder": "Mesajını yaz…"
+    "placeholder": "Mesajını yaz…",
+    "searchPartners": "Partner ara…",
+    "showPartners": "Partnerler",
+    "hidePartners": "Listeyi gizle",
+    "changePartner": "Partner değiştir",
+    "noPartners": "Kabul edilmiş partnerlik yok.",
+    "emptyThread": "Henüz mesaj yok — ilk mesajı sen yaz.",
+    "unreadCount": "{n} okunmamış",
+    "read": "Okundu",
+    "sent": "İletildi"
   },
   "consent": {
     "lead": "Devam etmek için lütfen bu koşulları okuyup onayla.",

@@ -203,7 +203,16 @@
     "sub": "Chat with your partners and set the hall and sets.",
     "send": "Send",
     "pick": "Choose a partnership",
-    "placeholder": "Write a message…"
+    "placeholder": "Write a message…",
+    "searchPartners": "Search partners…",
+    "showPartners": "Partners",
+    "hidePartners": "Hide list",
+    "changePartner": "Change partner",
+    "noPartners": "No accepted partnerships yet.",
+    "emptyThread": "No messages yet — send the first one.",
+    "unreadCount": "{n} unread",
+    "read": "Read",
+    "sent": "Sent"
   },
   "consent": {
     "lead": "Please read and accept these terms to continue.",
