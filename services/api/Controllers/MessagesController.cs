@@ -14,6 +14,7 @@ namespace WorldSportPartners.Api.Controllers;
 [Route("api/[controller]")]
 public class MessagesController : ControllerBase
 {
+    public const int MaxBodyLength = 4000;
     private readonly AppDbContext _db;
 
     public MessagesController(AppDbContext db) => _db = db;
@@ -27,6 +28,18 @@ public class MessagesController : ControllerBase
         return await _db.UserProfiles.FirstOrDefaultAsync(p => p.IdentityUserId == uid, ct);
     }
 
+    private static ActionResult? GateChat(UserProfile? me)
+    {
+        if (me is null) return new BadRequestObjectResult(new { message = "Complete your profile first." });
+        if (!me.IsActive) return new BadRequestObjectResult(new { message = "Your account is inactive." });
+        if (me.MessagingPageConsentAt is null)
+            return new ObjectResult(new { message = "Accept privacy and messaging rules before using chat.", code = "consent_required" })
+            {
+                StatusCode = StatusCodes.Status403Forbidden
+            };
+        return null;
+    }
+
     /// <summary>
     /// Accepted partnerships for the chat sidebar: unread first, then newest activity.
     /// </summary>
@@ -34,9 +47,8 @@ public class MessagesController : ControllerBase
     public async Task<ActionResult<object>> Conversations(CancellationToken ct)
     {
         var me = await MyProfile(ct);
-        if (me is null) return BadRequest(new { message = "Complete your profile first." });
-        if (me.MessagingPageConsentAt is null)
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Accept privacy and messaging rules before using chat.", code = "consent_required" });
+        if (GateChat(me) is { } gate) return gate;
+        var profile = me!;
 
         var accepted = await _db.PartnerRequests.AsNoTracking()
             .Include(r => r.FromUserProfile)
@@ -44,7 +56,7 @@ public class MessagesController : ControllerBase
             .Include(r => r.Sport)
             .Where(r =>
                 r.Status == PartnerRequestStatus.Accepted &&
-                (r.FromUserProfileId == me.Id || r.ToUserProfileId == me.Id))
+                (r.FromUserProfileId == profile.Id || r.ToUserProfileId == profile.Id))
             .ToListAsync(ct);
 
         if (accepted.Count == 0)
@@ -83,7 +95,7 @@ public class MessagesController : ControllerBase
         var unreadByReq = await _db.ChatMessages.AsNoTracking()
             .Where(m =>
                 reqIds.Contains(m.PartnerRequestId) &&
-                m.SenderProfileId != me.Id &&
+                m.SenderProfileId != profile.Id &&
                 !m.IsRead)
             .GroupBy(m => m.PartnerRequestId)
             .Select(g => new { PartnerRequestId = g.Key, Count = g.Count() })
@@ -92,7 +104,7 @@ public class MessagesController : ControllerBase
 
         var items = accepted.Select(r =>
         {
-            var other = r.FromUserProfileId == me.Id ? r.ToUserProfile! : r.FromUserProfile!;
+            var other = r.FromUserProfileId == profile.Id ? r.ToUserProfile! : r.FromUserProfile!;
             lastAt.TryGetValue(r.Id, out var last);
             previewByReq.TryGetValue(r.Id, out var lastMsg);
             unreadMap.TryGetValue(r.Id, out var unread);
@@ -130,18 +142,17 @@ public class MessagesController : ControllerBase
         CancellationToken ct = default)
     {
         var me = await MyProfile(ct);
-        if (me is null) return BadRequest(new { message = "Complete your profile first." });
-        if (me.MessagingPageConsentAt is null)
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Accept privacy and messaging rules before using chat.", code = "consent_required" });
+        if (GateChat(me) is { } gate) return gate;
+        var profile = me!;
         (page, pageSize) = Paging.Normalize(page, pageSize);
 
         var req = await _db.PartnerRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == partnerRequestId, ct);
         if (req is null) return NotFound();
         if (req.Status != PartnerRequestStatus.Accepted) return Forbid();
-        if (req.FromUserProfileId != me.Id && req.ToUserProfileId != me.Id) return Forbid();
+        if (req.FromUserProfileId != profile.Id && req.ToUserProfileId != profile.Id) return Forbid();
 
-        // Opening the thread marks inbound messages as read.
-        await MarkInboundReadAsync(partnerRequestId, me.Id, ct);
+        // Opening the thread marks inbound messages (and related bell notifications) as read.
+        await MarkInboundReadAsync(partnerRequestId, profile.Id, ct);
 
         var q = _db.ChatMessages.AsNoTracking()
             .Where(m => m.PartnerRequestId == partnerRequestId);
@@ -164,14 +175,15 @@ public class MessagesController : ControllerBase
     public async Task<IActionResult> MarkRead([FromBody] MarkReadDto dto, CancellationToken ct)
     {
         var me = await MyProfile(ct);
-        if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        if (GateChat(me) is { } gate) return gate;
+        var profile = me!;
 
         var req = await _db.PartnerRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == dto.PartnerRequestId, ct);
         if (req is null) return NotFound();
         if (req.Status != PartnerRequestStatus.Accepted) return Forbid();
-        if (req.FromUserProfileId != me.Id && req.ToUserProfileId != me.Id) return Forbid();
+        if (req.FromUserProfileId != profile.Id && req.ToUserProfileId != profile.Id) return Forbid();
 
-        var updated = await MarkInboundReadAsync(dto.PartnerRequestId, me.Id, ct);
+        var updated = await MarkInboundReadAsync(dto.PartnerRequestId, profile.Id, ct);
         return Ok(new { updated });
     }
 
@@ -179,36 +191,37 @@ public class MessagesController : ControllerBase
     public async Task<ActionResult<object>> Send([FromBody] SendMessageDto dto, CancellationToken ct)
     {
         var me = await MyProfile(ct);
-        if (me is null) return BadRequest(new { message = "Complete your profile first." });
-        if (me.MessagingPageConsentAt is null)
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Accept privacy and messaging rules before using chat.", code = "consent_required" });
+        if (GateChat(me) is { } gate) return gate;
+        var profile = me!;
 
         var req = await _db.PartnerRequests.FirstOrDefaultAsync(r => r.Id == dto.PartnerRequestId, ct);
         if (req is null) return NotFound();
         if (req.Status != PartnerRequestStatus.Accepted) return Forbid();
-        if (req.FromUserProfileId != me.Id && req.ToUserProfileId != me.Id) return Forbid();
+        if (req.FromUserProfileId != profile.Id && req.ToUserProfileId != profile.Id) return Forbid();
 
         var body = (dto.Body ?? "").Trim();
         if (body.Length == 0) return BadRequest(new { message = "Empty message." });
+        if (body.Length > MaxBodyLength)
+            return BadRequest(new { message = $"Message is too long (max {MaxBodyLength})." });
 
         var msg = new ChatMessage
         {
             Id = Guid.NewGuid(),
             PartnerRequestId = dto.PartnerRequestId,
-            SenderProfileId = me.Id,
+            SenderProfileId = profile.Id,
             Body = body,
             SentAt = DateTimeOffset.UtcNow,
             IsRead = false
         };
         _db.ChatMessages.Add(msg);
 
-        var recipientId = req.FromUserProfileId == me.Id ? req.ToUserProfileId : req.FromUserProfileId;
+        var recipientId = req.FromUserProfileId == profile.Id ? req.ToUserProfileId : req.FromUserProfileId;
         var preview = body.Length > 120 ? body[..117] + "…" : body;
         _db.Notifications.Add(NotificationWriter.Create(
             recipientId,
             NotificationKind.Message,
             "Yeni mesaj",
-            $"{me.DisplayName}: {preview}",
+            $"{profile.DisplayName}: {preview}",
             "/messages",
             msg.Id));
 
@@ -218,12 +231,33 @@ public class MessagesController : ControllerBase
 
     private async Task<int> MarkInboundReadAsync(Guid partnerRequestId, Guid myProfileId, CancellationToken ct)
     {
-        return await _db.ChatMessages
+        var updated = await _db.ChatMessages
             .Where(m =>
                 m.PartnerRequestId == partnerRequestId &&
                 m.SenderProfileId != myProfileId &&
                 !m.IsRead)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsRead, true), ct);
+
+        // Clear matching bell entries so unread chat and notifications stay in sync.
+        var relatedIds = await _db.ChatMessages.AsNoTracking()
+            .Where(m => m.PartnerRequestId == partnerRequestId && m.SenderProfileId != myProfileId)
+            .Select(m => (Guid?)m.Id)
+            .ToListAsync(ct);
+        if (relatedIds.Count > 0)
+        {
+            var now = DateTimeOffset.UtcNow;
+            await _db.Notifications
+                .Where(n =>
+                    n.UserProfileId == myProfileId &&
+                    !n.IsRead &&
+                    n.Kind == NotificationKind.Message &&
+                    relatedIds.Contains(n.RelatedEntityId))
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(n => n.IsRead, true)
+                    .SetProperty(n => n.ReadAt, now), ct);
+        }
+
+        return updated;
     }
 }
 

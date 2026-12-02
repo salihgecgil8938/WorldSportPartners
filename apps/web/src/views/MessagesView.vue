@@ -40,9 +40,9 @@ const loadingThread = ref(false)
 const filteredConversations = computed(() => {
   const q = partnerQuery.value.trim().toLocaleLowerCase('tr')
   if (!q) return conversations.value
+  // Name-only search (sport label is shared across all rows).
   return conversations.value.filter((c) =>
-    c.partner.displayName.toLocaleLowerCase('tr').includes(q) ||
-    c.sport.name.toLocaleLowerCase('tr').includes(q),
+    c.partner.displayName.toLocaleLowerCase('tr').includes(q),
   )
 })
 
@@ -55,9 +55,16 @@ onMounted(async () => {
     const me = await api<any>('/api/profiles/me')
     myProfileId.value = me.id
     needsConsent.value = !me.consents?.messagingPage
-  } catch { /* */ }
+  } catch (e: any) {
+    error.value = e?.message || t('messages.pick')
+    return
+  }
   if (!needsConsent.value) {
-    await loadConversations({ autoSelect: true })
+    try {
+      await loadConversations({ autoSelect: true })
+    } catch (e: any) {
+      error.value = e.message
+    }
   }
 })
 
@@ -179,10 +186,16 @@ function onPageSize(size: number) {
 
 async function send() {
   error.value = ''
+  const text = body.value.trim()
+  if (!text) return
+  if (text.length > 4000) {
+    error.value = t('messages.tooLong')
+    return
+  }
   try {
     await api('/api/messages', {
       method: 'POST',
-      body: JSON.stringify({ partnerRequestId: selected.value, body: body.value }),
+      body: JSON.stringify({ partnerRequestId: selected.value, body: text }),
     })
     body.value = ''
     page.value = 1

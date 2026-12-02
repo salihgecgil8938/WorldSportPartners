@@ -212,7 +212,8 @@
     "emptyThread": "No messages yet — send the first one.",
     "unreadCount": "{n} unread",
     "read": "Read",
-    "sent": "Sent"
+    "sent": "Sent",
+    "tooLong": "Message is too long (max 4000 characters)."
   },
   "consent": {
     "lead": "Please read and accept these terms to continue.",

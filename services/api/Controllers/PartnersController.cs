@@ -405,7 +405,19 @@ public class PartnersController : ControllerBase
     {
         var me = await MyProfile(ct);
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        if (!me.IsActive) return BadRequest(new { message = "Your account is inactive." });
         if (dto.ToUserProfileId == me.Id) return BadRequest(new { message = "Cannot request yourself." });
+        if (dto.SportId == Guid.Empty) return BadRequest(new { message = "Sport is required." });
+
+        var target = await _db.UserProfiles.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == dto.ToUserProfileId, ct);
+        if (target is null) return NotFound(new { message = "Partner not found." });
+        if (!target.IsActive || target.IsAdmin)
+            return BadRequest(new { message = "That profile cannot receive partner requests." });
+
+        var sportOk = await _db.Sports.AsNoTracking()
+            .AnyAsync(s => s.Id == dto.SportId && s.IsActive, ct);
+        if (!sportOk) return BadRequest(new { message = "Sport not found." });
 
         var existing = await _db.PartnerRequests
             .Where(r =>
@@ -423,11 +435,15 @@ public class PartnersController : ControllerBase
         // Reuse the latest cancelled/rejected row instead of stacking duplicates.
         var reusable = existing.FirstOrDefault(r =>
             r.Status is PartnerRequestStatus.Cancelled or PartnerRequestStatus.Rejected);
+        var message = string.IsNullOrWhiteSpace(dto.Message) ? null : dto.Message.Trim();
+        if (message is { Length: > 1000 })
+            return BadRequest(new { message = "Request message is too long (max 1000)." });
+
         PartnerRequest req;
         if (reusable is not null)
         {
             reusable.Status = PartnerRequestStatus.Pending;
-            reusable.Message = dto.Message;
+            reusable.Message = message;
             reusable.CreatedAt = DateTimeOffset.UtcNow;
             reusable.RespondedAt = null;
             req = reusable;
@@ -440,7 +456,7 @@ public class PartnersController : ControllerBase
                 FromUserProfileId = me.Id,
                 ToUserProfileId = dto.ToUserProfileId,
                 SportId = dto.SportId,
-                Message = dto.Message,
+                Message = message,
                 Status = PartnerRequestStatus.Pending,
                 CreatedAt = DateTimeOffset.UtcNow
             };
@@ -471,6 +487,17 @@ public class PartnersController : ControllerBase
 
         req.Status = dto.Accept ? PartnerRequestStatus.Accepted : PartnerRequestStatus.Rejected;
         req.RespondedAt = DateTimeOffset.UtcNow;
+
+        _db.Notifications.Add(NotificationWriter.Create(
+            req.FromUserProfileId,
+            NotificationKind.PartnerRequest,
+            dto.Accept ? "Partner isteği kabul edildi" : "Partner isteği reddedildi",
+            dto.Accept
+                ? $"{me.DisplayName} partner isteğini kabul etti."
+                : $"{me.DisplayName} partner isteğini reddetti.",
+            dto.Accept ? "/messages" : "/requests",
+            req.Id));
+
         await _db.SaveChangesAsync(ct);
         return Ok(new { req.Id, req.Status });
     }
