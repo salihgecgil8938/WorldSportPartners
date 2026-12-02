@@ -39,13 +39,14 @@ export async function identity<T>(path: string, init: RequestInit = {}): Promise
   return res.json()
 }
 
-export async function login(email: string, password: string, clientId = 'spa') {
+export async function login(email: string, password: string, captchaToken: string, clientId = 'spa') {
   const body = new URLSearchParams({
     grant_type: 'password',
     username: email,
     password,
     client_id: clientId,
     scope: 'openid email profile roles api offline_access',
+    captcha_token: captchaToken,
   })
   const res = await fetch(`${IDENTITY_BASE}/connect/token`, {
     method: 'POST',

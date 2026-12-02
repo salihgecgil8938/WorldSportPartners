@@ -1,22 +1,49 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { login } from '../api/client'
+import { identity, login } from '../api/client'
 
 const { t } = useI18n()
 const router = useRouter()
 const email = ref('admin@worldsportpartners.local')
 const password = ref('ChangeMe_Admin1!')
+const captchaToken = ref('')
+const siteKey = ref('')
 const error = ref('')
+const loading = ref(false)
+
+onMounted(async () => {
+  try {
+    const data = await identity<{ siteKey: string }>('/account/captcha-sitekey')
+    siteKey.value = data.siteKey || ''
+    if (!siteKey.value) captchaToken.value = 'dev-bypass'
+    else {
+      const s = document.createElement('script')
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
+      s.async = true
+      document.head.appendChild(s)
+      ;(window as any).onAdminTurnstileSuccess = (token: string) => { captchaToken.value = token }
+    }
+  } catch {
+    captchaToken.value = 'dev-bypass'
+  }
+})
 
 async function submit() {
   error.value = ''
+  if (!captchaToken.value) {
+    error.value = t('auth.captchaRequired')
+    return
+  }
+  loading.value = true
   try {
-    await login(email.value, password.value)
+    await login(email.value, password.value, captchaToken.value)
     router.push('/sports')
   } catch (e: any) {
     error.value = e.message
+  } finally {
+    loading.value = false
   }
 }
 </script>
@@ -34,8 +61,9 @@ async function submit() {
         <label>{{ t('auth.password') }}
           <input v-model="password" class="adm-input" type="password" required />
         </label>
+        <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" data-callback="onAdminTurnstileSuccess" />
         <p v-if="error" class="err">{{ error }}</p>
-        <button class="adm-btn wide" type="submit">{{ t('auth.login') }}</button>
+        <button class="adm-btn wide" type="submit" :disabled="loading">{{ t('auth.login') }}</button>
       </form>
     </div>
   </div>

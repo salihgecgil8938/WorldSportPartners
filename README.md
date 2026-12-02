@@ -59,8 +59,8 @@ Default admin (if Seed configured): `admin@worldsportpartners.local` / `ChangeMe
 
 ## Flows
 
-1. Register on web (captcha + SMTP confirm link)
-2. Confirm email → log in → complete table-tennis profile
+1. Register on web (profile fields + password confirm + captcha + SMTP confirm link)
+2. Confirm email → log in (captcha) — athlete profile already created at signup
 3. Search partners → request → accept → REST messages
 4. Admin: sports, locations (Europe country → city → district seed), users
 5. Web home: live stats (athletes / countries / cities / districts)

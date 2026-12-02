@@ -19,13 +19,26 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.json()
 }
 
-export async function login(email: string, password: string) {
+export async function identity<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${IDENTITY_BASE}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.message || body.detail || res.statusText)
+  }
+  return res.json()
+}
+
+export async function login(email: string, password: string, captchaToken = 'dev-bypass') {
   const body = new URLSearchParams({
     grant_type: 'password',
     username: email,
     password,
     client_id: 'admin-spa',
     scope: 'openid email profile roles api offline_access',
+    captcha_token: captchaToken,
   })
   const res = await fetch(`${IDENTITY_BASE}/connect/token`, {
     method: 'POST',

@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using WorldSportPartners.Identity.Data;
+using WorldSportPartners.Identity.Services;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace WorldSportPartners.Identity.Controllers;
@@ -16,21 +17,41 @@ public class AuthorizationController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly ITurnstileValidator _turnstile;
 
-    public AuthorizationController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
+    public AuthorizationController(
+        UserManager<ApplicationUser> userManager,
+        SignInManager<ApplicationUser> signInManager,
+        ITurnstileValidator turnstile)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _turnstile = turnstile;
     }
 
     [HttpPost("~/connect/token"), IgnoreAntiforgeryToken, Produces("application/json")]
-    public async Task<IActionResult> Exchange()
+    public async Task<IActionResult> Exchange(CancellationToken ct)
     {
         var request = HttpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("OpenID Connect request cannot be retrieved.");
 
         if (request.IsPasswordGrantType())
         {
+            // Prefer form field so custom captcha_token is not dropped by OpenIddict parameter filtering.
+            var captchaToken = Request.HasFormContentType
+                ? Request.Form["captcha_token"].ToString()
+                : request.GetParameter("captcha_token")?.ToString();
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+            if (!await _turnstile.ValidateAsync(string.IsNullOrWhiteSpace(captchaToken) ? null : captchaToken, ip, ct))
+            {
+                return Forbid(authenticationSchemes: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
+                    properties: new AuthenticationProperties(new Dictionary<string, string?>
+                    {
+                        [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant,
+                        [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "Captcha validation failed."
+                    }));
+            }
+
             var user = await _userManager.FindByNameAsync(request.Username ?? "");
             if (user is null)
             {

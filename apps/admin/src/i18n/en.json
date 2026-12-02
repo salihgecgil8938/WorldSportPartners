@@ -40,7 +40,7 @@
     "active": "Active",
     "toggle": "Toggle"
   },
-  "auth": { "email": "Email", "password": "Password", "login": "Log in" },
+  "auth": { "email": "Email", "password": "Password", "login": "Log in", "captchaRequired": "Please complete the verification." },
   "notifications": {
     "title": "Send notification",
     "sub": "Broadcast to a user, sport, or country/city. Recipients see it in the bell.",

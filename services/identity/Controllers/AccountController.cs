@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -15,21 +16,28 @@ namespace WorldSportPartners.Identity.Controllers;
 [Route("account")]
 public class AccountController : ControllerBase
 {
+    private const int AboutMinLength = 20;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IAppEmailSender _emailSender;
     private readonly ITurnstileValidator _turnstile;
     private readonly IConfiguration _configuration;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<AccountController> _logger;
 
     public AccountController(
         UserManager<ApplicationUser> userManager,
         IAppEmailSender emailSender,
         ITurnstileValidator turnstile,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHttpClientFactory httpClientFactory,
+        ILogger<AccountController> logger)
     {
         _userManager = userManager;
         _emailSender = emailSender;
         _turnstile = turnstile;
         _configuration = configuration;
+        _httpClientFactory = httpClientFactory;
+        _logger = logger;
     }
 
     [HttpGet("captcha-sitekey")]
@@ -51,6 +59,32 @@ public class AccountController : ControllerBase
             return BadRequest(new { message = "Email and password required." });
         }
 
+        if (dto.Password != dto.ConfirmPassword)
+        {
+            return BadRequest(new { message = "Passwords do not match." });
+        }
+
+        if (dto.Password.Length < 8)
+        {
+            return BadRequest(new { message = "Password must be at least 8 characters." });
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.DisplayName))
+        {
+            return BadRequest(new { message = "Display name is required." });
+        }
+
+        var about = (dto.AboutText ?? string.Empty).Trim();
+        if (about.Length < AboutMinLength)
+        {
+            return BadRequest(new { message = $"About / sports history must be at least {AboutMinLength} characters." });
+        }
+
+        if (dto.SportId == Guid.Empty)
+        {
+            return BadRequest(new { message = "Sport is required." });
+        }
+
         var user = new ApplicationUser
         {
             UserName = dto.Email.Trim(),
@@ -65,6 +99,17 @@ public class AccountController : ControllerBase
         }
 
         await _userManager.AddToRoleAsync(user, "User");
+
+        try
+        {
+            await BootstrapProfileAsync(user, dto, about, ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Profile bootstrap failed for {UserId}; rolling back identity user.", user.Id);
+            await _userManager.DeleteAsync(user);
+            return StatusCode(502, new { message = "Could not create athlete profile. Registration rolled back.", detail = ex.Message });
+        }
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
@@ -86,6 +131,39 @@ public class AccountController : ControllerBase
         }
 
         return Ok(new { message = "Registered. Check email to confirm.", userId = user.Id });
+    }
+
+    private async Task BootstrapProfileAsync(ApplicationUser user, RegisterDto dto, string about, CancellationToken ct)
+    {
+        var apiBase = (_configuration["Api:BaseUrl"] ?? "http://localhost:5100").TrimEnd('/');
+        var bootstrapKey = _configuration["Api:BootstrapKey"] ?? "";
+        if (string.IsNullOrWhiteSpace(bootstrapKey))
+        {
+            throw new InvalidOperationException("Api:BootstrapKey is not configured.");
+        }
+
+        var client = _httpClientFactory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{apiBase}/api/profiles/bootstrap");
+        request.Headers.TryAddWithoutValidation("X-Bootstrap-Key", bootstrapKey);
+        request.Content = JsonContent.Create(new
+        {
+            identityUserId = user.Id,
+            email = user.Email,
+            displayName = dto.DisplayName.Trim(),
+            aboutText = about,
+            sportId = dto.SportId,
+            level = string.IsNullOrWhiteSpace(dto.Level) ? "intermediate" : dto.Level.Trim(),
+            locationId = dto.LocationId,
+            preferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim(),
+            club = string.IsNullOrWhiteSpace(dto.Club) ? null : dto.Club.Trim()
+        });
+
+        using var response = await client.SendAsync(request, ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(ct);
+            throw new InvalidOperationException($"API bootstrap returned {(int)response.StatusCode}: {body}");
+        }
     }
 
     [HttpPost("confirm-email")]
@@ -210,7 +288,19 @@ public class AccountController : ControllerBase
     }
 }
 
-public record RegisterDto(string Email, string Password, string? DisplayName, string? CaptchaToken);
+public record RegisterDto(
+    string Email,
+    string Password,
+    string ConfirmPassword,
+    string DisplayName,
+    string AboutText,
+    Guid SportId,
+    string? Level,
+    Guid? LocationId,
+    string? PreferredVenue,
+    string? Club,
+    string? CaptchaToken);
+
 public record ConfirmEmailDto(string UserId, string Token);
 public record ForgotPasswordDto(string Email, string? CaptchaToken);
 public record ResetPasswordDto(string UserId, string Token, string NewPassword);

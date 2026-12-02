@@ -1,37 +1,89 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { identity } from '../api/client'
+import { api, identity } from '../api/client'
+import SearchableSelect from '../components/SearchableSelect.vue'
+import { useTurnstile } from '../composables/useTurnstile'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const { siteKey, captchaToken, callbackName } = useTurnstile('onRegisterCaptcha')
+
 const email = ref('')
 const password = ref('')
-const captchaToken = ref('')
-const siteKey = ref('')
+const confirmPassword = ref('')
+const displayName = ref('')
+const aboutText = ref('')
+const preferredVenue = ref('')
+const club = ref('')
+const sportId = ref('')
+const level = ref('intermediate')
+const countryId = ref('')
+const cityId = ref('')
+const districtId = ref('')
+
+const sports = ref<any[]>([])
+const countries = ref<any[]>([])
+const cities = ref<any[]>([])
+const districts = ref<any[]>([])
+
 const message = ref('')
 const error = ref('')
 const loading = ref(false)
 
+const locName = (l: any) => (locale.value === 'tr' ? l.nameTr : l.nameEn)
+
 onMounted(async () => {
-  try {
-    const data = await identity<{ siteKey: string }>('/account/captcha-sitekey')
-    siteKey.value = data.siteKey || ''
-    if (!siteKey.value) captchaToken.value = 'dev-bypass'
-    else {
-      const s = document.createElement('script')
-      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
-      s.async = true
-      document.head.appendChild(s)
-      ;(window as any).onTurnstileSuccess = (token: string) => { captchaToken.value = token }
-    }
-  } catch {
-    captchaToken.value = 'dev-bypass'
-  }
+  sports.value = await api('/api/sports')
+  countries.value = await api('/api/locations?level=0')
+  if (sports.value.length) sportId.value = sports.value[0].id
 })
+
+watch(countryId, async (id) => {
+  cities.value = id ? await api(`/api/locations?parentId=${id}`) : []
+  cityId.value = ''
+  districts.value = []
+  districtId.value = ''
+})
+
+watch(cityId, async (id) => {
+  districts.value = id ? await api(`/api/locations?parentId=${id}`) : []
+  districtId.value = ''
+})
+
+const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
+const levelOptions = computed(() => [
+  { label: t('levels.beginner'), value: 'beginner' },
+  { label: t('levels.intermediate'), value: 'intermediate' },
+  { label: t('levels.advanced'), value: 'advanced' },
+])
+const countryOptions = computed(() => [
+  { label: '—', value: '' },
+  ...countries.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const cityOptions = computed(() => [
+  { label: '—', value: '' },
+  ...cities.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const districtOptions = computed(() => [
+  { label: '—', value: '' },
+  ...districts.value.map((d) => ({ label: locName(d), value: d.id })),
+])
 
 async function submit() {
   error.value = ''
   message.value = ''
+  if (password.value !== confirmPassword.value) {
+    error.value = t('auth.resetMismatch')
+    return
+  }
+  if (aboutText.value.trim().length < 20) {
+    error.value = t('profile.aboutRequired')
+    return
+  }
+  if (!sportId.value) {
+    error.value = t('auth.sportRequired')
+    return
+  }
   if (!captchaToken.value) {
     error.value = t('auth.captchaRequired')
     return
@@ -40,7 +92,19 @@ async function submit() {
   try {
     await identity('/account/register', {
       method: 'POST',
-      body: JSON.stringify({ email: email.value, password: password.value, captchaToken: captchaToken.value }),
+      body: JSON.stringify({
+        email: email.value,
+        password: password.value,
+        confirmPassword: confirmPassword.value,
+        displayName: displayName.value,
+        aboutText: aboutText.value.trim(),
+        sportId: sportId.value,
+        level: level.value,
+        locationId: districtId.value || cityId.value || countryId.value || null,
+        preferredVenue: preferredVenue.value || null,
+        club: club.value || null,
+        captchaToken: captchaToken.value,
+      }),
     })
     message.value = t('auth.registerSuccess')
   } catch (e: any) {
@@ -63,15 +127,66 @@ async function submit() {
         <div class="intro">
           <p class="eyebrow">{{ t('brand') }}</p>
           <h1>{{ t('auth.registerTitle') }}</h1>
-          <p class="wsp-muted sub">{{ t('home.lead') }}</p>
+          <p class="wsp-muted sub">{{ t('auth.registerLead') }}</p>
         </div>
+
         <label class="wsp-label">{{ t('auth.email') }}
-          <input v-model="email" class="wsp-input" type="email" required />
+          <input v-model="email" class="wsp-input" type="email" required autocomplete="email" />
         </label>
-        <label class="wsp-label">{{ t('auth.password') }}
-          <input v-model="password" class="wsp-input" type="password" required minlength="8" />
+        <div class="row">
+          <label class="wsp-label">{{ t('auth.password') }}
+            <input v-model="password" class="wsp-input" type="password" required minlength="8" autocomplete="new-password" />
+          </label>
+          <label class="wsp-label">{{ t('auth.confirmPassword') }}
+            <input v-model="confirmPassword" class="wsp-input" type="password" required minlength="8" autocomplete="new-password" />
+          </label>
+        </div>
+
+        <label class="wsp-label">{{ t('profile.displayName') }}
+          <input v-model="displayName" class="wsp-input" required maxlength="120" />
         </label>
-        <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" data-callback="onTurnstileSuccess" />
+        <label class="wsp-label">{{ t('profile.about') }}
+          <textarea
+            v-model="aboutText"
+            class="wsp-textarea"
+            rows="4"
+            required
+            minlength="20"
+            maxlength="2000"
+            :placeholder="t('profile.aboutPh')"
+          />
+          <span class="hint">{{ t('profile.aboutHint') }}</span>
+        </label>
+
+        <div class="row">
+          <label class="wsp-label">{{ t('profile.sport') }}
+            <SearchableSelect v-model="sportId" :options="sportOptions" />
+          </label>
+          <label class="wsp-label">{{ t('profile.level') }}
+            <SearchableSelect v-model="level" :options="levelOptions" />
+          </label>
+        </div>
+
+        <div class="loc-grid">
+          <label class="wsp-label">{{ t('profile.country') }}
+            <SearchableSelect v-model="countryId" :options="countryOptions" show-clear />
+          </label>
+          <label class="wsp-label">{{ t('profile.city') }}
+            <SearchableSelect v-model="cityId" :options="cityOptions" show-clear />
+          </label>
+          <label class="wsp-label">{{ t('profile.district') }}
+            <SearchableSelect v-model="districtId" :options="districtOptions" show-clear />
+          </label>
+        </div>
+
+        <label class="wsp-label">{{ t('profile.preferredVenue') }}
+          <input v-model="preferredVenue" class="wsp-input" :placeholder="t('profile.preferredVenuePh')" />
+        </label>
+        <label class="wsp-label">{{ t('profile.club') }}
+          <input v-model="club" class="wsp-input" />
+        </label>
+
+        <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" :data-callback="callbackName" />
         <p v-if="error" class="wsp-err">{{ error }}</p>
         <p v-if="message" class="wsp-ok">{{ message }}</p>
         <button class="wsp-btn wide" type="submit" :disabled="loading">{{ t('auth.registerCta') }}</button>
@@ -87,7 +202,7 @@ async function submit() {
 .auth-layout {
   min-height: calc(100vh - 68px);
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 1.05fr);
 }
 .visual { position: relative; overflow: hidden; isolation: isolate; min-height: 100%; }
 .visual img {
@@ -104,13 +219,14 @@ async function submit() {
   text-shadow: 0 10px 28px rgba(0,0,0,.28); max-width: 16ch;
 }
 .form-side {
-  display: grid; place-items: center;
+  display: grid; place-items: start center;
   padding: clamp(1.35rem, 4vw, 2.6rem);
   background:
     radial-gradient(ellipse at 85% 0%, rgba(186,210,230,.34), transparent 48%),
     linear-gradient(185deg, #f8fbfa, #eaf3f1);
+  overflow: auto;
 }
-.auth-card { width: min(440px, 100%); margin: 0; gap: 1.05rem; }
+.auth-card { width: min(560px, 100%); margin: 0; gap: 1.05rem; }
 .intro { display: grid; gap: .35rem; }
 .eyebrow {
   margin: 0; color: var(--wsp-accent-strong); font-weight: 650;
@@ -118,16 +234,24 @@ async function submit() {
 }
 h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2rem); }
 .sub { margin: 0; font-size: .95rem; line-height: 1.5; }
+.row, .loc-grid {
+  display: grid;
+  gap: .85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.loc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hint { display: block; margin-top: .35rem; color: var(--wsp-muted); font-size: .82rem; }
 .wide { width: 100%; }
 .switch { margin: 0; text-align: center; }
 @media (max-width: 860px) {
   .auth-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(190px, 30vh) 1fr;
+    grid-template-rows: minmax(160px, 24vh) 1fr;
   }
-  .visual { min-height: 190px; }
+  .visual { min-height: 160px; }
   .visual img { object-position: 60% 30%; }
   .visual-caption { left: 1.15rem; bottom: 1.05rem; font-size: 1.35rem; }
   .form-side { align-content: start; padding-top: 1.35rem; }
+  .row, .loc-grid { grid-template-columns: 1fr; }
 }
 </style>

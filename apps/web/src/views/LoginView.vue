@@ -2,12 +2,14 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useTurnstile } from '../composables/useTurnstile'
 import { useAuthStore } from '../stores/auth'
 
 const { t } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+const { siteKey, captchaToken, callbackName } = useTurnstile('onLoginCaptcha')
 const email = ref('')
 const password = ref('')
 const error = ref('')
@@ -15,13 +17,18 @@ const loading = ref(false)
 
 async function submit() {
   error.value = ''
+  if (!captchaToken.value) {
+    error.value = t('auth.captchaRequired')
+    return
+  }
   loading.value = true
   try {
-    await auth.login(email.value, password.value)
+    await auth.login(email.value, password.value, captchaToken.value)
     router.push((route.query.redirect as string) || '/')
   } catch (e: any) {
     const raw = (e.message || '').toLowerCase()
     if (raw.includes('email not confirmed')) error.value = t('auth.emailNotConfirmed')
+    else if (raw.includes('captcha')) error.value = t('auth.captchaRequired')
     else if (raw.includes('invalid credentials') || raw.includes('invalid_grant')) error.value = t('auth.invalidCredentials')
     else error.value = e.message || 'Error'
   } finally {
@@ -53,6 +60,7 @@ async function submit() {
         <p class="forgot">
           <router-link to="/forgot-password">{{ t('auth.forgotLink') }}</router-link>
         </p>
+        <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" :data-callback="callbackName" />
         <p v-if="error" class="wsp-err">{{ error }}</p>
         <button class="wsp-btn wide" type="submit" :disabled="loading">{{ t('auth.loginCta') }}</button>
         <p class="switch wsp-muted">

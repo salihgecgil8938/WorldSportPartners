@@ -14,11 +14,83 @@ public class ProfilesController : ControllerBase
 {
     private const int AboutMinLength = 20;
     private readonly AppDbContext _db;
+    private readonly IConfiguration _configuration;
 
-    public ProfilesController(AppDbContext db) => _db = db;
+    public ProfilesController(AppDbContext db, IConfiguration configuration)
+    {
+        _db = db;
+        _configuration = configuration;
+    }
 
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? User.FindFirstValue("sub");
+
+    /// <summary>
+    /// Called by Identity after registration to create the athlete profile before first login.
+    /// Protected by shared Bootstrap:Key header (not end-user auth).
+    /// </summary>
+    [HttpPost("bootstrap")]
+    [AllowAnonymous]
+    public async Task<ActionResult<object>> Bootstrap([FromBody] ProfileBootstrapDto dto, CancellationToken ct)
+    {
+        var expected = _configuration["Bootstrap:Key"] ?? "";
+        var provided = Request.Headers["X-Bootstrap-Key"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(expected) || !string.Equals(expected, provided, StringComparison.Ordinal))
+            return Unauthorized(new { message = "Invalid bootstrap key." });
+
+        if (string.IsNullOrWhiteSpace(dto.IdentityUserId) || string.IsNullOrWhiteSpace(dto.Email))
+            return BadRequest(new { message = "Identity user and email are required." });
+        if (string.IsNullOrWhiteSpace(dto.DisplayName))
+            return BadRequest(new { message = "Display name is required." });
+
+        var about = (dto.AboutText ?? string.Empty).Trim();
+        if (about.Length < AboutMinLength)
+            return BadRequest(new { message = $"About / sports history must be at least {AboutMinLength} characters." });
+        if (dto.SportId == Guid.Empty)
+            return BadRequest(new { message = "Sport is required." });
+
+        var sportExists = await _db.Sports.AsNoTracking().AnyAsync(s => s.Id == dto.SportId && s.IsActive, ct);
+        if (!sportExists) return BadRequest(new { message = "Sport not found." });
+
+        var existing = await _db.UserProfiles
+            .Include(p => p.SportProfiles)
+            .FirstOrDefaultAsync(p => p.IdentityUserId == dto.IdentityUserId, ct);
+
+        if (existing is null)
+        {
+            existing = new UserProfile
+            {
+                Id = Guid.NewGuid(),
+                IdentityUserId = dto.IdentityUserId.Trim(),
+                Email = dto.Email.Trim(),
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+            _db.UserProfiles.Add(existing);
+        }
+
+        existing.DisplayName = dto.DisplayName.Trim();
+        existing.Email = dto.Email.Trim();
+        existing.AboutText = about;
+        existing.LocationId = dto.LocationId;
+        existing.PreferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim();
+
+        var sp = existing.SportProfiles.FirstOrDefault(s => s.SportId == dto.SportId);
+        if (sp is null)
+        {
+            sp = new SportProfile
+            {
+                Id = Guid.NewGuid(),
+                UserProfileId = existing.Id,
+                SportId = dto.SportId
+            };
+            existing.SportProfiles.Add(sp);
+        }
+        sp.Level = string.IsNullOrWhiteSpace(dto.Level) ? "intermediate" : dto.Level.Trim();
+        sp.Club = string.IsNullOrWhiteSpace(dto.Club) ? null : dto.Club.Trim();
+
+        await _db.SaveChangesAsync(ct);
+        return Ok(new { existing.Id, existing.IdentityUserId });
+    }
 
     [HttpGet("me")]
     public async Task<ActionResult<object>> Me(CancellationToken ct)
@@ -220,6 +292,17 @@ public record ProfileUpsertDto(
     string? PreferredVenue,
     string? AboutText,
     string? Email);
+
+public record ProfileBootstrapDto(
+    string IdentityUserId,
+    string Email,
+    string DisplayName,
+    string AboutText,
+    Guid SportId,
+    string? Level,
+    Guid? LocationId,
+    string? PreferredVenue,
+    string? Club);
 
 public record AvailabilityDto(
     Guid LocationId,

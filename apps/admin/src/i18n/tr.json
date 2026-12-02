@@ -40,7 +40,7 @@
     "active": "Aktif",
     "toggle": "Değiştir"
   },
-  "auth": { "email": "E-posta", "password": "Şifre", "login": "Giriş" },
+  "auth": { "email": "E-posta", "password": "Şifre", "login": "Giriş", "captchaRequired": "Lütfen doğrulamayı tamamla." },
   "notifications": {
     "title": "Bildirim gönder",
     "sub": "Kullanıcı, spor veya ülke/şehir hedefine duyuru gönder. Kullanıcı zilinde görünür.",
