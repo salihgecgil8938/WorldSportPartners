@@ -59,6 +59,12 @@ public class AccountController : ControllerBase
             return BadRequest(new { message = "Email and password required." });
         }
 
+        var email = AccountEmail.Normalize(dto.Email);
+        if (!email.Contains('@'))
+        {
+            return BadRequest(new { message = "A valid email is required." });
+        }
+
         if (dto.Password != dto.ConfirmPassword)
         {
             return BadRequest(new { message = "Passwords do not match." });
@@ -90,16 +96,29 @@ public class AccountController : ControllerBase
             return BadRequest(new { message = "You must accept privacy and messaging rules to register." });
         }
 
+        var existing = await _userManager.FindByEmailAsync(email);
+        if (existing is not null)
+        {
+            return Conflict(new { message = "An account with this email already exists." });
+        }
+
         var user = new ApplicationUser
         {
-            UserName = dto.Email.Trim(),
-            Email = dto.Email.Trim(),
+            UserName = email,
+            Email = email,
             EmailConfirmed = false
         };
 
         var result = await _userManager.CreateAsync(user, dto.Password);
         if (!result.Succeeded)
         {
+            var duplicate = result.Errors.Any(e =>
+                e.Code is "DuplicateUserName" or "DuplicateEmail");
+            if (duplicate)
+            {
+                return Conflict(new { message = "An account with this email already exists." });
+            }
+
             return BadRequest(new { message = "Registration failed.", errors = result.Errors.Select(e => e.Description) });
         }
 
@@ -153,7 +172,7 @@ public class AccountController : ControllerBase
         request.Content = JsonContent.Create(new
         {
             identityUserId = user.Id,
-            email = user.Email,
+            email = user.Email!,
             displayName = dto.DisplayName.Trim(),
             aboutText = about,
             sportId = dto.SportId,
@@ -313,3 +332,8 @@ public record RegisterDto(
 public record ConfirmEmailDto(string UserId, string Token);
 public record ForgotPasswordDto(string Email, string? CaptchaToken);
 public record ResetPasswordDto(string UserId, string Token, string NewPassword);
+
+internal static class AccountEmail
+{
+    public static string Normalize(string email) => email.Trim().ToLowerInvariant();
+}

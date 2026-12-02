@@ -44,6 +44,7 @@ public class ProfilesController : ControllerBase
         if (string.IsNullOrWhiteSpace(dto.DisplayName))
             return BadRequest(new { message = "Display name is required." });
 
+        var email = dto.Email.Trim().ToLowerInvariant();
         var about = (dto.AboutText ?? string.Empty).Trim();
         if (about.Length < AboutMinLength)
             return BadRequest(new { message = $"About / sports history must be at least {AboutMinLength} characters." });
@@ -55,6 +56,11 @@ public class ProfilesController : ControllerBase
         var sportExists = await _db.Sports.AsNoTracking().AnyAsync(s => s.Id == dto.SportId && s.IsActive, ct);
         if (!sportExists) return BadRequest(new { message = "Sport not found." });
 
+        var emailTaken = await _db.UserProfiles.AsNoTracking().AnyAsync(
+            p => p.Email.ToLower() == email && p.IdentityUserId != dto.IdentityUserId.Trim(), ct);
+        if (emailTaken)
+            return Conflict(new { message = "An account with this email already exists." });
+
         var existing = await _db.UserProfiles
             .Include(p => p.SportProfiles)
             .FirstOrDefaultAsync(p => p.IdentityUserId == dto.IdentityUserId, ct);
@@ -65,14 +71,14 @@ public class ProfilesController : ControllerBase
             {
                 Id = Guid.NewGuid(),
                 IdentityUserId = dto.IdentityUserId.Trim(),
-                Email = dto.Email.Trim(),
+                Email = email,
                 CreatedAt = DateTimeOffset.UtcNow
             };
             _db.UserProfiles.Add(existing);
         }
 
         existing.DisplayName = dto.DisplayName.Trim();
-        existing.Email = dto.Email.Trim();
+        existing.Email = email;
         existing.AboutText = about;
         existing.LocationId = dto.LocationId;
         existing.PreferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim();
@@ -171,11 +177,21 @@ public class ProfilesController : ControllerBase
         if (about.Length < AboutMinLength)
             return BadRequest(new { message = $"About / sports history must be at least {AboutMinLength} characters." });
 
-        var email = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email") ?? dto.Email ?? "";
+        var email = (User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email") ?? dto.Email ?? "")
+            .Trim()
+            .ToLowerInvariant();
         var profile = await _db.UserProfiles
             .Include(p => p.SportProfiles)
             .Include(p => p.Availabilities).ThenInclude(a => a.Location)
             .FirstOrDefaultAsync(p => p.IdentityUserId == uid, ct);
+
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            var emailTaken = await _db.UserProfiles.AsNoTracking().AnyAsync(
+                p => p.Email.ToLower() == email && p.IdentityUserId != uid, ct);
+            if (emailTaken)
+                return Conflict(new { message = "An account with this email already exists." });
+        }
 
         if (profile is null)
         {

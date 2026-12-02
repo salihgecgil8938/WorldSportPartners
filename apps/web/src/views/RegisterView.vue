@@ -117,7 +117,12 @@ async function submit() {
     })
     message.value = t('auth.registerSuccess')
   } catch (e: any) {
-    error.value = e.message || 'Error'
+    const raw = (e.message || '').toLowerCase()
+    if (raw.includes('already exists') || raw.includes('already taken') || raw.includes('duplicate')) {
+      error.value = t('auth.emailTaken')
+    } else {
+      error.value = e.message || 'Error'
+    }
   } finally {
     loading.value = false
   }

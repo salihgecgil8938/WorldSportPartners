@@ -446,7 +446,8 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email");
+                    b.HasIndex("Email")
+                        .IsUnique();
 
                     b.HasIndex("IdentityUserId")
                         .IsUnique();

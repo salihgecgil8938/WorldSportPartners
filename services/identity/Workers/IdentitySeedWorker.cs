@@ -1,6 +1,7 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using OpenIddict.Abstractions;
 using WorldSportPartners.Identity.Data;
-using Microsoft.AspNetCore.Identity;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace WorldSportPartners.Identity.Workers;
@@ -16,6 +17,14 @@ public class IdentitySeedWorker : IHostedService
         using var scope = _services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
         await db.Database.EnsureCreatedAsync(cancellationToken);
+
+        // AspNet Identity's default EmailIndex is non-unique; enforce uniqueness at the DB
+        // so concurrent registrations cannot race past RequireUniqueEmail checks.
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_AspNetUsers_NormalizedEmail_Unique"
+            ON "AspNetUsers" ("NormalizedEmail")
+            WHERE "NormalizedEmail" IS NOT NULL;
+            """, cancellationToken);
 
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var role in new[] { "User", "Admin" })
