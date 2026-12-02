@@ -28,6 +28,7 @@ async function submit() {
   } catch (e: any) {
     const raw = (e.message || '').toLowerCase()
     if (raw.includes('email not confirmed')) error.value = t('auth.emailNotConfirmed')
+    else if (raw.includes('admin accounts must use') || raw.includes('admin panel')) error.value = t('auth.adminUsePanel')
     else if (raw.includes('captcha')) error.value = t('auth.captchaRequired')
     else if (raw.includes('invalid credentials') || raw.includes('invalid_grant')) error.value = t('auth.invalidCredentials')
     else error.value = e.message || 'Error'

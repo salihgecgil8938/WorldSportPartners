@@ -43,6 +43,7 @@ public class AdminUsersController : ControllerBase
                 u.DisplayName,
                 u.Email,
                 u.IsActive,
+                u.IsAdmin,
                 u.CreatedAt,
                 u.LocationId,
                 u.PreferredVenue,

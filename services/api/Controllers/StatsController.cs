@@ -17,7 +17,7 @@ public class StatsController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<object>> Get(CancellationToken ct)
     {
-        var athletes = await _db.UserProfiles.AsNoTracking().CountAsync(p => p.IsActive, ct);
+        var athletes = await _db.UserProfiles.AsNoTracking().CountAsync(p => p.IsActive && !p.IsAdmin, ct);
         var countries = await _db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == 0, ct);
         var cities = await _db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == 1, ct);
         var districts = await _db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == 2, ct);

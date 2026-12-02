@@ -50,6 +50,7 @@
     "registerSuccess": "Great! Check your email to activate your account.",
     "sportRequired": "Please choose a sport.",
     "emailTaken": "An account with this email already exists.",
+    "adminUsePanel": "Admin accounts sign in on the admin panel only.",
     "confirmTitle": "Confirm email",
     "confirmSuccess": "Email confirmed. You can log in now.",
     "captchaRequired": "Please complete the verification.",

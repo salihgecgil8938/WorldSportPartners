@@ -23,6 +23,8 @@ public class UserProfile
     public string? ConsentVersion { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool IsActive { get; set; } = true;
+    /// <summary>Staff/admin account — excluded from partner search &amp; feed; admin panel only.</summary>
+    public bool IsAdmin { get; set; }
 
     // Denormalized rating aggregates (recomputed when a rating is received).
     public double AvgReliability { get; set; }

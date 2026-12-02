@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using WorldSportPartners.Domain.Entities;
@@ -11,6 +12,7 @@ public static class DbSeeder
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbSeeder");
 
         await db.Database.MigrateAsync(cancellationToken);
@@ -23,6 +25,25 @@ public static class DbSeeder
         }
 
         await SeedEuropeLocationsAsync(db, logger, cancellationToken);
+        await MarkAdminProfilesAsync(db, config, logger, cancellationToken);
+    }
+
+    private static async Task MarkAdminProfilesAsync(
+        AppDbContext db,
+        IConfiguration config,
+        ILogger logger,
+        CancellationToken ct)
+    {
+        var adminEmail = (config["Seed:AdminEmail"] ?? "admin@worldsportpartners.local")
+            .Trim()
+            .ToLowerInvariant();
+
+        var updated = await db.UserProfiles
+            .Where(p => p.Email == adminEmail && !p.IsAdmin)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsAdmin, true), ct);
+
+        if (updated > 0)
+            logger.LogInformation("Marked {Count} profile(s) as admin for {Email}.", updated, adminEmail);
     }
 
     private static async Task SeedEuropeLocationsAsync(AppDbContext db, ILogger logger, CancellationToken ct)

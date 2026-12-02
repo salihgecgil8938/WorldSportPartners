@@ -422,6 +422,9 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("LocationId")
                         .HasColumnType("uuid");
 

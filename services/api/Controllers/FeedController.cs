@@ -33,7 +33,7 @@ public class FeedController : ControllerBase
         var candidateTake = Math.Clamp(take * 6, take, 120);
 
         var availRows = await _db.UserLocationAvailabilities.AsNoTracking()
-            .Where(a => a.UserProfile!.IsActive)
+            .Where(a => a.UserProfile!.IsActive && !a.UserProfile.IsAdmin)
             .OrderByDescending(a => a.CreatedAt)
             .Take(candidateTake)
             .Select(a => new
@@ -64,7 +64,7 @@ public class FeedController : ControllerBase
             .ToListAsync(ct);
 
         var requestRows = await _db.PartnerRequests.AsNoTracking()
-            .Where(r => r.FromUserProfile!.IsActive)
+            .Where(r => r.FromUserProfile!.IsActive && !r.FromUserProfile.IsAdmin)
             .OrderByDescending(r => r.CreatedAt)
             .Take(candidateTake)
             .Select(r => new

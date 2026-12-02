@@ -307,6 +307,7 @@ public class ProfilesController : ControllerBase
         p.LocationId,
         p.PreferredVenue,
         p.AboutText,
+        p.IsAdmin,
         Consents = new
         {
             Version = CurrentConsentVersion,

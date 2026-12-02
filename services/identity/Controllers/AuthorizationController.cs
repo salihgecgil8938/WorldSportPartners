@@ -84,6 +84,31 @@ public class AuthorizationController : Controller
                     }));
             }
 
+            var roles = await _userManager.GetRolesAsync(user);
+            var isAdmin = roles.Contains("Admin");
+            var clientId = request.ClientId ?? "";
+
+            // Admin accounts: admin panel only. Athletes: web SPA only.
+            if (clientId == "spa" && isAdmin)
+            {
+                return Forbid(authenticationSchemes: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
+                    properties: new AuthenticationProperties(new Dictionary<string, string?>
+                    {
+                        [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant,
+                        [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "Admin accounts must use the admin panel."
+                    }));
+            }
+
+            if (clientId == "admin-spa" && !isAdmin)
+            {
+                return Forbid(authenticationSchemes: OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
+                    properties: new AuthenticationProperties(new Dictionary<string, string?>
+                    {
+                        [OpenIddictServerAspNetCoreConstants.Properties.Error] = Errors.InvalidGrant,
+                        [OpenIddictServerAspNetCoreConstants.Properties.ErrorDescription] = "Admin role required."
+                    }));
+            }
+
             var principal = await CreatePrincipalAsync(user, request.GetScopes());
             return SignIn(principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
         }

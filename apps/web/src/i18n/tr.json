@@ -50,6 +50,7 @@
     "registerSuccess": "Harika! Hesabını etkinleştirmek için e-postanı kontrol et.",
     "sportRequired": "Lütfen bir spor seç.",
     "emailTaken": "Bu e-posta ile zaten bir hesap var.",
+    "adminUsePanel": "Admin hesapları yalnızca admin paneline giriş yapar.",
     "confirmTitle": "E-posta onayı",
     "confirmSuccess": "E-postan onaylandı. Artık giriş yapabilirsin.",
     "captchaRequired": "Lütfen doğrulamayı tamamla.",

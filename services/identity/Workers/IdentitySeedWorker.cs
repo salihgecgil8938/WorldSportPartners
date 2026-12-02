@@ -96,19 +96,24 @@ public class IdentitySeedWorker : IHostedService
         if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
         {
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var admin = await userManager.FindByEmailAsync(adminEmail);
+            var normalizedAdminEmail = adminEmail.Trim().ToLowerInvariant();
+            var admin = await userManager.FindByEmailAsync(normalizedAdminEmail);
             if (admin is null)
             {
                 admin = new ApplicationUser
                 {
-                    UserName = adminEmail,
-                    Email = adminEmail,
+                    UserName = normalizedAdminEmail,
+                    Email = normalizedAdminEmail,
                     EmailConfirmed = true
                 };
                 await userManager.CreateAsync(admin, adminPassword);
-                await userManager.AddToRoleAsync(admin, "Admin");
-                await userManager.AddToRoleAsync(admin, "User");
             }
+
+            if (!await userManager.IsInRoleAsync(admin, "Admin"))
+                await userManager.AddToRoleAsync(admin, "Admin");
+            // Admin is a separate account type — not a partner/athlete User.
+            if (await userManager.IsInRoleAsync(admin, "User"))
+                await userManager.RemoveFromRoleAsync(admin, "User");
         }
     }
 

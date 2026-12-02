@@ -41,7 +41,9 @@ async function submit() {
     await login(email.value, password.value, captchaToken.value)
     router.push('/sports')
   } catch (e: any) {
-    error.value = e.message
+    const raw = (e.message || '').toLowerCase()
+    if (raw.includes('admin role required')) error.value = t('auth.adminRequired')
+    else error.value = e.message
   } finally {
     loading.value = false
   }

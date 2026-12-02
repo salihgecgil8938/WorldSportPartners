@@ -64,7 +64,10 @@ public class PartnersController : ControllerBase
         var q = _db.SportProfiles.AsNoTracking()
             .Include(sp => sp.UserProfile)!.ThenInclude(u => u!.Location)
             .Include(sp => sp.Sport)
-            .Where(sp => sp.SportId == sportId && sp.UserProfileId != me.Id && sp.UserProfile!.IsActive);
+            .Where(sp => sp.SportId == sportId
+                && sp.UserProfileId != me.Id
+                && sp.UserProfile!.IsActive
+                && !sp.UserProfile.IsAdmin);
 
         if (!string.IsNullOrWhiteSpace(level))
             q = q.Where(sp => sp.Level == level);
