@@ -35,6 +35,8 @@ const avFrom = ref(todayIso())
 const avTo = ref(addDaysIso(7))
 const avVenue = ref('')
 const avNote = ref('')
+/** Avoid clearing city/district while loading profile location. */
+const applyingLocation = ref(false)
 
 const locName = (l: any) => (locale.value === 'tr' ? l.nameTr : l.nameEn)
 
@@ -64,35 +66,41 @@ onMounted(async () => {
 })
 
 async function hydrateLocation(loc: any) {
-  if (loc.level === 0) {
-    countryId.value = loc.id
-    cities.value = await api(`/api/locations?parentId=${loc.id}`)
-  } else if (loc.level === 1) {
-    cityId.value = loc.id
-    if (loc.parentId) {
-      countryId.value = loc.parentId
-      cities.value = await api(`/api/locations?parentId=${loc.parentId}`)
+  applyingLocation.value = true
+  try {
+    if (loc.level === 0) {
+      countryId.value = loc.id
+      cities.value = await api(`/api/locations?parentId=${loc.id}`)
+    } else if (loc.level === 1) {
+      if (loc.parentId) {
+        countryId.value = loc.parentId
+        cities.value = await api(`/api/locations?parentId=${loc.parentId}`)
+      }
+      cityId.value = loc.id
       districts.value = await api(`/api/locations?parentId=${loc.id}`)
-    }
-  } else if (loc.level === 2) {
-    districtId.value = loc.id
-    for (const c of countries.value) {
-      const cs = await api<any[]>(`/api/locations?parentId=${c.id}`)
-      for (const city of cs) {
-        const ds = await api<any[]>(`/api/locations?parentId=${city.id}`)
-        if (ds.some((d) => d.id === loc.id)) {
-          countryId.value = c.id
-          cities.value = cs
-          cityId.value = city.id
-          districts.value = ds
-          return
+    } else if (loc.level === 2) {
+      for (const c of countries.value) {
+        const cs = await api<any[]>(`/api/locations?parentId=${c.id}`)
+        for (const city of cs) {
+          const ds = await api<any[]>(`/api/locations?parentId=${city.id}`)
+          if (ds.some((d) => d.id === loc.id)) {
+            countryId.value = c.id
+            cities.value = cs
+            cityId.value = city.id
+            districts.value = ds
+            districtId.value = loc.id
+            return
+          }
         }
       }
     }
+  } finally {
+    applyingLocation.value = false
   }
 }
 
 watch(countryId, async (id) => {
+  if (applyingLocation.value) return
   cities.value = id ? await api(`/api/locations?parentId=${id}`) : []
   cityId.value = ''
   districts.value = []
@@ -100,6 +108,7 @@ watch(countryId, async (id) => {
 })
 
 watch(cityId, async (id) => {
+  if (applyingLocation.value) return
   districts.value = id ? await api(`/api/locations?parentId=${id}`) : []
   districtId.value = ''
 })
