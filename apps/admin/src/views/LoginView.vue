@@ -53,7 +53,7 @@ async function submit() {
 <template>
   <div class="auth">
     <div class="panel adm-panel">
-      <p class="eyebrow">WorldSportPartners</p>
+      <p class="eyebrow">WorldSportsPartner Table Tennis</p>
       <h1>{{ t('auth.login') }}</h1>
       <p class="adm-muted lead">Admin console</p>
       <form class="form" @submit.prevent="submit">

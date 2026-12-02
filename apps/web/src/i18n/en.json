@@ -1,6 +1,6 @@
 {
-  "brand": "WorldSportPartners",
-  "tagline": "Find the right table tennis partner",
+  "brand": "WorldSportsPartner Table Tennis",
+  "tagline": "Find the right table tennis partner worldwide",
   "common": {
     "filterSelect": "Search…",
     "noFilterResults": "No matching options."
@@ -19,9 +19,9 @@
   "home": {
     "cta": "Get on the table",
     "ctaSearch": "Find a partner",
-    "lead": "Meet table tennis players across Europe, match by level and location, and plan training or matches together.",
+    "lead": "Meet table tennis players worldwide, match by level and location, and plan training or matches together.",
     "loggedLead": "Update your profile and club hall, discover nearby paddlers, and set up your next match.",
-    "statsTitle": "Our European table tennis network",
+    "statsTitle": "Our worldwide table tennis network",
     "statsSub": "A growing community at a glance",
     "statAthletes": "Players",
     "statCountries": "Countries",
@@ -49,6 +49,8 @@
     "registerCta": "Create account",
     "registerSuccess": "Great! Check your email to activate your account.",
     "sportRequired": "Please choose a sport.",
+    "locationRequired": "Country and city are required.",
+    "locationHint": "Defaults to Türkiye — change anytime on your profile.",
     "emailTaken": "An account with this email already exists.",
     "adminUsePanel": "Admin accounts sign in on the admin panel only.",
     "confirmTitle": "Confirm email",
@@ -193,7 +195,7 @@
     "lead": "Please read and accept these terms to continue.",
     "required": "You must accept privacy and messaging rules.",
     "privacyTitle": "Personal data & retention",
-    "privacyBody": "We store your email, display name, sport profile, location preferences, availability, ratings, and messages so partners can find you and arrange play. Data is used only for WorldSportPartners matching and communication. You can ask for correction or deletion by contacting support. Do not publish sensitive personal data you do not want others to see.",
+    "privacyBody": "We store your email, display name, sport profile, location preferences, availability, ratings, and messages so partners can find you and arrange play. Data is used only for WorldSportsPartner Table Tennis matching and communication. You can ask for correction or deletion by contacting support. Do not publish sensitive personal data you do not want others to see.",
     "privacyAccept": "I accept the processing and retention of my personal data as described.",
     "messagingTitle": "Messaging rules",
     "messagingBody": "Be respectful. No harassment, hate, spam, scams, or sharing of illegal content. Keep chat about sport partnerships. Do not share other people’s private data. Violations may lead to account suspension. Messages are stored to deliver the conversation and for safety review when needed.",

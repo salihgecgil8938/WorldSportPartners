@@ -39,6 +39,9 @@ onMounted(async () => {
   sports.value = await api('/api/sports')
   countries.value = await api('/api/locations?level=0')
   if (sports.value.length) sportId.value = sports.value[0].id
+  // Default country: Türkiye — user can change later on profile.
+  const turkey = countries.value.find((c) => c.code === 'TR')
+  if (turkey) countryId.value = turkey.id
 })
 
 watch(countryId, async (id) => {
@@ -59,14 +62,12 @@ const levelOptions = computed(() => [
   { label: t('levels.intermediate'), value: 'intermediate' },
   { label: t('levels.advanced'), value: 'advanced' },
 ])
-const countryOptions = computed(() => [
-  { label: '—', value: '' },
-  ...countries.value.map((c) => ({ label: locName(c), value: c.id })),
-])
-const cityOptions = computed(() => [
-  { label: '—', value: '' },
-  ...cities.value.map((c) => ({ label: locName(c), value: c.id })),
-])
+const countryOptions = computed(() =>
+  countries.value.map((c) => ({ label: locName(c), value: c.id })),
+)
+const cityOptions = computed(() =>
+  cities.value.map((c) => ({ label: locName(c), value: c.id })),
+)
 const districtOptions = computed(() => [
   { label: '—', value: '' },
   ...districts.value.map((d) => ({ label: locName(d), value: d.id })),
@@ -85,6 +86,10 @@ async function submit() {
   }
   if (!sportId.value) {
     error.value = t('auth.sportRequired')
+    return
+  }
+  if (!countryId.value || !cityId.value) {
+    error.value = t('auth.locationRequired')
     return
   }
   if (!acceptPrivacy.value || !acceptMessaging.value) {
@@ -107,7 +112,7 @@ async function submit() {
         aboutText: aboutText.value.trim(),
         sportId: sportId.value,
         level: level.value,
-        locationId: districtId.value || cityId.value || countryId.value || null,
+        locationId: districtId.value || cityId.value,
         preferredVenue: preferredVenue.value || null,
         club: club.value || null,
         acceptPrivacy: acceptPrivacy.value,
@@ -120,6 +125,8 @@ async function submit() {
     const raw = (e.message || '').toLowerCase()
     if (raw.includes('already exists') || raw.includes('already taken') || raw.includes('duplicate')) {
       error.value = t('auth.emailTaken')
+    } else if (raw.includes('country and city') || raw.includes('select a city')) {
+      error.value = t('auth.locationRequired')
     } else {
       error.value = e.message || 'Error'
     }
@@ -182,16 +189,17 @@ async function submit() {
         </div>
 
         <div class="loc-grid">
-          <label class="wsp-label">{{ t('profile.country') }}
-            <SearchableSelect v-model="countryId" :options="countryOptions" show-clear />
+          <label class="wsp-label">{{ t('profile.country') }} *
+            <SearchableSelect v-model="countryId" :options="countryOptions" />
           </label>
-          <label class="wsp-label">{{ t('profile.city') }}
-            <SearchableSelect v-model="cityId" :options="cityOptions" show-clear />
+          <label class="wsp-label">{{ t('profile.city') }} *
+            <SearchableSelect v-model="cityId" :options="cityOptions" />
           </label>
           <label class="wsp-label">{{ t('profile.district') }}
             <SearchableSelect v-model="districtId" :options="districtOptions" show-clear />
           </label>
         </div>
+        <p class="hint loc-hint">{{ t('auth.locationHint') }}</p>
 
         <label class="wsp-label">{{ t('profile.preferredVenue') }}
           <input v-model="preferredVenue" class="wsp-input" :placeholder="t('profile.preferredVenuePh')" />
@@ -262,6 +270,7 @@ h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2rem); }
 }
 .loc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hint { display: block; margin-top: .35rem; color: var(--wsp-muted); font-size: .82rem; }
+.loc-hint { margin: -.35rem 0 0; }
 .wide { width: 100%; }
 .switch { margin: 0; text-align: center; }
 @media (max-width: 860px) {

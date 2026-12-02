@@ -1,5 +1,5 @@
 {
-  "brand": "WorldSportPartners Admin",
+  "brand": "WorldSportsPartner Table Tennis Admin",
   "nav": { "sports": "Sporlar", "locations": "Konumlar", "users": "Kullanıcılar", "notifications": "Bildirimler", "login": "Giriş", "logout": "Çıkış" },
   "common": {
     "empty": "Sonuç yok.",
@@ -21,7 +21,7 @@
   },
   "locations": {
     "title": "Konumlar",
-    "sub": "Avrupa ağacı: ülke → şehir → ilçe. Kod veya ada göre ara.",
+    "sub": "Dünya ağacı: ülke → şehir → ilçe. Kod veya ada göre ara.",
     "search": "Kod, EN veya TR ad ara…",
     "parent": "Üst",
     "countries": "ülkeler",

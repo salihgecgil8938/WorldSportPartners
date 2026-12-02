@@ -91,6 +91,11 @@ public class AccountController : ControllerBase
             return BadRequest(new { message = "Sport is required." });
         }
 
+        if (!dto.LocationId.HasValue || dto.LocationId == Guid.Empty)
+        {
+            return BadRequest(new { message = "Country and city are required." });
+        }
+
         if (!dto.AcceptPrivacy || !dto.AcceptMessagingRules)
         {
             return BadRequest(new { message = "You must accept privacy and messaging rules to register." });

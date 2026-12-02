@@ -24,7 +24,7 @@ public static class DbSeeder
             logger.LogInformation("Seeded sports (table tennis).");
         }
 
-        await SeedEuropeLocationsAsync(db, logger, cancellationToken);
+        await SeedWorldLocationsAsync(db, logger, cancellationToken);
         await MarkAdminProfilesAsync(db, config, logger, cancellationToken);
     }
 
@@ -46,40 +46,53 @@ public static class DbSeeder
             logger.LogInformation("Marked {Count} profile(s) as admin for {Email}.", updated, adminEmail);
     }
 
-    private static async Task SeedEuropeLocationsAsync(AppDbContext db, ILogger logger, CancellationToken ct)
+    private static async Task SeedWorldLocationsAsync(AppDbContext db, ILogger logger, CancellationToken ct)
     {
-        var europe = LocationSeed.LoadEurope();
-        var expected = europe.Locations.Count;
-        var districtCount = await db.Locations.CountAsync(l => l.Level == 2, ct);
+        var world = LocationSeed.LoadWorld();
+        var expected = world.Locations.Count;
+        var countryCount = await db.Locations.CountAsync(l => l.Level == 0, ct);
         var total = await db.Locations.CountAsync(ct);
 
-        // Reseed when hierarchy incomplete or still on old world-only seed.
-        if (districtCount > 0 && total >= expected)
+        // Reseed when still on Europe-only (or smaller) seed.
+        if (countryCount >= world.Stats.Countries && total >= expected)
         {
             logger.LogInformation(
-                "Europe locations already seeded ({Countries} / {Cities} / {Districts}).",
-                europe.Stats.Countries, europe.Stats.Cities, europe.Stats.Districts);
+                "World locations already seeded ({Countries} / {Cities} / {Districts}).",
+                world.Stats.Countries, world.Stats.Cities, world.Stats.Districts);
             return;
         }
 
         await db.UserProfiles.ExecuteUpdateAsync(
             s => s.SetProperty(p => p.LocationId, (Guid?)null), ct);
-        await db.Locations.ExecuteDeleteAsync(ct);
+        await db.TrainingSessions.ExecuteUpdateAsync(
+            s => s.SetProperty(p => p.LocationId, (Guid?)null), ct);
+        await db.UserLocationAvailabilities.ExecuteDeleteAsync(ct);
+        // Self-FK RESTRICT: remove deepest nodes first.
+        await db.Locations.Where(l => l.Level == 2).ExecuteDeleteAsync(ct);
+        await db.Locations.Where(l => l.Level == 1).ExecuteDeleteAsync(ct);
+        await db.Locations.Where(l => l.Level == 0).ExecuteDeleteAsync(ct);
 
-        db.Locations.AddRange(europe.Locations.Select(row => new Location
+        // Batch insert for large world dataset.
+        const int batchSize = 2000;
+        for (var i = 0; i < world.Locations.Count; i += batchSize)
         {
-            Id = row.Id,
-            ParentId = row.ParentId,
-            Code = row.Code,
-            NameEn = row.NameEn,
-            NameTr = row.NameTr,
-            Level = row.Level,
-            IsActive = row.IsActive
-        }));
-        await db.SaveChangesAsync(ct);
+            var batch = world.Locations.Skip(i).Take(batchSize).Select(row => new Location
+            {
+                Id = row.Id,
+                ParentId = row.ParentId,
+                Code = row.Code,
+                NameEn = row.NameEn,
+                NameTr = row.NameTr,
+                Level = row.Level,
+                IsActive = row.IsActive
+            });
+            db.Locations.AddRange(batch);
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+        }
 
         logger.LogInformation(
-            "Seeded Europe locations: {Countries} countries, {Cities} cities, {Districts} districts (total {Total}).",
-            europe.Stats.Countries, europe.Stats.Cities, europe.Stats.Districts, europe.Locations.Count);
+            "Seeded world locations: {Countries} countries, {Cities} cities, {Districts} districts (total {Total}).",
+            world.Stats.Countries, world.Stats.Cities, world.Stats.Districts, world.Locations.Count);
     }
 }

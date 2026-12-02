@@ -133,12 +133,16 @@ async function save() {
     error.value = t('profile.aboutRequired')
     return
   }
+  if (!countryId.value || !cityId.value) {
+    error.value = t('auth.locationRequired')
+    return
+  }
   try {
     const me = await api<any>('/api/profiles/me', {
       method: 'PUT',
       body: JSON.stringify({
         displayName: displayName.value,
-        locationId: districtId.value || cityId.value || countryId.value || null,
+        locationId: districtId.value || cityId.value,
         preferredVenue: preferredVenue.value || null,
         aboutText: about,
         sportId: sportId.value,
@@ -197,14 +201,12 @@ async function removeAvailability(id: string) {
   }
 }
 
-const countryOptions = computed(() => [
-  { label: '—', value: '' },
-  ...countries.value.map((c) => ({ label: locName(c), value: c.id })),
-])
-const cityOptions = computed(() => [
-  { label: '—', value: '' },
-  ...cities.value.map((c) => ({ label: locName(c), value: c.id })),
-])
+const countryOptions = computed(() =>
+  countries.value.map((c) => ({ label: locName(c), value: c.id })),
+)
+const cityOptions = computed(() =>
+  cities.value.map((c) => ({ label: locName(c), value: c.id })),
+)
 const districtOptions = computed(() => [
   { label: '—', value: '' },
   ...districts.value.map((d) => ({ label: locName(d), value: d.id })),
@@ -274,11 +276,11 @@ const avDistrictOptions = computed(() => [
         <input v-model="preferredVenue" class="wsp-input" :placeholder="t('profile.preferredVenuePh')" />
       </label>
       <div class="loc-grid">
-        <label class="wsp-label">{{ t('profile.country') }}
-          <SearchableSelect v-model="countryId" :options="countryOptions" show-clear />
+        <label class="wsp-label">{{ t('profile.country') }} *
+          <SearchableSelect v-model="countryId" :options="countryOptions" />
         </label>
-        <label v-if="cities.length" class="wsp-label">{{ t('profile.city') }}
-          <SearchableSelect v-model="cityId" :options="cityOptions" show-clear />
+        <label v-if="cities.length" class="wsp-label">{{ t('profile.city') }} *
+          <SearchableSelect v-model="cityId" :options="cityOptions" />
         </label>
         <label v-if="districts.length" class="wsp-label">{{ t('profile.district') }}
           <SearchableSelect v-model="districtId" :options="districtOptions" show-clear />

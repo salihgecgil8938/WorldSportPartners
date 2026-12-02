@@ -33,7 +33,7 @@ public class StatsController : ControllerBase
             districts,
             sports,
             partnerships,
-            region = "europe"
+            region = "world"
         });
     }
 }

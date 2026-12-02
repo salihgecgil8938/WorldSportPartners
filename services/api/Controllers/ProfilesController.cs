@@ -50,11 +50,20 @@ public class ProfilesController : ControllerBase
             return BadRequest(new { message = $"About / sports history must be at least {AboutMinLength} characters." });
         if (dto.SportId == Guid.Empty)
             return BadRequest(new { message = "Sport is required." });
+        if (!dto.LocationId.HasValue || dto.LocationId == Guid.Empty)
+            return BadRequest(new { message = "Country and city are required." });
         if (!dto.AcceptPrivacy || !dto.AcceptMessagingRules)
             return BadRequest(new { message = "Privacy and messaging-rules consent are required." });
 
         var sportExists = await _db.Sports.AsNoTracking().AnyAsync(s => s.Id == dto.SportId && s.IsActive, ct);
         if (!sportExists) return BadRequest(new { message = "Sport not found." });
+
+        var location = await _db.Locations.AsNoTracking()
+            .FirstOrDefaultAsync(l => l.Id == dto.LocationId.Value && l.IsActive, ct);
+        if (location is null)
+            return BadRequest(new { message = "Unknown location." });
+        if (location.Level < 1)
+            return BadRequest(new { message = "Select a city (country alone is not enough)." });
 
         var emailTaken = await _db.UserProfiles.AsNoTracking().AnyAsync(
             p => p.Email.ToLower() == email && p.IdentityUserId != dto.IdentityUserId.Trim(), ct);
@@ -204,6 +213,15 @@ public class ProfilesController : ControllerBase
             };
             _db.UserProfiles.Add(profile);
         }
+
+        if (!dto.LocationId.HasValue || dto.LocationId == Guid.Empty)
+            return BadRequest(new { message = "Country and city are required." });
+        var loc = await _db.Locations.AsNoTracking()
+            .FirstOrDefaultAsync(l => l.Id == dto.LocationId.Value && l.IsActive, ct);
+        if (loc is null)
+            return BadRequest(new { message = "Unknown location." });
+        if (loc.Level < 1)
+            return BadRequest(new { message = "Select a city (country alone is not enough)." });
 
         profile.DisplayName = dto.DisplayName.Trim();
         profile.LocationId = dto.LocationId;

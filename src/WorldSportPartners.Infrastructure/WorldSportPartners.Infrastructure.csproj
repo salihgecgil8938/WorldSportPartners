@@ -24,7 +24,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Persistence\Data\europe-locations.json" />
+    <EmbeddedResource Include="Persistence\Data\world-locations.json" />
   </ItemGroup>
 
 </Project>
