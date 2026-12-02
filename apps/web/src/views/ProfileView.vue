@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import SearchableSelect from '../components/SearchableSelect.vue'
 
 const { t, locale } = useI18n()
 const displayName = ref('')
@@ -185,6 +186,34 @@ async function removeAvailability(id: string) {
     error.value = e.message
   }
 }
+
+const countryOptions = computed(() => [
+  { label: '—', value: '' },
+  ...countries.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const cityOptions = computed(() => [
+  { label: '—', value: '' },
+  ...cities.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const districtOptions = computed(() => [
+  { label: '—', value: '' },
+  ...districts.value.map((d) => ({ label: locName(d), value: d.id })),
+])
+const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
+const levelOptions = computed(() => [
+  { label: t('levels.beginner'), value: 'beginner' },
+  { label: t('levels.intermediate'), value: 'intermediate' },
+  { label: t('levels.advanced'), value: 'advanced' },
+])
+const avCountryOptions = countryOptions
+const avCityOptions = computed(() => [
+  { label: '—', value: '' },
+  ...avCities.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const avDistrictOptions = computed(() => [
+  { label: '—', value: '' },
+  ...avDistricts.value.map((d) => ({ label: locName(d), value: d.id })),
+])
 </script>
 
 <template>
@@ -236,36 +265,21 @@ async function removeAvailability(id: string) {
       </label>
       <div class="loc-grid">
         <label class="wsp-label">{{ t('profile.country') }}
-          <select v-model="countryId" class="wsp-select">
-            <option value="">—</option>
-            <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-          </select>
+          <SearchableSelect v-model="countryId" :options="countryOptions" show-clear />
         </label>
         <label v-if="cities.length" class="wsp-label">{{ t('profile.city') }}
-          <select v-model="cityId" class="wsp-select">
-            <option value="">—</option>
-            <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-          </select>
+          <SearchableSelect v-model="cityId" :options="cityOptions" show-clear />
         </label>
         <label v-if="districts.length" class="wsp-label">{{ t('profile.district') }}
-          <select v-model="districtId" class="wsp-select">
-            <option value="">—</option>
-            <option v-for="d in districts" :key="d.id" :value="d.id">{{ locName(d) }}</option>
-          </select>
+          <SearchableSelect v-model="districtId" :options="districtOptions" show-clear />
         </label>
       </div>
       <div class="loc-grid">
         <label class="wsp-label">{{ t('profile.sport') }}
-          <select v-model="sportId" class="wsp-select">
-            <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
+          <SearchableSelect v-model="sportId" :options="sportOptions" />
         </label>
         <label class="wsp-label">{{ t('profile.level') }}
-          <select v-model="level" class="wsp-select">
-            <option value="beginner">{{ t('levels.beginner') }}</option>
-            <option value="intermediate">{{ t('levels.intermediate') }}</option>
-            <option value="advanced">{{ t('levels.advanced') }}</option>
-          </select>
+          <SearchableSelect v-model="level" :options="levelOptions" />
         </label>
       </div>
       <label class="wsp-label">{{ t('profile.club') }}<input v-model="club" class="wsp-input" /></label>
@@ -288,22 +302,13 @@ async function removeAvailability(id: string) {
       </ul>
       <div class="loc-grid">
         <label class="wsp-label">{{ t('profile.country') }}
-          <select v-model="avCountryId" class="wsp-select">
-            <option value="">—</option>
-            <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-          </select>
+          <SearchableSelect v-model="avCountryId" :options="avCountryOptions" show-clear />
         </label>
         <label v-if="avCities.length" class="wsp-label">{{ t('profile.city') }}
-          <select v-model="avCityId" class="wsp-select">
-            <option value="">—</option>
-            <option v-for="c in avCities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-          </select>
+          <SearchableSelect v-model="avCityId" :options="avCityOptions" show-clear />
         </label>
         <label v-if="avDistricts.length" class="wsp-label">{{ t('profile.district') }}
-          <select v-model="avDistrictId" class="wsp-select">
-            <option value="">—</option>
-            <option v-for="d in avDistricts" :key="d.id" :value="d.id">{{ locName(d) }}</option>
-          </select>
+          <SearchableSelect v-model="avDistrictId" :options="avDistrictOptions" show-clear />
         </label>
       </div>
       <div class="loc-grid">

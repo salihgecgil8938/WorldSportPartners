@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
+import SearchableSelect from '../components/SearchableSelect.vue'
 
 const { t } = useI18n()
 const countries = ref<any[]>([])
@@ -98,6 +99,11 @@ async function add() {
   await loadCountries()
   await load()
 }
+
+const parentOptions = computed(() => [
+  { label: `— ${t('locations.countries')} —`, value: '' },
+  ...countries.value.map((c) => ({ label: `${c.nameEn} / ${c.nameTr}`, value: c.id })),
+])
 </script>
 
 <template>
@@ -109,10 +115,7 @@ async function add() {
     <div class="adm-panel adm-stack">
       <div class="toolbar">
         <label class="field">{{ t('locations.parent') }}
-          <select v-model="parentId" class="adm-select">
-            <option value="">— {{ t('locations.countries') }} —</option>
-            <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.nameEn }} / {{ c.nameTr }}</option>
-          </select>
+          <SearchableSelect v-model="parentId" :options="parentOptions" show-clear />
         </label>
         <input
           v-model="q"

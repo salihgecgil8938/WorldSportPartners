@@ -214,6 +214,68 @@ a { color: var(--wsp-accent-strong); }
   animation: wsp-rise .55s var(--ease-out) both;
 }
 
+/* Searchable PrimeVue Select — match native wsp controls */
+.wsp-search-select.p-select {
+  width: 100%;
+  border-radius: var(--wsp-control);
+  border: 1px solid rgba(106, 119, 136, 0.2);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--wsp-ink);
+  box-shadow: none;
+  transition: border-color .18s var(--ease-out), box-shadow .18s var(--ease-out), background .18s ease;
+}
+.wsp-search-select.p-select:not(.p-disabled):hover {
+  border-color: rgba(95, 158, 148, 0.35);
+}
+.wsp-search-select.p-select.p-focus {
+  border-color: rgba(95, 158, 148, 0.55);
+  box-shadow: 0 0 0 3px rgba(168, 216, 208, 0.42);
+  background: #fff;
+}
+.wsp-search-select .p-select-label {
+  padding: 0.72rem 0.9rem;
+  font: inherit;
+  color: inherit;
+}
+.wsp-search-select .p-select-dropdown {
+  width: 2.4rem;
+  color: var(--wsp-muted);
+}
+.p-select-overlay {
+  border-radius: 12px;
+  border: 1px solid rgba(95, 158, 148, 0.18);
+  box-shadow: var(--wsp-shadow);
+  overflow: hidden;
+  background: #fff;
+}
+.p-select-overlay .p-select-list-container,
+.p-select-overlay .p-select-list {
+  background: #fff;
+}
+.p-select-overlay .p-select-header {
+  padding: .55rem .65rem;
+  border-bottom: 1px solid rgba(95, 158, 148, 0.12);
+  background: rgba(247, 251, 250, 0.95);
+}
+.p-select-overlay .p-select-filter {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(106, 119, 136, 0.2);
+  padding: .5rem .7rem;
+  font: inherit;
+}
+.p-select-overlay .p-select-option {
+  padding: .55rem .8rem;
+  font: inherit;
+}
+.p-select-overlay .p-select-option.p-select-option-selected {
+  background: rgba(168, 216, 208, 0.28);
+  color: var(--wsp-ink);
+}
+.p-select-overlay .p-select-option:not(.p-disabled).p-focus {
+  background: rgba(95, 158, 148, 0.12);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wsp-rise { animation: none; }
   .wsp-btn { transition: none; }

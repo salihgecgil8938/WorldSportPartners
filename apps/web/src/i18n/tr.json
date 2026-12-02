@@ -1,6 +1,10 @@
 {
   "brand": "WorldSportPartners",
   "tagline": "Masa tenisinde doğru partneri bul",
+  "common": {
+    "filterSelect": "Ara…",
+    "noFilterResults": "Eşleşen seçenek yok."
+  },
   "nav": {
     "home": "Ana sayfa",
     "search": "Ara",

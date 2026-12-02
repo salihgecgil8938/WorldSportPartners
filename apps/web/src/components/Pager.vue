@@ -1,5 +1,8 @@
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue'
+import SearchableSelect from './SearchableSelect.vue'
+
+const props = defineProps<{
   page: number
   pageSize: number
   totalPages: number
@@ -10,20 +13,28 @@ const emit = defineEmits<{
   (e: 'update:pageSize', value: number): void
 }>()
 
-const sizes = [10, 25, 50, 100]
+const sizeOptions = [
+  { label: '10', value: 10 },
+  { label: '25', value: 25 },
+  { label: '50', value: 50 },
+  { label: '100', value: 100 },
+]
+
+const sizeModel = computed({
+  get: () => props.pageSize,
+  set: (v) => emit('update:pageSize', Number(v)),
+})
 </script>
 
 <template>
   <div class="wsp-pager" v-if="total > 0 || totalPages > 0">
     <label class="size">
       <span>{{ total }}</span>
-      <select
-        class="wsp-select"
-        :value="pageSize"
-        @change="emit('update:pageSize', Number(($event.target as HTMLSelectElement).value))"
-      >
-        <option v-for="s in sizes" :key="s" :value="s">{{ s }}</option>
-      </select>
+      <SearchableSelect
+        v-model="sizeModel"
+        :options="sizeOptions"
+        input-class="pager-select"
+      />
     </label>
     <button type="button" class="wsp-btn ghost" :disabled="page <= 1" @click="emit('update:page', page - 1)">‹</button>
     <span>{{ page }} / {{ totalPages || 1 }}</span>
@@ -47,9 +58,11 @@ const sizes = [10, 25, 50, 100]
   align-items: center;
   gap: .4rem;
 }
-.size .wsp-select {
+.size :deep(.pager-select.p-select) {
   width: auto;
-  min-width: 4.5rem;
+  min-width: 4.8rem;
+}
+.size :deep(.pager-select .p-select-label) {
   padding: .35rem .55rem;
 }
 .wsp-pager .wsp-btn {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import SearchableSelect from '../components/SearchableSelect.vue'
 
 const { t, locale } = useI18n()
 const title = ref('')
@@ -65,6 +66,20 @@ async function send() {
     sending.value = false
   }
 }
+
+const userOptions = computed(() => [
+  { label: t('notifications.pickUser'), value: '' },
+  ...users.value.map((u) => ({ label: `${u.displayName} · ${u.email}`, value: u.id })),
+])
+const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
+const countryOptions = computed(() => [
+  { label: t('notifications.pickCountry'), value: '' },
+  ...countries.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const cityOptions = computed(() => [
+  { label: t('notifications.allCities'), value: '' },
+  ...cities.value.map((c) => ({ label: locName(c), value: c.id })),
+])
 </script>
 
 <template>
@@ -96,30 +111,19 @@ async function send() {
         </div>
 
         <label v-if="targetMode === 'user'" class="field">{{ t('nav.users') }}
-          <select v-model="userProfileId" required>
-            <option disabled value="">{{ t('notifications.pickUser') }}</option>
-            <option v-for="u in users" :key="u.id" :value="u.id">{{ u.displayName }} · {{ u.email }}</option>
-          </select>
+          <SearchableSelect v-model="userProfileId" :options="userOptions" :placeholder="t('notifications.pickUser')" />
         </label>
 
         <label v-if="targetMode === 'sport'" class="field">{{ t('nav.sports') }}
-          <select v-model="sportId" required>
-            <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
+          <SearchableSelect v-model="sportId" :options="sportOptions" />
         </label>
 
         <div v-if="targetMode === 'location'" class="grid2">
           <label class="field">{{ t('notifications.country') }}
-            <select v-model="countryId" required>
-              <option disabled value="">{{ t('notifications.pickCountry') }}</option>
-              <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-            </select>
+            <SearchableSelect v-model="countryId" :options="countryOptions" :placeholder="t('notifications.pickCountry')" />
           </label>
           <label class="field">{{ t('notifications.city') }}
-            <select v-model="cityId">
-              <option value="">{{ t('notifications.allCities') }}</option>
-              <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-            </select>
+            <SearchableSelect v-model="cityId" :options="cityOptions" show-clear />
           </label>
         </div>
       </fieldset>

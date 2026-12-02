@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
+import SearchableSelect from '../components/SearchableSelect.vue'
 
 const { t, locale } = useI18n()
 const sports = ref<any[]>([])
@@ -29,10 +30,10 @@ onMounted(async () => {
   if (sports.value[0]) sportId.value = sports.value[0].id
 })
 
-async function onCountry() {
-  cities.value = countryId.value ? await api(`/api/locations?parentId=${countryId.value}`) : []
-  locationId.value = countryId.value
-}
+watch(countryId, async (id) => {
+  cities.value = id ? await api(`/api/locations?parentId=${id}`) : []
+  locationId.value = id || ''
+})
 
 async function run(resetPage = true) {
   error.value = ''
@@ -109,6 +110,22 @@ async function withdraw(row: any) {
     error.value = e.message
   }
 }
+
+const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
+const countryOptions = computed(() => [
+  { label: '—', value: '' },
+  ...countries.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const cityOptions = computed(() => [
+  { label: '—', value: countryId.value || '' },
+  ...cities.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const levelOptions = computed(() => [
+  { label: '—', value: '' },
+  { label: t('levels.beginner'), value: 'beginner' },
+  { label: t('levels.intermediate'), value: 'intermediate' },
+  { label: t('levels.advanced'), value: 'advanced' },
+])
 </script>
 
 <template>
@@ -126,33 +143,19 @@ async function withdraw(row: any) {
       <div class="filters-grid">
         <label class="wsp-label sport-field">
           <span>{{ t('profile.sport') }}</span>
-          <select v-model="sportId" class="wsp-select" required>
-            <option disabled value="">{{ t('search.pickSport') }}</option>
-            <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
-          </select>
+          <SearchableSelect v-model="sportId" :options="sportOptions" :placeholder="t('search.pickSport')" />
         </label>
         <label class="wsp-label">
           <span>{{ t('profile.country') }}</span>
-          <select v-model="countryId" class="wsp-select" @change="onCountry">
-            <option value="">—</option>
-            <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-          </select>
+          <SearchableSelect v-model="countryId" :options="countryOptions" show-clear />
         </label>
         <label class="wsp-label">
           <span>{{ t('profile.city') }}</span>
-          <select v-model="locationId" class="wsp-select">
-            <option :value="countryId || ''">—</option>
-            <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-          </select>
+          <SearchableSelect v-model="locationId" :options="cityOptions" show-clear />
         </label>
         <label class="wsp-label">
           <span>{{ t('profile.level') }}</span>
-          <select v-model="level" class="wsp-select">
-            <option value="">—</option>
-            <option value="beginner">{{ t('levels.beginner') }}</option>
-            <option value="intermediate">{{ t('levels.intermediate') }}</option>
-            <option value="advanced">{{ t('levels.advanced') }}</option>
-          </select>
+          <SearchableSelect v-model="level" :options="levelOptions" show-clear />
         </label>
         <label class="wsp-label">
           <span>{{ t('search.date') }}</span>
@@ -253,7 +256,7 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
 .sport-field {
   grid-column: 1 / 2;
 }
-.sport-field .wsp-select {
+.sport-field :deep(.wsp-search-select.p-select) {
   border-color: rgba(95, 158, 148, 0.45);
   background: #fff;
   font-weight: 600;

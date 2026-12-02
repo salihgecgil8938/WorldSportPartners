@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
+import SearchableSelect from '../components/SearchableSelect.vue'
 
 const { t } = useI18n()
 const partnerships = ref<any[]>([])
@@ -86,6 +87,10 @@ const label = (r: any) => {
   const other = r.from.id === myProfileId.value ? r.to.displayName : r.from.displayName
   return `${other} · ${r.sport.name}`
 }
+
+const partnershipOptions = computed(() =>
+  partnerships.value.map((p) => ({ label: label(p), value: p.id })),
+)
 </script>
 
 <template>
@@ -94,10 +99,13 @@ const label = (r: any) => {
       <h1>{{ t('messages.title') }}</h1>
       <p>{{ t('messages.sub') }}</p>
     </header>
-    <select v-model="selected" class="wsp-select pick">
-      <option value="">{{ t('messages.pick') }}</option>
-      <option v-for="p in partnerships" :key="p.id" :value="p.id">{{ label(p) }}</option>
-    </select>
+    <SearchableSelect
+      v-model="selected"
+      input-class="pick"
+      :options="partnershipOptions"
+      :placeholder="t('messages.pick')"
+      show-clear
+    />
     <div v-if="selected" class="wsp-panel thread">
       <Pager
         v-if="total > 0"
@@ -131,7 +139,7 @@ const label = (r: any) => {
 </template>
 
 <style scoped>
-.pick { max-width: 440px; }
+:deep(.pick.p-select) { max-width: 440px; }
 .thread {
   display: grid;
   gap: .85rem;

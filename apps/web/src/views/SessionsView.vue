@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
+import SearchableSelect from '../components/SearchableSelect.vue'
 
 const { t } = useI18n()
 const sessions = ref<any[]>([])
@@ -122,6 +123,13 @@ async function submitRating() {
     error.value = e.message
   }
 }
+
+const partnershipOptions = computed(() =>
+  partnerships.value.map((p) => ({
+    label: `${p.direction === 'outgoing' ? p.to.displayName : p.from.displayName} · ${p.sport.name}`,
+    value: p.id,
+  })),
+)
 </script>
 
 <template>
@@ -134,12 +142,12 @@ async function submitRating() {
     <form class="wsp-panel wsp-stack create" @submit.prevent="createSession">
       <h2>{{ t('sessions.new') }}</h2>
       <label class="wsp-label">{{ t('sessions.partnership') }}
-        <select v-model="partnerRequestId" class="wsp-select" required>
-          <option disabled value="">{{ t('sessions.pickPartnership') }}</option>
-          <option v-for="p in partnerships" :key="p.id" :value="p.id">
-            {{ p.direction === 'outgoing' ? p.to.displayName : p.from.displayName }} · {{ p.sport.name }}
-          </option>
-        </select>
+        <SearchableSelect
+          v-model="partnerRequestId"
+          :options="partnershipOptions"
+          :placeholder="t('sessions.pickPartnership')"
+          show-clear
+        />
       </label>
       <div class="row2">
         <label class="wsp-label">{{ t('sessions.date') }}

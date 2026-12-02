@@ -1,6 +1,10 @@
 {
   "brand": "WorldSportPartners",
   "tagline": "Find the right table tennis partner",
+  "common": {
+    "filterSelect": "Search…",
+    "noFilterResults": "No matching options."
+  },
   "nav": {
     "home": "Home",
     "search": "Search",
