@@ -6,6 +6,7 @@ import { api } from '../api/client'
 const { t, locale } = useI18n()
 const displayName = ref('')
 const preferredVenue = ref('')
+const aboutText = ref('')
 const countryId = ref('')
 const cityId = ref('')
 const districtId = ref('')
@@ -21,6 +22,7 @@ const availabilities = ref<any[]>([])
 const ratings = ref<any>(null)
 const message = ref('')
 const error = ref('')
+const isNewProfile = ref(true)
 
 const avCountryId = ref('')
 const avCityId = ref('')
@@ -40,8 +42,10 @@ onMounted(async () => {
   if (sports.value.length) sportId.value = sports.value[0].id
   try {
     const me = await api<any>('/api/profiles/me')
+    isNewProfile.value = false
     displayName.value = me.displayName || ''
     preferredVenue.value = me.preferredVenue || ''
+    aboutText.value = me.aboutText || ''
     ratings.value = me.ratings || null
     availabilities.value = me.availabilities || []
     if (me.sportProfiles?.[0]) {
@@ -53,7 +57,7 @@ onMounted(async () => {
     }
     if (me.location) await hydrateLocation(me.location)
   } catch {
-    /* new user */
+    isNewProfile.value = true
   }
 })
 
@@ -113,6 +117,11 @@ watch(avCityId, async (id) => {
 async function save() {
   error.value = ''
   message.value = ''
+  const about = aboutText.value.trim()
+  if (about.length < 20) {
+    error.value = t('profile.aboutRequired')
+    return
+  }
   try {
     const me = await api<any>('/api/profiles/me', {
       method: 'PUT',
@@ -120,12 +129,15 @@ async function save() {
         displayName: displayName.value,
         locationId: districtId.value || cityId.value || countryId.value || null,
         preferredVenue: preferredVenue.value || null,
+        aboutText: about,
         sportId: sportId.value,
         level: level.value,
         club: club.value,
         availability: availability.value,
       }),
     })
+    isNewProfile.value = false
+    aboutText.value = me.aboutText || about
     ratings.value = me.ratings || ratings.value
     availabilities.value = me.availabilities || availabilities.value
     message.value = t('profile.saved')
@@ -197,9 +209,27 @@ async function removeAvailability(id: string) {
       </div>
     </section>
 
+    <section v-if="aboutText.trim()" class="wsp-panel about-preview">
+      <h2>{{ t('profile.aboutTitle') }}</h2>
+      <p>{{ aboutText }}</p>
+    </section>
+
     <form class="wsp-panel form wsp-stack" @submit.prevent="save">
+      <p v-if="isNewProfile" class="wsp-muted create-hint">{{ t('profile.createRequired') }}</p>
       <label class="wsp-label">{{ t('profile.displayName') }}
         <input v-model="displayName" class="wsp-input" required />
+      </label>
+      <label class="wsp-label">{{ t('profile.about') }}
+        <textarea
+          v-model="aboutText"
+          class="wsp-textarea"
+          rows="5"
+          required
+          minlength="20"
+          maxlength="2000"
+          :placeholder="t('profile.aboutPh')"
+        />
+        <span class="hint">{{ t('profile.aboutHint') }}</span>
       </label>
       <label class="wsp-label">{{ t('profile.preferredVenue') }}
         <input v-model="preferredVenue" class="wsp-input" :placeholder="t('profile.preferredVenuePh')" />
@@ -322,6 +352,14 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
 h2 { margin: 0 0 .4rem; font-size: 1.22rem; }
 .banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.55; }
 .form { max-width: 760px; }
+.create-hint { margin: 0; }
+.hint { font-size: .82rem; color: var(--wsp-muted); font-weight: 400; }
+.about-preview p {
+  margin: .35rem 0 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  color: var(--wsp-ink);
+}
 .loc-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

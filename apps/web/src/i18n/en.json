@@ -78,6 +78,12 @@
     "level": "Level",
     "club": "Club",
     "availability": "General availability note",
+    "about": "Sports history / about you",
+    "aboutTitle": "About",
+    "aboutPh": "How long you’ve played, your style, clubs… At least 20 characters.",
+    "aboutHint": "Required · at least 20 characters. Partners see this on your profile.",
+    "aboutRequired": "Sports history / about text must be at least 20 characters.",
+    "createRequired": "Display name and sports history are required when creating your first profile.",
     "save": "Save",
     "saved": "Your profile was updated.",
     "presenceTitle": "Where and when do you play?",
@@ -99,10 +105,14 @@
   "search": {
     "title": "Find a table tennis partner",
     "sub": "Discover rivals or training partners by location, date, and level.",
+    "pickSport": "Pick a sport",
+    "sportRequired": "Choose a sport to search.",
     "date": "Date",
     "run": "Search",
     "request": "Send request",
+    "withdraw": "Withdraw request",
     "requestSent": "Request sent.",
+    "requestWithdrawn": "Request withdrawn.",
     "empty": "No players match these filters yet."
   },
   "requests": {
@@ -110,6 +120,7 @@
     "sub": "Manage table tennis invitations you’ve sent and received.",
     "accept": "Accept",
     "reject": "Decline",
+    "withdraw": "Withdraw request",
     "incoming": "Incoming",
     "outgoing": "Outgoing"
   },

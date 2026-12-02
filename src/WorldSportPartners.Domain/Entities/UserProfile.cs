@@ -11,6 +11,8 @@ public class UserProfile
     public Location? Location { get; set; }
     /// <summary>Default gym / club / venue name.</summary>
     public string? PreferredVenue { get; set; }
+    /// <summary>Required bio: sports history / about the athlete.</summary>
+    public string AboutText { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool IsActive { get; set; } = true;
 

@@ -78,6 +78,12 @@
     "level": "Seviye",
     "club": "Kulüp",
     "availability": "Genel müsaitlik notu",
+    "about": "Spor geçmişin / kendin hakkında",
+    "aboutTitle": "Hakkında",
+    "aboutPh": "Kaç yıldır oynuyorsun, hangi stil, hangi kulüpler… En az 20 karakter.",
+    "aboutHint": "Zorunlu · en az 20 karakter. Partnerler bunu profilinde görür.",
+    "aboutRequired": "Spor geçmişi / hakkında metni en az 20 karakter olmalı.",
+    "createRequired": "İlk profil oluşturmada görünen ad ve spor geçmişi zorunludur.",
     "save": "Kaydet",
     "saved": "Profilin güncellendi.",
     "presenceTitle": "Nerede ve ne zaman oynarsın?",
@@ -99,10 +105,14 @@
   "search": {
     "title": "Masa tenisi partneri bul",
     "sub": "Konum, tarih ve seviyeye göre rakip veya antrenman partneri keşfet.",
+    "pickSport": "Spor seç",
+    "sportRequired": "Araştırmak için bir spor seç.",
     "date": "Tarih",
     "run": "Ara",
     "request": "İstek gönder",
+    "withdraw": "İsteği geri çek",
     "requestSent": "İstek gönderildi.",
+    "requestWithdrawn": "İstek geri çekildi.",
     "empty": "Bu filtrelerle henüz oyuncu yok."
   },
   "requests": {
@@ -110,6 +120,7 @@
     "sub": "Masa tenisi davetlerini yönet — gelen ve giden.",
     "accept": "Kabul et",
     "reject": "Reddet",
+    "withdraw": "İsteği geri çek",
     "incoming": "Gelen",
     "outgoing": "Giden"
   },

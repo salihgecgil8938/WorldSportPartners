@@ -16,6 +16,7 @@ public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
         builder.HasIndex(x => x.IdentityUserId).IsUnique();
         builder.HasIndex(x => x.Email);
         builder.Property(x => x.PreferredVenue).HasMaxLength(200);
+        builder.Property(x => x.AboutText).HasMaxLength(2000).IsRequired();
         builder.HasOne(x => x.Location).WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.SetNull);
     }
 }

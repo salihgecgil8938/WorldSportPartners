@@ -32,6 +32,10 @@ async function onCountry() {
 async function run() {
   error.value = ''
   note.value = ''
+  if (!sportId.value) {
+    error.value = t('search.sportRequired')
+    return
+  }
   const params = new URLSearchParams({ sportId: sportId.value })
   if (locationId.value) params.set('locationId', locationId.value)
   if (level.value) params.set('level', level.value)
@@ -45,12 +49,36 @@ async function run() {
 }
 
 async function request(toUserProfileId: string) {
+  error.value = ''
+  note.value = ''
   try {
-    await api('/api/partners/requests', {
+    const res = await api<any>('/api/partners/requests', {
       method: 'POST',
       body: JSON.stringify({ toUserProfileId, sportId: sportId.value, message: '' }),
     })
     note.value = t('search.requestSent')
+    const row = results.value.find((r) => r.profileId === toUserProfileId)
+    if (row) {
+      row.requestSent = true
+      row.pendingRequestId = res.id
+    }
+  } catch (e: any) {
+    error.value = e.message
+  }
+}
+
+async function withdraw(row: any) {
+  if (!row.pendingRequestId) return
+  error.value = ''
+  note.value = ''
+  try {
+    await api(`/api/partners/requests/${row.pendingRequestId}/withdraw`, {
+      method: 'POST',
+      body: '{}',
+    })
+    note.value = t('search.requestWithdrawn')
+    row.requestSent = false
+    row.pendingRequestId = null
   } catch (e: any) {
     error.value = e.message
   }
@@ -70,25 +98,43 @@ async function request(toUserProfileId: string) {
 
     <div class="wsp-panel filters">
       <div class="filters-grid">
-        <select v-model="sportId" class="wsp-select">
-          <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-        <select v-model="countryId" class="wsp-select" @change="onCountry">
-          <option value="">{{ t('profile.country') }}</option>
-          <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-        </select>
-        <select v-model="locationId" class="wsp-select">
-          <option :value="countryId || ''">{{ t('profile.city') }}</option>
-          <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
-        </select>
-        <select v-model="level" class="wsp-select">
-          <option value="">{{ t('profile.level') }}</option>
-          <option value="beginner">{{ t('levels.beginner') }}</option>
-          <option value="intermediate">{{ t('levels.intermediate') }}</option>
-          <option value="advanced">{{ t('levels.advanced') }}</option>
-        </select>
-        <input v-model="date" class="wsp-input" type="date" :title="t('search.date')" />
-        <button type="button" class="wsp-btn run" @click="run">{{ t('search.run') }}</button>
+        <label class="wsp-label sport-field">
+          <span>{{ t('profile.sport') }}</span>
+          <select v-model="sportId" class="wsp-select" required>
+            <option disabled value="">{{ t('search.pickSport') }}</option>
+            <option v-for="s in sports" :key="s.id" :value="s.id">{{ s.name }}</option>
+          </select>
+        </label>
+        <label class="wsp-label">
+          <span>{{ t('profile.country') }}</span>
+          <select v-model="countryId" class="wsp-select" @change="onCountry">
+            <option value="">—</option>
+            <option v-for="c in countries" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+          </select>
+        </label>
+        <label class="wsp-label">
+          <span>{{ t('profile.city') }}</span>
+          <select v-model="locationId" class="wsp-select">
+            <option :value="countryId || ''">—</option>
+            <option v-for="c in cities" :key="c.id" :value="c.id">{{ locName(c) }}</option>
+          </select>
+        </label>
+        <label class="wsp-label">
+          <span>{{ t('profile.level') }}</span>
+          <select v-model="level" class="wsp-select">
+            <option value="">—</option>
+            <option value="beginner">{{ t('levels.beginner') }}</option>
+            <option value="intermediate">{{ t('levels.intermediate') }}</option>
+            <option value="advanced">{{ t('levels.advanced') }}</option>
+          </select>
+        </label>
+        <label class="wsp-label">
+          <span>{{ t('search.date') }}</span>
+          <input v-model="date" class="wsp-input" type="date" />
+        </label>
+        <div class="run-wrap">
+          <button type="button" class="wsp-btn run" @click="run">{{ t('search.run') }}</button>
+        </div>
       </div>
     </div>
 
@@ -104,11 +150,27 @@ async function request(toUserProfileId: string) {
             <template v-if="r.preferredVenue"> · {{ r.preferredVenue }}</template>
             <template v-else-if="r.club"> · {{ r.club }}</template>
           </p>
+          <p v-if="r.aboutText" class="about">{{ r.aboutText }}</p>
           <p v-if="r.ratings?.ratingCount" class="rating">
             <span class="wsp-chip">★ {{ Number(r.ratings.overallRating).toFixed(1) }} · {{ r.ratings.ratingCount }}</span>
           </p>
         </div>
-        <button type="button" class="wsp-btn" @click="request(r.profileId)">{{ t('search.request') }}</button>
+        <button
+          v-if="r.requestSent && r.pendingRequestId"
+          type="button"
+          class="wsp-btn secondary"
+          @click="withdraw(r)"
+        >
+          {{ t('search.withdraw') }}
+        </button>
+        <button
+          v-else
+          type="button"
+          class="wsp-btn"
+          @click="request(r.profileId)"
+        >
+          {{ t('search.request') }}
+        </button>
       </li>
     </ul>
   </div>
@@ -138,11 +200,20 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
 .banner-copy p { margin: 0; color: var(--wsp-muted); line-height: 1.55; }
 .filters-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  gap: .7rem;
-  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .85rem .7rem;
+  align-items: end;
 }
-.run { white-space: nowrap; min-width: 7.5rem; }
+.sport-field {
+  grid-column: 1 / 2;
+}
+.sport-field .wsp-select {
+  border-color: rgba(95, 158, 148, 0.45);
+  background: #fff;
+  font-weight: 600;
+}
+.run-wrap { display: flex; align-items: end; }
+.run { white-space: nowrap; min-width: 7.5rem; width: 100%; }
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: .8rem; }
 .card {
   display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap;
@@ -150,10 +221,21 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
 }
 .card:hover { transform: translateY(-1px); box-shadow: var(--wsp-shadow); }
 .card p { margin: .3rem 0 0; }
+.about {
+  max-width: 42rem;
+  color: var(--wsp-ink);
+  font-size: .92rem;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .rating { font-weight: 600; }
 @media (max-width: 900px) {
   .filters-grid { grid-template-columns: 1fr 1fr; }
-  .run { grid-column: 1 / -1; width: 100%; }
+  .sport-field { grid-column: 1 / -1; }
+  .run-wrap { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .filters-grid { grid-template-columns: 1fr; }

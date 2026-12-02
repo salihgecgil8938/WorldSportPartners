@@ -12,6 +12,7 @@ namespace WorldSportPartners.Api.Controllers;
 [Route("api/[controller]")]
 public class ProfilesController : ControllerBase
 {
+    private const int AboutMinLength = 20;
     private readonly AppDbContext _db;
 
     public ProfilesController(AppDbContext db) => _db = db;
@@ -54,6 +55,13 @@ public class ProfilesController : ControllerBase
         var uid = UserId;
         if (string.IsNullOrEmpty(uid)) return Unauthorized();
 
+        if (string.IsNullOrWhiteSpace(dto.DisplayName))
+            return BadRequest(new { message = "Display name is required." });
+
+        var about = (dto.AboutText ?? string.Empty).Trim();
+        if (about.Length < AboutMinLength)
+            return BadRequest(new { message = $"About / sports history must be at least {AboutMinLength} characters." });
+
         var email = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email") ?? dto.Email ?? "";
         var profile = await _db.UserProfiles
             .Include(p => p.SportProfiles)
@@ -75,6 +83,7 @@ public class ProfilesController : ControllerBase
         profile.DisplayName = dto.DisplayName.Trim();
         profile.LocationId = dto.LocationId;
         profile.PreferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim();
+        profile.AboutText = about;
         if (!string.IsNullOrWhiteSpace(email)) profile.Email = email;
 
         if (dto.SportId.HasValue)
@@ -172,6 +181,7 @@ public class ProfilesController : ControllerBase
         p.Email,
         p.LocationId,
         p.PreferredVenue,
+        p.AboutText,
         Location = p.Location is null ? null : new { p.Location.Id, p.Location.Code, p.Location.NameEn, p.Location.NameTr, p.Location.Level, p.Location.ParentId },
         Ratings = new
         {
@@ -208,6 +218,7 @@ public record ProfileUpsertDto(
     string? Club,
     string? Availability,
     string? PreferredVenue,
+    string? AboutText,
     string? Email);
 
 public record AvailabilityDto(

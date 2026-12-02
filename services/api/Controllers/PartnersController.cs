@@ -79,7 +79,7 @@ public class PartnersController : ControllerBase
                 || (sp.UserProfile!.LocationId != null && locationIds.Contains(sp.UserProfile.LocationId.Value)));
         }
 
-        var results = await q
+        var rows = await q
             .OrderByDescending(sp => sp.UserProfile!.OverallRating)
             .ThenByDescending(sp => sp.UserProfile!.RatingCount)
             .Take(50)
@@ -95,6 +95,7 @@ public class PartnersController : ControllerBase
                     sp.UserProfile.Location.Code
                 },
                 PreferredVenue = sp.UserProfile.PreferredVenue,
+                AboutText = sp.UserProfile.AboutText,
                 SportId = sp.SportId,
                 SportName = sp.Sport!.Name,
                 sp.Level,
@@ -110,6 +111,34 @@ public class PartnersController : ControllerBase
                     sp.UserProfile.AvgCommunication
                 }
             }).ToListAsync(ct);
+
+        var profileIds = rows.Select(r => r.ProfileId).ToList();
+        var pending = await _db.PartnerRequests.AsNoTracking()
+            .Where(r =>
+                r.FromUserProfileId == me.Id &&
+                r.SportId == sportId &&
+                r.Status == PartnerRequestStatus.Pending &&
+                profileIds.Contains(r.ToUserProfileId))
+            .Select(r => new { r.Id, r.ToUserProfileId })
+            .ToListAsync(ct);
+        var pendingByTarget = pending.ToDictionary(x => x.ToUserProfileId, x => x.Id);
+
+        var results = rows.Select(r => new
+        {
+            r.ProfileId,
+            r.DisplayName,
+            r.Location,
+            r.PreferredVenue,
+            r.AboutText,
+            r.SportId,
+            r.SportName,
+            r.Level,
+            r.Club,
+            r.Availability,
+            r.Ratings,
+            PendingRequestId = pendingByTarget.TryGetValue(r.ProfileId, out var reqId) ? (Guid?)reqId : null,
+            RequestSent = pendingByTarget.ContainsKey(r.ProfileId)
+        });
 
         return Ok(results);
     }
@@ -214,6 +243,24 @@ public class PartnersController : ControllerBase
         if (req.Status != PartnerRequestStatus.Pending) return BadRequest(new { message = "Not pending." });
 
         req.Status = dto.Accept ? PartnerRequestStatus.Accepted : PartnerRequestStatus.Rejected;
+        req.RespondedAt = DateTimeOffset.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return Ok(new { req.Id, req.Status });
+    }
+
+    /// <summary>Sender withdraws a pending partner request.</summary>
+    [HttpPost("requests/{id:guid}/withdraw")]
+    public async Task<IActionResult> Withdraw(Guid id, CancellationToken ct)
+    {
+        var me = await MyProfile(ct);
+        if (me is null) return BadRequest(new { message = "Complete your profile first." });
+
+        var req = await _db.PartnerRequests.FirstOrDefaultAsync(r => r.Id == id, ct);
+        if (req is null) return NotFound();
+        if (req.FromUserProfileId != me.Id) return Forbid();
+        if (req.Status != PartnerRequestStatus.Pending) return BadRequest(new { message = "Only pending requests can be withdrawn." });
+
+        req.Status = PartnerRequestStatus.Cancelled;
         req.RespondedAt = DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync(ct);
         return Ok(new { req.Id, req.Status });

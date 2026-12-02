@@ -148,6 +148,11 @@ a { color: var(--wsp-accent-strong); }
   box-shadow: var(--wsp-shadow-sm);
 }
 .wsp-btn.ghost:hover { background: #fff; filter: none; }
+.wsp-btn.secondary {
+  background: linear-gradient(160deg, #d4a574 0%, #b07a3a 100%);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(176, 122, 58, 0.26);
+}
 .wsp-btn.danger {
   background: transparent;
   color: var(--wsp-danger);
@@ -155,6 +160,11 @@ a { color: var(--wsp-accent-strong); }
   box-shadow: none;
 }
 .wsp-btn.danger:hover { background: rgba(184, 77, 92, 0.06); filter: none; }
+.wsp-textarea {
+  min-height: 7rem;
+  resize: vertical;
+  line-height: 1.5;
+}
 
 .wsp-label {
   display: grid;
