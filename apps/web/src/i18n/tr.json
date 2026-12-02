@@ -47,7 +47,21 @@
     "confirmSuccess": "E-postan onaylandı. Artık giriş yapabilirsin.",
     "captchaRequired": "Lütfen doğrulamayı tamamla.",
     "emailNotConfirmed": "E-posta henüz onaylanmamış. Gelen kutundaki onay bağlantısını kullan.",
-    "invalidCredentials": "E-posta veya şifre hatalı."
+    "invalidCredentials": "E-posta veya şifre hatalı.",
+    "forgotLink": "Şifremi unuttum",
+    "forgotTitle": "Şifreni sıfırla",
+    "forgotLead": "E-posta adresini yaz; güvenlik kontrolünden sonra sıfırlama bağlantısı gönderelim.",
+    "forgotCta": "Bağlantı gönder",
+    "forgotSent": "Bu e-posta ile hesap varsa sıfırlama bağlantısı gönderildi. Gelen kutunu kontrol et.",
+    "resetTitle": "Yeni şifre belirle",
+    "resetLead": "Güvenli bağlantıdan geldin. Yeni şifreni gir; ardından giriş sayfasına yönlendirileceksin.",
+    "newPassword": "Yeni şifre",
+    "confirmPassword": "Şifreyi tekrarla",
+    "resetCta": "Şifreyi kaydet",
+    "resetSuccess": "Şifren güncellendi. Giriş sayfasına yönlendiriliyorsun…",
+    "resetInvalid": "Geçersiz veya süresi dolmuş bağlantı.",
+    "resetMismatch": "Şifreler eşleşmiyor.",
+    "resetTooShort": "Şifre en az 8 karakter olmalı."
   },
   "profile": {
     "title": "Masa tenisi profilin",

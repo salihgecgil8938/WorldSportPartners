@@ -9,7 +9,7 @@ const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
 
-const fullBleed = computed(() => ['home', 'login', 'register'].includes(String(route.name)))
+const fullBleed = computed(() => ['home', 'login', 'register', 'forgot', 'reset'].includes(String(route.name)))
 
 function setLang(lang: string) {
   locale.value = lang

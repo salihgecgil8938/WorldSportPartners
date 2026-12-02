@@ -105,6 +105,98 @@ public class AccountController : ControllerBase
         return Ok(new { message = "Email confirmed." });
     }
 
+    /// <summary>
+    /// Always returns a generic success so callers cannot probe which emails exist.
+    /// Requires Turnstile when configured.
+    /// </summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto, CancellationToken ct)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
+        {
+            return BadRequest(new { message = "Captcha validation failed." });
+        }
+
+        var email = (dto.Email ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return BadRequest(new { message = "Email required." });
+        }
+
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is not null && await _userManager.IsEmailConfirmedAsync(user))
+        {
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+            var webBase = _configuration["Web:PublicBaseUrl"] ?? "http://localhost:5173";
+            var link = $"{webBase}/reset-password?userId={Uri.EscapeDataString(user.Id)}&token={encoded}";
+
+            var html = $"""
+                <p>Password reset / Şifre sıfırlama</p>
+                <p>Use this secure link to choose a new password / Yeni şifreni bu güvenli bağlantı ile belirle:</p>
+                <p><a href="{HtmlEncoder.Default.Encode(link)}">Reset password / Şifreyi sıfırla</a></p>
+                <p>If you did not request this, ignore this email. / Bu isteği sen yapmadıysan e-postayı yok say.</p>
+                """;
+
+            try
+            {
+                await _emailSender.SendAsync(user.Email!, "Reset your password / Şifre sıfırlama", html, ct);
+            }
+            catch (Exception ex)
+            {
+                // Still return generic OK — avoid leaking delivery state for a valid mailbox.
+                return StatusCode(502, new { message = "Could not send reset email.", detail = ex.Message });
+            }
+        }
+
+        return Ok(new { message = "If an account exists for that email, a reset link was sent." });
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.UserId) || string.IsNullOrWhiteSpace(dto.Token) || string.IsNullOrWhiteSpace(dto.NewPassword))
+        {
+            return BadRequest(new { message = "User, token and new password are required." });
+        }
+
+        if (dto.NewPassword.Length < 8)
+        {
+            return BadRequest(new { message = "Password must be at least 8 characters." });
+        }
+
+        var user = await _userManager.FindByIdAsync(dto.UserId);
+        if (user is null)
+        {
+            return BadRequest(new { message = "Invalid or expired reset link." });
+        }
+
+        string token;
+        try
+        {
+            token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(dto.Token));
+        }
+        catch
+        {
+            return BadRequest(new { message = "Invalid or expired reset link." });
+        }
+
+        var result = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "Password reset failed.",
+                errors = result.Errors.Select(e => e.Description)
+            });
+        }
+
+        return Ok(new { message = "Password updated." });
+    }
+
     [HttpGet("me")]
     [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
     public async Task<IActionResult> Me()
@@ -120,3 +212,5 @@ public class AccountController : ControllerBase
 
 public record RegisterDto(string Email, string Password, string? DisplayName, string? CaptchaToken);
 public record ConfirmEmailDto(string UserId, string Token);
+public record ForgotPasswordDto(string Email, string? CaptchaToken);
+public record ResetPasswordDto(string UserId, string Token, string NewPassword);

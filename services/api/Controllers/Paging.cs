@@ -2,11 +2,13 @@ namespace WorldSportPartners.Api.Controllers;
 
 internal static class Paging
 {
+    private static readonly int[] AllowedPageSizes = [10, 25, 50, 100];
+
     public static (int page, int pageSize) Normalize(int page, int pageSize)
     {
         if (page < 1) page = 1;
-        if (pageSize < 1) pageSize = 20;
-        if (pageSize > 100) pageSize = 100;
+        if (!AllowedPageSizes.Contains(pageSize))
+            pageSize = 50;
         return (page, pageSize);
     }
 

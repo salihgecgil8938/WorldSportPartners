@@ -1,7 +1,7 @@
 {
   "brand": "WorldSportPartners Admin",
   "nav": { "sports": "Sporlar", "locations": "Konumlar", "users": "Kullanıcılar", "login": "Giriş", "logout": "Çıkış" },
-  "common": { "empty": "Sonuç yok.", "prev": "Önceki", "next": "Sonraki" },
+  "common": { "empty": "Sonuç yok.", "prev": "Önceki", "next": "Sonraki", "pageSize": "Sayfa boyutu" },
   "sports": {
     "title": "Sporlar",
     "sub": "Şimdilik masa tenisi odaklı katalog. Kod veya ada göre ara.",

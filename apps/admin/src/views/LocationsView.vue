@@ -14,7 +14,7 @@ const nameTr = ref('')
 const level = ref(1)
 const q = ref('')
 const page = ref(1)
-const pageSize = 20
+const pageSize = ref(50)
 const total = ref(0)
 const totalPages = ref(0)
 const loading = ref(false)
@@ -31,7 +31,7 @@ async function load() {
   try {
     const params = new URLSearchParams({
       page: String(page.value),
-      pageSize: String(pageSize),
+      pageSize: String(pageSize.value),
     })
     if (parentId.value) params.set('parentId', parentId.value)
     else params.set('level', '0')
@@ -41,6 +41,7 @@ async function load() {
     total.value = data.total || 0
     totalPages.value = data.totalPages || 0
     page.value = data.page || page.value
+    if (data.pageSize) pageSize.value = data.pageSize
   } catch (e: any) {
     error.value = e.message
   } finally {
@@ -64,6 +65,13 @@ watch(q, () => {
 function setPage(p: number) {
   if (p === page.value) return
   page.value = p
+  load()
+}
+
+function setPageSize(size: number) {
+  if (size === pageSize.value) return
+  pageSize.value = size
+  page.value = 1
   load()
 }
 
@@ -113,7 +121,14 @@ async function add() {
           :placeholder="t('locations.search')"
           autocomplete="off"
         />
-        <Pager :page="page" :total-pages="totalPages" :total="total" @update:page="setPage" />
+        <Pager
+          :page="page"
+          :page-size="pageSize"
+          :total-pages="totalPages"
+          :total="total"
+          @update:page="setPage"
+          @update:page-size="setPageSize"
+        />
       </div>
       <p v-if="error" class="err">{{ error }}</p>
       <table class="adm-table">

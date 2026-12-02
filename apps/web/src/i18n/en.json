@@ -47,7 +47,21 @@
     "confirmSuccess": "Email confirmed. You can log in now.",
     "captchaRequired": "Please complete the verification.",
     "emailNotConfirmed": "Email not confirmed yet. Use the confirmation link in your inbox.",
-    "invalidCredentials": "Incorrect email or password."
+    "invalidCredentials": "Incorrect email or password.",
+    "forgotLink": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotLead": "Enter your email and we’ll send a secure reset link after verification.",
+    "forgotCta": "Send reset link",
+    "forgotSent": "If an account exists for that email, a reset link was sent. Check your inbox.",
+    "resetTitle": "Choose a new password",
+    "resetLead": "You opened a secure reset link. Set a new password, then you’ll be sent to log in.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "resetCta": "Save password",
+    "resetSuccess": "Password updated. Redirecting you to log in…",
+    "resetInvalid": "Invalid or expired reset link.",
+    "resetMismatch": "Passwords do not match.",
+    "resetTooShort": "Password must be at least 8 characters."
   },
   "profile": {
     "title": "Your table tennis profile",

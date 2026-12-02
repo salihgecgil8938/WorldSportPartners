@@ -50,6 +50,9 @@ async function submit() {
         <label class="wsp-label">{{ t('auth.password') }}
           <input v-model="password" class="wsp-input" type="password" required minlength="8" autocomplete="current-password" />
         </label>
+        <p class="forgot">
+          <router-link to="/forgot-password">{{ t('auth.forgotLink') }}</router-link>
+        </p>
         <p v-if="error" class="wsp-err">{{ error }}</p>
         <button class="wsp-btn wide" type="submit" :disabled="loading">{{ t('auth.loginCta') }}</button>
         <p class="switch wsp-muted">
@@ -99,6 +102,9 @@ async function submit() {
 h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2rem); }
 .sub { margin: 0; font-size: .95rem; line-height: 1.5; }
 .wide { width: 100%; }
+.forgot { margin: -.25rem 0 0; text-align: right; font-size: .9rem; }
+.forgot a { color: var(--wsp-accent-strong); text-decoration: none; font-weight: 500; }
+.forgot a:hover { text-decoration: underline; }
 .switch { margin: 0; text-align: center; }
 @media (max-width: 860px) {
   .auth-layout {
