@@ -1,28 +1,77 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import Pager from '../components/Pager.vue'
 
 const { t } = useI18n()
 const countries = ref<any[]>([])
-const children = ref<any[]>([])
+const rows = ref<any[]>([])
 const parentId = ref('')
 const code = ref('')
 const nameEn = ref('')
 const nameTr = ref('')
 const level = ref(1)
+const q = ref('')
+const page = ref(1)
+const pageSize = 20
+const total = ref(0)
+const totalPages = ref(0)
+const loading = ref(false)
+const error = ref('')
+let searchTimer: number | undefined
 
 async function loadCountries() {
   countries.value = await api('/api/locations?level=0')
 }
 
-async function loadChildren() {
-  children.value = parentId.value
-    ? await api(`/api/locations?parentId=${parentId.value}`)
-    : []
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const params = new URLSearchParams({
+      page: String(page.value),
+      pageSize: String(pageSize),
+    })
+    if (parentId.value) params.set('parentId', parentId.value)
+    else params.set('level', '0')
+    if (q.value.trim()) params.set('q', q.value.trim())
+    const data = await api<any>(`/api/admin/locations?${params}`)
+    rows.value = data.items || []
+    total.value = data.total || 0
+    totalPages.value = data.totalPages || 0
+    page.value = data.page || page.value
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
 }
 
-onMounted(loadCountries)
+onMounted(async () => {
+  await loadCountries()
+  await load()
+})
+
+watch(q, () => {
+  window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(() => {
+    page.value = 1
+    load()
+  }, 280)
+})
+
+function setPage(p: number) {
+  if (p === page.value) return
+  page.value = p
+  load()
+}
+
+watch(parentId, () => {
+  page.value = 1
+  level.value = parentId.value ? 1 : 1
+  load()
+})
 
 async function add() {
   await api('/api/locations', {
@@ -38,7 +87,8 @@ async function add() {
   code.value = ''
   nameEn.value = ''
   nameTr.value = ''
-  await loadChildren()
+  await loadCountries()
+  await load()
 }
 </script>
 
@@ -46,27 +96,52 @@ async function add() {
   <div>
     <header class="adm-page-head">
       <h1>{{ t('locations.title') }}</h1>
-      <p class="adm-muted">Europe seed: countries → cities → districts. Extend the tree here.</p>
+      <p class="adm-muted">{{ t('locations.sub') }}</p>
     </header>
     <div class="adm-panel adm-stack">
-      <label class="field">{{ t('locations.parent') }}
-        <select v-model="parentId" class="adm-select" @change="loadChildren">
-          <option value="">— countries —</option>
-          <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.nameEn }} / {{ c.nameTr }}</option>
-        </select>
-      </label>
-      <ul class="tree">
-        <li v-for="c in (parentId ? children : countries)" :key="c.id">
-          <code>{{ c.code }}</code>
-          <span>{{ c.nameEn }} / {{ c.nameTr }}</span>
-          <span class="adm-chip">L{{ c.level }}</span>
-        </li>
-      </ul>
+      <div class="toolbar">
+        <label class="field">{{ t('locations.parent') }}
+          <select v-model="parentId" class="adm-select">
+            <option value="">— {{ t('locations.countries') }} —</option>
+            <option v-for="c in countries" :key="c.id" :value="c.id">{{ c.nameEn }} / {{ c.nameTr }}</option>
+          </select>
+        </label>
+        <input
+          v-model="q"
+          class="adm-input search"
+          type="search"
+          :placeholder="t('locations.search')"
+          autocomplete="off"
+        />
+        <Pager :page="page" :total-pages="totalPages" :total="total" @update:page="setPage" />
+      </div>
+      <p v-if="error" class="err">{{ error }}</p>
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>{{ t('locations.code') }}</th>
+            <th>{{ t('locations.nameEn') }}</th>
+            <th>{{ t('locations.nameTr') }}</th>
+            <th>{{ t('locations.level') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in rows" :key="c.id">
+            <td><code>{{ c.code }}</code></td>
+            <td>{{ c.nameEn }}</td>
+            <td>{{ c.nameTr }}</td>
+            <td><span class="adm-chip">L{{ c.level }}</span></td>
+          </tr>
+          <tr v-if="!rows.length && !loading">
+            <td colspan="4" class="adm-muted">{{ t('common.empty') }}</td>
+          </tr>
+        </tbody>
+      </table>
       <form class="adm-row" @submit.prevent="add">
         <input v-model="code" class="adm-input" :placeholder="t('locations.code')" required />
         <input v-model="nameEn" class="adm-input" :placeholder="t('locations.nameEn')" required />
         <input v-model="nameTr" class="adm-input" :placeholder="t('locations.nameTr')" required />
-        <input v-model.number="level" class="adm-input level" type="number" min="1" max="2" />
+        <input v-model.number="level" class="adm-input level" type="number" min="0" max="2" />
         <button class="adm-btn" type="submit">{{ t('locations.add') }}</button>
       </form>
     </div>
@@ -74,26 +149,15 @@ async function add() {
 </template>
 
 <style scoped>
-.field { display: grid; gap: .35rem; max-width: 480px; color: var(--adm-muted); font-size: .9rem; font-weight: 500; }
-.tree {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: 340px;
-  overflow: auto;
-  display: grid;
-  gap: .35rem;
-}
-.tree li {
+.toolbar {
   display: flex;
-  gap: .65rem;
-  align-items: center;
+  gap: .75rem;
   flex-wrap: wrap;
-  padding: .55rem .65rem;
-  border-radius: 10px;
-  background: rgba(255,255,255,.55);
-  border: 1px solid rgba(106,158,184,.12);
+  align-items: flex-end;
+  justify-content: space-between;
 }
+.field { display: grid; gap: .35rem; min-width: 220px; color: var(--adm-muted); font-size: .9rem; font-weight: 500; }
+.search { flex: 1 1 200px; max-width: 320px; }
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: .82rem;
@@ -102,4 +166,5 @@ code {
   border-radius: 6px;
 }
 .level { width: 4.5rem; }
+.err { color: #b84d5c; margin: 0; }
 </style>

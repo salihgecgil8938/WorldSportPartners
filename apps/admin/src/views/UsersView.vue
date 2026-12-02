@@ -1,16 +1,56 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import Pager from '../components/Pager.vue'
 
 const { t } = useI18n()
 const users = ref<any[]>([])
+const q = ref('')
+const page = ref(1)
+const pageSize = 20
+const total = ref(0)
+const totalPages = ref(0)
+const loading = ref(false)
+const error = ref('')
+let searchTimer: number | undefined
 
 async function load() {
-  users.value = await api('/api/admin/users')
+  loading.value = true
+  error.value = ''
+  try {
+    const params = new URLSearchParams({
+      page: String(page.value),
+      pageSize: String(pageSize),
+    })
+    if (q.value.trim()) params.set('q', q.value.trim())
+    const data = await api<any>(`/api/admin/users?${params}`)
+    users.value = data.items || []
+    total.value = data.total || 0
+    totalPages.value = data.totalPages || 0
+    page.value = data.page || page.value
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(load)
+
+watch(q, () => {
+  window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(() => {
+    page.value = 1
+    load()
+  }, 280)
+})
+
+function setPage(p: number) {
+  if (p === page.value) return
+  page.value = p
+  load()
+}
 
 async function toggle(u: any) {
   await api(`/api/admin/users/${u.id}/active`, {
@@ -25,9 +65,20 @@ async function toggle(u: any) {
   <div>
     <header class="adm-page-head">
       <h1>{{ t('users.title') }}</h1>
-      <p class="adm-muted">Activate or suspend athlete profiles.</p>
+      <p class="adm-muted">{{ t('users.sub') }}</p>
     </header>
-    <div class="adm-panel">
+    <div class="adm-panel adm-stack">
+      <div class="toolbar">
+        <input
+          v-model="q"
+          class="adm-input search"
+          type="search"
+          :placeholder="t('users.search')"
+          autocomplete="off"
+        />
+        <Pager :page="page" :total-pages="totalPages" :total="total" @update:page="setPage" />
+      </div>
+      <p v-if="error" class="err">{{ error }}</p>
       <table class="adm-table">
         <thead>
           <tr>
@@ -48,8 +99,17 @@ async function toggle(u: any) {
               <button class="adm-btn ghost" type="button" @click="toggle(u)">{{ t('users.toggle') }}</button>
             </td>
           </tr>
+          <tr v-if="!users.length && !loading">
+            <td colspan="4" class="adm-muted">{{ t('common.empty') }}</td>
+          </tr>
         </tbody>
       </table>
     </div>
   </div>
 </template>
+
+<style scoped>
+.toolbar { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.search { flex: 1 1 220px; max-width: 360px; }
+.err { color: #b84d5c; margin: 0; }
+</style>

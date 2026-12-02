@@ -4,15 +4,37 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
 import { api } from '../api/client'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const auth = useAuthStore()
 const stats = ref({ athletes: 0, countries: 0, cities: 0, districts: 0, sports: 0, partnerships: 0 })
+const feed = ref<any[]>([])
+
+const locName = (l: any) => {
+  if (!l) return ''
+  return locale.value === 'tr' ? l.nameTr : l.nameEn
+}
+
+const formatWhen = (iso: string) => {
+  try {
+    return new Date(iso).toLocaleString(locale.value === 'tr' ? 'tr-TR' : 'en-GB', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })
+  } catch {
+    return iso
+  }
+}
 
 onMounted(async () => {
   try {
     stats.value = await api('/api/stats')
   } catch {
     /* keep zeros */
+  }
+  try {
+    feed.value = await api('/api/feed/recent-seekers?take=12')
+  } catch {
+    feed.value = []
   }
 })
 </script>
@@ -68,6 +90,35 @@ onMounted(async () => {
             <span class="lbl">{{ t('home.statDistricts') }}</span>
           </article>
         </div>
+      </section>
+
+      <section class="feed wsp-panel wsp-rise" :aria-label="t('home.feedTitle')">
+        <header class="stats-head">
+          <h2>{{ t('home.feedTitle') }}</h2>
+          <p class="wsp-muted">{{ t('home.feedSub') }}</p>
+        </header>
+        <ul v-if="feed.length" class="feed-list">
+          <li v-for="item in feed" :key="`${item.kind}-${item.id}`">
+            <div class="feed-top">
+              <strong>{{ item.displayName }}</strong>
+              <time :datetime="item.createdAt">{{ formatWhen(item.createdAt) }}</time>
+            </div>
+            <p class="feed-meta">
+              <span class="wsp-chip">{{ item.kind === 'availability' ? t('home.feedAvailability') : t('home.feedRequest') }}</span>
+              <span>{{ item.sportName }}</span>
+              <span v-if="item.level">· {{ t('home.feedLevel') }}: {{ item.level }}</span>
+              <span v-if="locName(item.location)">· {{ locName(item.location) }}</span>
+            </p>
+            <p v-if="item.fromDate || item.toDate" class="wsp-muted detail">
+              {{ t('home.feedDates') }}:
+              <template v-if="item.fromDate">{{ item.fromDate }}</template>
+              <template v-if="item.toDate"> → {{ item.toDate }}</template>
+            </p>
+            <p v-if="item.preferredVenue" class="wsp-muted detail">{{ t('home.feedVenue') }}: {{ item.preferredVenue }}</p>
+            <p v-if="item.note" class="wsp-muted detail">{{ item.note }}</p>
+          </li>
+        </ul>
+        <p v-else class="wsp-empty">{{ t('home.feedEmpty') }}</p>
       </section>
     </div>
 
@@ -265,6 +316,43 @@ h1 {
   font-size: clamp(0.98rem, 1.6vw, 1.08rem);
 }
 .moment .wsp-btn { margin-top: .25rem; }
+
+.feed { animation-delay: .12s; }
+.feed-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: .7rem;
+}
+.feed-list li {
+  padding: .85rem .95rem;
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(255,255,255,.72), rgba(232,245,241,.55));
+  border: 1px solid rgba(95,158,148,.12);
+}
+.feed-top {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.feed-top time {
+  color: var(--wsp-muted);
+  font-size: .86rem;
+  font-weight: 500;
+}
+.feed-meta {
+  margin: .4rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .55rem;
+  align-items: center;
+  font-size: .92rem;
+  color: var(--wsp-ink);
+}
+.feed-list .detail { margin: .3rem 0 0; font-size: .9rem; }
 
 .quick h2 { margin: 0 0 1rem; font-size: 1.25rem; }
 

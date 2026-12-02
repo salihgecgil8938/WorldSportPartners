@@ -1,23 +1,64 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import Pager from '../components/Pager.vue'
 
 const { t } = useI18n()
 const sports = ref<any[]>([])
 const code = ref('')
 const name = ref('')
+const q = ref('')
+const page = ref(1)
+const pageSize = 20
+const total = ref(0)
+const totalPages = ref(0)
+const loading = ref(false)
+const error = ref('')
+let searchTimer: number | undefined
 
 async function load() {
-  sports.value = await api('/api/sports')
+  loading.value = true
+  error.value = ''
+  try {
+    const params = new URLSearchParams({
+      page: String(page.value),
+      pageSize: String(pageSize),
+    })
+    if (q.value.trim()) params.set('q', q.value.trim())
+    const data = await api<any>(`/api/admin/sports?${params}`)
+    sports.value = data.items || []
+    total.value = data.total || 0
+    totalPages.value = data.totalPages || 0
+    page.value = data.page || page.value
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    loading.value = false
+  }
 }
 
 onMounted(load)
+
+watch(q, () => {
+  window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(() => {
+    page.value = 1
+    load()
+  }, 280)
+})
+
+function setPage(p: number) {
+  if (p === page.value) return
+  page.value = p
+  load()
+}
 
 async function add() {
   await api('/api/sports', { method: 'POST', body: JSON.stringify({ code: code.value, name: name.value }) })
   code.value = ''
   name.value = ''
+  page.value = 1
   await load()
 }
 </script>
@@ -26,9 +67,21 @@ async function add() {
   <div class="wrap">
     <header class="adm-page-head">
       <h1>{{ t('sports.title') }}</h1>
-      <p class="adm-muted">Catalog of sports available to athletes.</p>
+      <p class="adm-muted">{{ t('sports.sub') }}</p>
     </header>
     <div class="adm-panel adm-stack">
+      <div class="toolbar">
+        <input
+          v-model="q"
+          class="adm-input search"
+          type="search"
+          :placeholder="t('sports.search')"
+          autocomplete="off"
+        />
+        <Pager :page="page" :total-pages="totalPages" :total="total" @update:page="setPage" />
+      </div>
+      <p v-if="error" class="err">{{ error }}</p>
+      <p v-if="loading" class="adm-muted">…</p>
       <table class="adm-table">
         <thead>
           <tr>
@@ -45,6 +98,9 @@ async function add() {
               <span class="adm-chip" :class="{ off: !s.isActive }">{{ s.isActive ? 'ON' : 'OFF' }}</span>
             </td>
           </tr>
+          <tr v-if="!sports.length && !loading">
+            <td colspan="3" class="adm-muted">{{ t('common.empty') }}</td>
+          </tr>
         </tbody>
       </table>
       <form class="adm-row" @submit.prevent="add">
@@ -57,6 +113,8 @@ async function add() {
 </template>
 
 <style scoped>
+.toolbar { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.search { flex: 1 1 220px; max-width: 360px; }
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: .86rem;
@@ -65,4 +123,5 @@ code {
   border-radius: 6px;
 }
 .grow { flex: 1 1 180px; }
+.err { color: #b84d5c; margin: 0; }
 </style>

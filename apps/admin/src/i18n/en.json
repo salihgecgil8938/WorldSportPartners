@@ -1,8 +1,37 @@
 {
   "brand": "WorldSportPartners Admin",
   "nav": { "sports": "Sports", "locations": "Locations", "users": "Users", "login": "Log in", "logout": "Log out" },
-  "sports": { "title": "Sports", "code": "Code", "name": "Name", "active": "Active", "add": "Add sport", "save": "Save" },
-  "locations": { "title": "Locations", "parent": "Parent", "code": "Code", "nameEn": "Name (EN)", "nameTr": "Name (TR)", "level": "Level", "add": "Add location" },
-  "users": { "title": "Users", "email": "Email", "name": "Name", "active": "Active", "toggle": "Toggle" },
+  "common": { "empty": "No results.", "prev": "Previous", "next": "Next" },
+  "sports": {
+    "title": "Sports",
+    "sub": "Table-tennis-first catalog for now. Search by code or name.",
+    "search": "Search code or sport name…",
+    "code": "Code",
+    "name": "Name",
+    "active": "Active",
+    "add": "Add sport",
+    "save": "Save"
+  },
+  "locations": {
+    "title": "Locations",
+    "sub": "Europe tree: country → city → district. Search by code or name.",
+    "search": "Search code, EN or TR name…",
+    "parent": "Parent",
+    "countries": "countries",
+    "code": "Code",
+    "nameEn": "Name (EN)",
+    "nameTr": "Name (TR)",
+    "level": "Level",
+    "add": "Add location"
+  },
+  "users": {
+    "title": "Users",
+    "sub": "Find table tennis athletes by name or email.",
+    "search": "Search name, email or venue…",
+    "email": "Email",
+    "name": "Name",
+    "active": "Active",
+    "toggle": "Toggle"
+  },
   "auth": { "email": "Email", "password": "Password", "login": "Log in" }
 }
