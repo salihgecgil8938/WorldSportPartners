@@ -6,7 +6,7 @@ import { api } from '../api/client'
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
-const stats = ref({ athletes: 0, countries: 0, cities: 0, districts: 0, sports: 0, partnerships: 0 })
+const stats = ref({ athletes: 0, countries: 0, cities: 0, sports: 0, partnerships: 0 })
 const feed = ref<any[]>([])
 
 const locName = (l: any) => {
@@ -84,10 +84,6 @@ onMounted(async () => {
           <article>
             <span class="num">{{ stats.cities }}</span>
             <span class="lbl">{{ t('home.statCities') }}</span>
-          </article>
-          <article>
-            <span class="num">{{ stats.districts }}</span>
-            <span class="lbl">{{ t('home.statDistricts') }}</span>
           </article>
         </div>
       </section>
@@ -244,7 +240,7 @@ h1 {
 .stats-head p { margin: 0 0 1.15rem; }
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .8rem;
 }
 .stat-grid article {

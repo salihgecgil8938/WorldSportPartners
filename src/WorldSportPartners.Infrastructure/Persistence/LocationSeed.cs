@@ -5,7 +5,7 @@ namespace WorldSportPartners.Infrastructure.Persistence;
 public static class LocationSeed
 {
     public const string Region = "world";
-    public const int SeedVersion = 2;
+    public const int SeedVersion = 3;
 
     public static WorldLocationSeedData LoadWorld()
     {
@@ -39,7 +39,6 @@ public sealed class WorldSeedStats
 {
     public int Countries { get; set; }
     public int Cities { get; set; }
-    public int Districts { get; set; }
 }
 
 public sealed class WorldLocationRow

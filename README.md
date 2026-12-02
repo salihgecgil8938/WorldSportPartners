@@ -62,8 +62,8 @@ Default admin (if Seed configured): `admin@worldsportpartners.local` / `ChangeMe
 1. Register on web (profile fields + password confirm + captcha + SMTP confirm link)
 2. Confirm email → log in (captcha) — athlete profile already created at signup
 3. Search partners → request → accept → REST messages
-4. Admin: sports, locations (world country → city seed; Türkiye districts), users
-5. Web home: live stats (athletes / countries / cities / districts)
+4. Admin: sports, locations (world country → city seed), users
+5. Web home: live stats (athletes / countries / cities)
 6. Register requires country + city (default Türkiye; editable on profile)
 
 ## Build

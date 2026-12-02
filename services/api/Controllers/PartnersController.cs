@@ -308,30 +308,18 @@ public class PartnersController : ControllerBase
         if (loc is null) return null;
         if (loc.Level == 0) return loc.Id;
         if (loc.Level == 1) return loc.ParentId;
-        if (loc.Level == 2 && loc.ParentId.HasValue)
-        {
-            var city = await _db.Locations.AsNoTracking()
-                .FirstOrDefaultAsync(l => l.Id == loc.ParentId.Value, ct);
-            return city?.ParentId;
-        }
         return null;
     }
 
+    /// <summary>Country → itself + cities; city → itself only (city-based model, no districts).</summary>
     private async Task<List<Guid>> ExpandLocationTree(Guid rootId, CancellationToken ct)
     {
-        var cityIds = await _db.Locations.AsNoTracking()
-            .Where(l => l.ParentId == rootId)
+        var childIds = await _db.Locations.AsNoTracking()
+            .Where(l => l.ParentId == rootId && l.Level == 1)
             .Select(l => l.Id)
             .ToListAsync(ct);
-        var districtIds = cityIds.Count == 0
-            ? new List<Guid>()
-            : await _db.Locations.AsNoTracking()
-                .Where(l => l.ParentId != null && cityIds.Contains(l.ParentId.Value))
-                .Select(l => l.Id)
-                .ToListAsync(ct);
         var ids = new List<Guid> { rootId };
-        ids.AddRange(cityIds);
-        ids.AddRange(districtIds);
+        ids.AddRange(childIds);
         return ids;
     }
 

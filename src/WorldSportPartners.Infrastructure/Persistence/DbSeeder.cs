@@ -50,15 +50,21 @@ public static class DbSeeder
     {
         var world = LocationSeed.LoadWorld();
         var expected = world.Locations.Count;
+
+        // Drop legacy district (level 2) nodes — city-only model.
+        await RemoveDistrictsAsync(db, logger, ct);
+
         var countryCount = await db.Locations.CountAsync(l => l.Level == 0, ct);
+        var cityCount = await db.Locations.CountAsync(l => l.Level == 1, ct);
         var total = await db.Locations.CountAsync(ct);
 
-        // Reseed when still on Europe-only (or smaller) seed.
-        if (countryCount >= world.Stats.Countries && total >= expected)
+        if (countryCount >= world.Stats.Countries
+            && cityCount >= world.Stats.Cities
+            && total >= expected)
         {
             logger.LogInformation(
-                "World locations already seeded ({Countries} / {Cities} / {Districts}).",
-                world.Stats.Countries, world.Stats.Cities, world.Stats.Districts);
+                "World locations already seeded ({Countries} countries / {Cities} cities).",
+                world.Stats.Countries, world.Stats.Cities);
             return;
         }
 
@@ -68,31 +74,79 @@ public static class DbSeeder
             s => s.SetProperty(p => p.LocationId, (Guid?)null), ct);
         await db.UserLocationAvailabilities.ExecuteDeleteAsync(ct);
         // Self-FK RESTRICT: remove deepest nodes first.
-        await db.Locations.Where(l => l.Level == 2).ExecuteDeleteAsync(ct);
+        await db.Locations.Where(l => l.Level >= 2).ExecuteDeleteAsync(ct);
         await db.Locations.Where(l => l.Level == 1).ExecuteDeleteAsync(ct);
         await db.Locations.Where(l => l.Level == 0).ExecuteDeleteAsync(ct);
 
-        // Batch insert for large world dataset.
         const int batchSize = 2000;
         for (var i = 0; i < world.Locations.Count; i += batchSize)
         {
-            var batch = world.Locations.Skip(i).Take(batchSize).Select(row => new Location
-            {
-                Id = row.Id,
-                ParentId = row.ParentId,
-                Code = row.Code,
-                NameEn = row.NameEn,
-                NameTr = row.NameTr,
-                Level = row.Level,
-                IsActive = row.IsActive
-            });
+            var batch = world.Locations.Skip(i).Take(batchSize)
+                .Where(row => row.Level is 0 or 1)
+                .Select(row => new Location
+                {
+                    Id = row.Id,
+                    ParentId = row.ParentId,
+                    Code = row.Code,
+                    NameEn = row.NameEn,
+                    NameTr = row.NameTr,
+                    Level = row.Level,
+                    IsActive = row.IsActive
+                });
             db.Locations.AddRange(batch);
             await db.SaveChangesAsync(ct);
             db.ChangeTracker.Clear();
         }
 
         logger.LogInformation(
-            "Seeded world locations: {Countries} countries, {Cities} cities, {Districts} districts (total {Total}).",
-            world.Stats.Countries, world.Stats.Cities, world.Stats.Districts, world.Locations.Count);
+            "Seeded world locations: {Countries} countries, {Cities} cities (total {Total}).",
+            world.Stats.Countries, world.Stats.Cities, world.Locations.Count);
+    }
+
+    /// <summary>
+    /// Remap profile/session/availability FKs from districts to their parent city, then delete districts.
+    /// </summary>
+    private static async Task RemoveDistrictsAsync(AppDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var districts = await db.Locations.AsNoTracking()
+            .Where(l => l.Level == 2)
+            .Select(l => new { l.Id, l.ParentId })
+            .ToListAsync(ct);
+        if (districts.Count == 0) return;
+
+        var map = districts
+            .Where(d => d.ParentId.HasValue)
+            .ToDictionary(d => d.Id, d => d.ParentId!.Value);
+
+        foreach (var (districtId, cityId) in map)
+        {
+            await db.UserProfiles
+                .Where(p => p.LocationId == districtId)
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.LocationId, cityId), ct);
+            await db.TrainingSessions
+                .Where(t => t.LocationId == districtId)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.LocationId, cityId), ct);
+            await db.UserLocationAvailabilities
+                .Where(a => a.LocationId == districtId)
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.LocationId, cityId), ct);
+        }
+
+        // Orphan districts (no parent): clear FKs then delete.
+        var orphanIds = districts.Where(d => !d.ParentId.HasValue).Select(d => d.Id).ToList();
+        if (orphanIds.Count > 0)
+        {
+            await db.UserProfiles
+                .Where(p => p.LocationId != null && orphanIds.Contains(p.LocationId.Value))
+                .ExecuteUpdateAsync(s => s.SetProperty(p => p.LocationId, (Guid?)null), ct);
+            await db.TrainingSessions
+                .Where(t => t.LocationId != null && orphanIds.Contains(t.LocationId.Value))
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.LocationId, (Guid?)null), ct);
+            await db.UserLocationAvailabilities
+                .Where(a => orphanIds.Contains(a.LocationId))
+                .ExecuteDeleteAsync(ct);
+        }
+
+        var removed = await db.Locations.Where(l => l.Level == 2).ExecuteDeleteAsync(ct);
+        logger.LogInformation("Removed {Count} district location(s); remapped FKs to parent cities.", removed);
     }
 }

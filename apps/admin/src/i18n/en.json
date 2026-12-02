@@ -21,7 +21,7 @@
   },
   "locations": {
     "title": "Locations",
-    "sub": "World tree: country → city → district. Search by code or name.",
+    "sub": "World tree: country → city. Search by code or name.",
     "search": "Search code, EN or TR name…",
     "parent": "Parent",
     "countries": "countries",

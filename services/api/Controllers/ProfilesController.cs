@@ -62,7 +62,7 @@ public class ProfilesController : ControllerBase
             .FirstOrDefaultAsync(l => l.Id == dto.LocationId.Value && l.IsActive, ct);
         if (location is null)
             return BadRequest(new { message = "Unknown location." });
-        if (location.Level < 1)
+        if (location.Level != 1)
             return BadRequest(new { message = "Select a city (country alone is not enough)." });
 
         var emailTaken = await _db.UserProfiles.AsNoTracking().AnyAsync(
@@ -220,7 +220,7 @@ public class ProfilesController : ControllerBase
             .FirstOrDefaultAsync(l => l.Id == dto.LocationId.Value && l.IsActive, ct);
         if (loc is null)
             return BadRequest(new { message = "Unknown location." });
-        if (loc.Level < 1)
+        if (loc.Level != 1)
             return BadRequest(new { message = "Select a city (country alone is not enough)." });
 
         profile.DisplayName = dto.DisplayName.Trim();

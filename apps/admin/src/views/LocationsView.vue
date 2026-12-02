@@ -159,7 +159,7 @@ const parentOptions = computed(() => [
         <input v-model="code" class="adm-input" :placeholder="t('locations.code')" required />
         <input v-model="nameEn" class="adm-input" :placeholder="t('locations.nameEn')" required />
         <input v-model="nameTr" class="adm-input" :placeholder="t('locations.nameTr')" required />
-        <input v-model.number="level" class="adm-input level" type="number" min="0" max="2" />
+        <input v-model.number="level" class="adm-input level" type="number" min="0" max="1" />
         <button class="adm-btn" type="submit">{{ t('locations.add') }}</button>
       </form>
     </div>

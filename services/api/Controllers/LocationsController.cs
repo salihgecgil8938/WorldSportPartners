@@ -21,7 +21,8 @@ public class LocationsController : ControllerBase
         [FromQuery] int? level,
         CancellationToken ct)
     {
-        var q = _db.Locations.AsNoTracking().Where(l => l.IsActive);
+        // City-based model: only country (0) and city (1).
+        var q = _db.Locations.AsNoTracking().Where(l => l.IsActive && l.Level <= 1);
         if (parentId.HasValue)
             q = q.Where(l => l.ParentId == parentId);
         else if (level.HasValue)
@@ -39,6 +40,9 @@ public class LocationsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<object>> Create([FromBody] LocationCreateDto dto, CancellationToken ct)
     {
+        if (dto.Level is < 0 or > 1)
+            return BadRequest(new { message = "Only country (0) and city (1) levels are supported." });
+
         var loc = new Location
         {
             Id = Guid.NewGuid(),

@@ -78,21 +78,6 @@ async function hydrateLocation(loc: any) {
       cities.value = await api(`/api/locations?parentId=${loc.parentId}`)
     }
     locationId.value = loc.id
-    return
-  }
-  if (loc.level === 2) {
-    if (loc.parentId) {
-      const cityId = loc.parentId as string
-      for (const c of countries.value) {
-        const cs = await api<any[]>(`/api/locations?parentId=${c.id}`)
-        if (cs.some((city) => city.id === cityId)) {
-          countryId.value = c.id
-          cities.value = cs
-          locationId.value = cityId
-          return
-        }
-      }
-    }
   }
 }
 

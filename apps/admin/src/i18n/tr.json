@@ -21,7 +21,7 @@
   },
   "locations": {
     "title": "Konumlar",
-    "sub": "Dünya ağacı: ülke → şehir → ilçe. Kod veya ada göre ara.",
+    "sub": "Dünya ağacı: ülke → şehir. Kod veya ada göre ara.",
     "search": "Kod, EN veya TR ad ara…",
     "parent": "Üst",
     "countries": "ülkeler",

@@ -11,14 +11,12 @@ const preferredVenue = ref('')
 const aboutText = ref('')
 const countryId = ref('')
 const cityId = ref('')
-const districtId = ref('')
 const sportId = ref('')
 const level = ref('intermediate')
 const club = ref('')
 const availability = ref('')
 const countries = ref<any[]>([])
 const cities = ref<any[]>([])
-const districts = ref<any[]>([])
 const sports = ref<any[]>([])
 const availabilities = ref<any[]>([])
 const ratings = ref<any>(null)
@@ -28,14 +26,12 @@ const isNewProfile = ref(true)
 
 const avCountryId = ref('')
 const avCityId = ref('')
-const avDistrictId = ref('')
 const avCities = ref<any[]>([])
-const avDistricts = ref<any[]>([])
 const avFrom = ref(todayIso())
 const avTo = ref(addDaysIso(7))
 const avVenue = ref('')
 const avNote = ref('')
-/** Avoid clearing city/district while loading profile location. */
+/** Avoid clearing city while loading profile location. */
 const applyingLocation = ref(false)
 
 const locName = (l: any) => (locale.value === 'tr' ? l.nameTr : l.nameEn)
@@ -77,22 +73,6 @@ async function hydrateLocation(loc: any) {
         cities.value = await api(`/api/locations?parentId=${loc.parentId}`)
       }
       cityId.value = loc.id
-      districts.value = await api(`/api/locations?parentId=${loc.id}`)
-    } else if (loc.level === 2) {
-      for (const c of countries.value) {
-        const cs = await api<any[]>(`/api/locations?parentId=${c.id}`)
-        for (const city of cs) {
-          const ds = await api<any[]>(`/api/locations?parentId=${city.id}`)
-          if (ds.some((d) => d.id === loc.id)) {
-            countryId.value = c.id
-            cities.value = cs
-            cityId.value = city.id
-            districts.value = ds
-            districtId.value = loc.id
-            return
-          }
-        }
-      }
     }
   } finally {
     applyingLocation.value = false
@@ -103,26 +83,11 @@ watch(countryId, async (id) => {
   if (applyingLocation.value) return
   cities.value = id ? await api(`/api/locations?parentId=${id}`) : []
   cityId.value = ''
-  districts.value = []
-  districtId.value = ''
-})
-
-watch(cityId, async (id) => {
-  if (applyingLocation.value) return
-  districts.value = id ? await api(`/api/locations?parentId=${id}`) : []
-  districtId.value = ''
 })
 
 watch(avCountryId, async (id) => {
   avCities.value = id ? await api(`/api/locations?parentId=${id}`) : []
   avCityId.value = ''
-  avDistricts.value = []
-  avDistrictId.value = ''
-})
-
-watch(avCityId, async (id) => {
-  avDistricts.value = id ? await api(`/api/locations?parentId=${id}`) : []
-  avDistrictId.value = ''
 })
 
 async function save() {
@@ -142,7 +107,7 @@ async function save() {
       method: 'PUT',
       body: JSON.stringify({
         displayName: displayName.value,
-        locationId: districtId.value || cityId.value,
+        locationId: cityId.value,
         preferredVenue: preferredVenue.value || null,
         aboutText: about,
         sportId: sportId.value,
@@ -164,7 +129,7 @@ async function save() {
 async function addAvailability() {
   error.value = ''
   message.value = ''
-  const locationId = avDistrictId.value || avCityId.value || avCountryId.value
+  const locationId = avCityId.value || avCountryId.value
   if (!locationId || !avFrom.value || !avTo.value) {
     error.value = t('profile.availabilityRequired')
     return
@@ -207,10 +172,6 @@ const countryOptions = computed(() =>
 const cityOptions = computed(() =>
   cities.value.map((c) => ({ label: locName(c), value: c.id })),
 )
-const districtOptions = computed(() => [
-  { label: '—', value: '' },
-  ...districts.value.map((d) => ({ label: locName(d), value: d.id })),
-])
 const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
 const levelOptions = computed(() => [
   { label: t('levels.beginner'), value: 'beginner' },
@@ -221,10 +182,6 @@ const avCountryOptions = countryOptions
 const avCityOptions = computed(() => [
   { label: '—', value: '' },
   ...avCities.value.map((c) => ({ label: locName(c), value: c.id })),
-])
-const avDistrictOptions = computed(() => [
-  { label: '—', value: '' },
-  ...avDistricts.value.map((d) => ({ label: locName(d), value: d.id })),
 ])
 </script>
 
@@ -282,9 +239,6 @@ const avDistrictOptions = computed(() => [
         <label v-if="cities.length" class="wsp-label">{{ t('profile.city') }} *
           <SearchableSelect v-model="cityId" :options="cityOptions" />
         </label>
-        <label v-if="districts.length" class="wsp-label">{{ t('profile.district') }}
-          <SearchableSelect v-model="districtId" :options="districtOptions" show-clear />
-        </label>
       </div>
       <div class="loc-grid">
         <label class="wsp-label">{{ t('profile.sport') }}
@@ -318,9 +272,6 @@ const avDistrictOptions = computed(() => [
         </label>
         <label v-if="avCities.length" class="wsp-label">{{ t('profile.city') }}
           <SearchableSelect v-model="avCityId" :options="avCityOptions" show-clear />
-        </label>
-        <label v-if="avDistricts.length" class="wsp-label">{{ t('profile.district') }}
-          <SearchableSelect v-model="avDistrictId" :options="avDistrictOptions" show-clear />
         </label>
       </div>
       <div class="loc-grid">

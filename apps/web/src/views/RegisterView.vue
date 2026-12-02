@@ -20,14 +20,12 @@ const sportId = ref('')
 const level = ref('intermediate')
 const countryId = ref('')
 const cityId = ref('')
-const districtId = ref('')
 const acceptPrivacy = ref(false)
 const acceptMessaging = ref(false)
 
 const sports = ref<any[]>([])
 const countries = ref<any[]>([])
 const cities = ref<any[]>([])
-const districts = ref<any[]>([])
 
 const message = ref('')
 const error = ref('')
@@ -47,13 +45,6 @@ onMounted(async () => {
 watch(countryId, async (id) => {
   cities.value = id ? await api(`/api/locations?parentId=${id}`) : []
   cityId.value = ''
-  districts.value = []
-  districtId.value = ''
-})
-
-watch(cityId, async (id) => {
-  districts.value = id ? await api(`/api/locations?parentId=${id}`) : []
-  districtId.value = ''
 })
 
 const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
@@ -68,10 +59,6 @@ const countryOptions = computed(() =>
 const cityOptions = computed(() =>
   cities.value.map((c) => ({ label: locName(c), value: c.id })),
 )
-const districtOptions = computed(() => [
-  { label: '—', value: '' },
-  ...districts.value.map((d) => ({ label: locName(d), value: d.id })),
-])
 
 async function submit() {
   error.value = ''
@@ -112,7 +99,7 @@ async function submit() {
         aboutText: aboutText.value.trim(),
         sportId: sportId.value,
         level: level.value,
-        locationId: districtId.value || cityId.value,
+        locationId: cityId.value,
         preferredVenue: preferredVenue.value || null,
         club: club.value || null,
         acceptPrivacy: acceptPrivacy.value,
@@ -195,9 +182,6 @@ async function submit() {
           <label class="wsp-label">{{ t('profile.city') }} *
             <SearchableSelect v-model="cityId" :options="cityOptions" />
           </label>
-          <label class="wsp-label">{{ t('profile.district') }}
-            <SearchableSelect v-model="districtId" :options="districtOptions" show-clear />
-          </label>
         </div>
         <p class="hint loc-hint">{{ t('auth.locationHint') }}</p>
 
@@ -268,7 +252,7 @@ h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2rem); }
   gap: .85rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.loc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.loc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hint { display: block; margin-top: .35rem; color: var(--wsp-muted); font-size: .82rem; }
 .loc-hint { margin: -.35rem 0 0; }
 .wide { width: 100%; }

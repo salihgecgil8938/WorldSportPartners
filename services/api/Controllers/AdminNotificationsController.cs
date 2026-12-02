@@ -79,18 +79,11 @@ public class AdminNotificationsController : ControllerBase
     private async Task<List<Guid>> ExpandLocationTree(Guid rootId, CancellationToken ct)
     {
         var cityIds = await _db.Locations.AsNoTracking()
-            .Where(l => l.ParentId == rootId)
+            .Where(l => l.ParentId == rootId && l.Level == 1)
             .Select(l => l.Id)
             .ToListAsync(ct);
-        var districtIds = cityIds.Count == 0
-            ? new List<Guid>()
-            : await _db.Locations.AsNoTracking()
-                .Where(l => l.ParentId != null && cityIds.Contains(l.ParentId.Value))
-                .Select(l => l.Id)
-                .ToListAsync(ct);
         var ids = new List<Guid> { rootId };
         ids.AddRange(cityIds);
-        ids.AddRange(districtIds);
         return ids;
     }
 }

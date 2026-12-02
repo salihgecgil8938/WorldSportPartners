@@ -24,7 +24,8 @@ public class AdminLocationsController : ControllerBase
         CancellationToken ct = default)
     {
         (page, pageSize) = Paging.Normalize(page, pageSize);
-        var query = _db.Locations.AsNoTracking().AsQueryable();
+        // City-based model: country (0) + city (1) only.
+        var query = _db.Locations.AsNoTracking().Where(l => l.Level <= 1);
 
         if (parentId.HasValue)
             query = query.Where(l => l.ParentId == parentId);

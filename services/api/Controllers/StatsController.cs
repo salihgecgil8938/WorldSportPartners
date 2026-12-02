@@ -20,7 +20,6 @@ public class StatsController : ControllerBase
         var athletes = await _db.UserProfiles.AsNoTracking().CountAsync(p => p.IsActive && !p.IsAdmin, ct);
         var countries = await _db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == 0, ct);
         var cities = await _db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == 1, ct);
-        var districts = await _db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == 2, ct);
         var sports = await _db.Sports.AsNoTracking().CountAsync(s => s.IsActive, ct);
         var partnerships = await _db.PartnerRequests.AsNoTracking()
             .CountAsync(r => r.Status == Domain.Enums.PartnerRequestStatus.Accepted, ct);
@@ -30,7 +29,6 @@ public class StatsController : ControllerBase
             athletes,
             countries,
             cities,
-            districts,
             sports,
             partnerships,
             region = "world"
