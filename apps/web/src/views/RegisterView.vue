@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, identity } from '../api/client'
+import ConsentChecks from '../components/ConsentChecks.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
 import { useTurnstile } from '../composables/useTurnstile'
 
@@ -20,6 +21,8 @@ const level = ref('intermediate')
 const countryId = ref('')
 const cityId = ref('')
 const districtId = ref('')
+const acceptPrivacy = ref(false)
+const acceptMessaging = ref(false)
 
 const sports = ref<any[]>([])
 const countries = ref<any[]>([])
@@ -84,6 +87,10 @@ async function submit() {
     error.value = t('auth.sportRequired')
     return
   }
+  if (!acceptPrivacy.value || !acceptMessaging.value) {
+    error.value = t('consent.required')
+    return
+  }
   if (!captchaToken.value) {
     error.value = t('auth.captchaRequired')
     return
@@ -103,6 +110,8 @@ async function submit() {
         locationId: districtId.value || cityId.value || countryId.value || null,
         preferredVenue: preferredVenue.value || null,
         club: club.value || null,
+        acceptPrivacy: acceptPrivacy.value,
+        acceptMessagingRules: acceptMessaging.value,
         captchaToken: captchaToken.value,
       }),
     })
@@ -185,6 +194,13 @@ async function submit() {
         <label class="wsp-label">{{ t('profile.club') }}
           <input v-model="club" class="wsp-input" />
         </label>
+
+        <ConsentChecks
+          :privacy="acceptPrivacy"
+          :messaging="acceptMessaging"
+          @update:privacy="acceptPrivacy = $event"
+          @update:messaging="acceptMessaging = $event"
+        />
 
         <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" :data-callback="callbackName" />
         <p v-if="error" class="wsp-err">{{ error }}</p>

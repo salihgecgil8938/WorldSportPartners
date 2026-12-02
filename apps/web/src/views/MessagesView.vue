@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import ConsentChecks from '../components/ConsentChecks.vue'
 import Pager from '../components/Pager.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
 
@@ -16,15 +17,43 @@ const totalPages = ref(0)
 const body = ref('')
 const myProfileId = ref('')
 const error = ref('')
+const needsConsent = ref(true)
+const acceptPrivacy = ref(false)
+const acceptMessaging = ref(false)
+const consentLoading = ref(false)
 
 onMounted(async () => {
   try {
     const me = await api<any>('/api/profiles/me')
     myProfileId.value = me.id
+    needsConsent.value = !me.consents?.messagingPage
   } catch { /* */ }
   const data = await api<any>('/api/partners/requests?status=Accepted&page=1&pageSize=100')
   partnerships.value = data.items || []
 })
+
+async function acceptConsents() {
+  error.value = ''
+  if (!acceptPrivacy.value || !acceptMessaging.value) {
+    error.value = t('consent.required')
+    return
+  }
+  consentLoading.value = true
+  try {
+    await api('/api/profiles/me/consents', {
+      method: 'POST',
+      body: JSON.stringify({
+        acceptPrivacy: acceptPrivacy.value,
+        acceptMessagingRules: acceptMessaging.value,
+      }),
+    })
+    needsConsent.value = false
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    consentLoading.value = false
+  }
+}
 
 async function loadMessages() {
   if (!selected.value) {
@@ -49,6 +78,7 @@ async function loadMessages() {
 watch(selected, async () => {
   page.value = 1
   error.value = ''
+  if (needsConsent.value) return
   try {
     await loadMessages()
   } catch (e: any) {
@@ -99,47 +129,66 @@ const partnershipOptions = computed(() =>
       <h1>{{ t('messages.title') }}</h1>
       <p>{{ t('messages.sub') }}</p>
     </header>
-    <SearchableSelect
-      v-model="selected"
-      input-class="pick"
-      :options="partnershipOptions"
-      :placeholder="t('messages.pick')"
-      show-clear
-    />
-    <div v-if="selected" class="wsp-panel thread">
-      <Pager
-        v-if="total > 0"
-        :page="page"
-        :page-size="pageSize"
-        :total-pages="totalPages"
-        :total="total"
-        @update:page="onPage"
-        @update:page-size="onPageSize"
+
+    <section v-if="needsConsent" class="wsp-panel consent-gate wsp-stack">
+      <h2>{{ t('consent.messagesGateTitle') }}</h2>
+      <p class="wsp-muted">{{ t('consent.messagesGateLead') }}</p>
+      <ConsentChecks
+        :privacy="acceptPrivacy"
+        :messaging="acceptMessaging"
+        @update:privacy="acceptPrivacy = $event"
+        @update:messaging="acceptMessaging = $event"
       />
-      <div class="stream">
-        <div
-          v-for="m in messages"
-          :key="m.id"
-          class="bubble"
-          :class="{ mine: m.senderProfileId === myProfileId }"
-        >
-          <span>{{ m.body }}</span>
-          <small>{{ new Date(m.sentAt).toLocaleString() }}</small>
+      <button class="wsp-btn" type="button" :disabled="consentLoading" @click="acceptConsents">
+        {{ t('consent.continue') }}
+      </button>
+    </section>
+
+    <template v-else>
+      <SearchableSelect
+        v-model="selected"
+        input-class="pick"
+        :options="partnershipOptions"
+        :placeholder="t('messages.pick')"
+        show-clear
+      />
+      <div v-if="selected" class="wsp-panel thread">
+        <Pager
+          v-if="total > 0"
+          :page="page"
+          :page-size="pageSize"
+          :total-pages="totalPages"
+          :total="total"
+          @update:page="onPage"
+          @update:page-size="onPageSize"
+        />
+        <div class="stream">
+          <div
+            v-for="m in messages"
+            :key="m.id"
+            class="bubble"
+            :class="{ mine: m.senderProfileId === myProfileId }"
+          >
+            <span>{{ m.body }}</span>
+            <small>{{ new Date(m.sentAt).toLocaleString() }}</small>
+          </div>
+          <p v-if="!messages.length" class="wsp-muted empty-msg">{{ t('messages.placeholder') }}</p>
         </div>
-        <p v-if="!messages.length" class="wsp-muted empty-msg">{{ t('messages.placeholder') }}</p>
+        <form class="composer" @submit.prevent="send">
+          <input v-model="body" class="wsp-input" :placeholder="t('messages.placeholder')" required />
+          <button class="wsp-btn" type="submit">{{ t('messages.send') }}</button>
+        </form>
       </div>
-      <form class="composer" @submit.prevent="send">
-        <input v-model="body" class="wsp-input" :placeholder="t('messages.placeholder')" required />
-        <button class="wsp-btn" type="submit">{{ t('messages.send') }}</button>
-      </form>
-    </div>
-    <p v-else class="wsp-empty">{{ t('messages.pick') }}</p>
+      <p v-else class="wsp-empty">{{ t('messages.pick') }}</p>
+    </template>
     <p v-if="error" class="wsp-err">{{ error }}</p>
   </div>
 </template>
 
 <style scoped>
 :deep(.pick.p-select) { max-width: 440px; }
+.consent-gate { max-width: 40rem; gap: .85rem; }
+.consent-gate h2 { margin: 0; font-size: 1.2rem; }
 .thread {
   display: grid;
   gap: .85rem;
@@ -179,8 +228,4 @@ const partnershipOptions = computed(() =>
   border-top: 1px solid rgba(95,158,148,.12);
 }
 .composer .wsp-input { flex: 1; }
-@media (max-width: 520px) {
-  .composer { flex-direction: column; }
-  .composer .wsp-btn { width: 100%; }
-}
 </style>

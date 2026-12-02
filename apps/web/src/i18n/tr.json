@@ -186,5 +186,18 @@
     "send": "Gönder",
     "pick": "Bir partnerlik seç",
     "placeholder": "Mesajını yaz…"
+  },
+  "consent": {
+    "lead": "Devam etmek için lütfen bu koşulları okuyup onayla.",
+    "required": "Kişisel veri ve mesajlaşma kurallarını onaylaman gerekir.",
+    "privacyTitle": "Kişisel veriler ve saklama",
+    "privacyBody": "E-posta, görünen ad, spor profili, konum tercihleri, müsaitlik, puanlar ve mesajların partner bulma ve iletişimi için saklanır. Veriler yalnızca WorldSportPartners eşleştirme ve iletişim için kullanılır. Düzeltme veya silme için destek ile iletişime geçebilirsin. Başkalarının görmesini istemediğin hassas kişisel bilgileri paylaşma.",
+    "privacyAccept": "Kişisel verilerimin yukarıda açıklandığı gibi işlenmesini ve saklanmasını kabul ediyorum.",
+    "messagingTitle": "Mesajlaşma kuralları",
+    "messagingBody": "Saygılı ol. Taciz, nefret, spam, dolandırıcılık veya yasa dışı içerik yok. Sohbeti spor partnerliği için kullan. Başkalarının özel verilerini paylaşma. İhlaller hesap askıya alınmasına yol açabilir. Mesajlar sohbeti iletmek ve gerektiğinde güvenlik incelemesi için saklanır.",
+    "messagingAccept": "Mesajlaşma kurallarını kabul ediyor ve uyacağımı taahhüt ediyorum.",
+    "messagesGateTitle": "Sohbete başlamadan önce",
+    "messagesGateLead": "Sohbeti açmak için bu sayfada kişisel veri ve mesajlaşma kurallarını bir kez onayla.",
+    "continue": "Onayla ve devam et"
   }
 }

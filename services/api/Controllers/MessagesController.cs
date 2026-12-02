@@ -36,6 +36,8 @@ public class MessagesController : ControllerBase
     {
         var me = await MyProfile(ct);
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        if (me.MessagingPageConsentAt is null)
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Accept privacy and messaging rules before using chat.", code = "consent_required" });
         (page, pageSize) = Paging.Normalize(page, pageSize);
 
         var req = await _db.PartnerRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == partnerRequestId, ct);
@@ -64,6 +66,8 @@ public class MessagesController : ControllerBase
     {
         var me = await MyProfile(ct);
         if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        if (me.MessagingPageConsentAt is null)
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Accept privacy and messaging rules before using chat.", code = "consent_required" });
 
         var req = await _db.PartnerRequests.FirstOrDefaultAsync(r => r.Id == dto.PartnerRequestId, ct);
         if (req is null) return NotFound();

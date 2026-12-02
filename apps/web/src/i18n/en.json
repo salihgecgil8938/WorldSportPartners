@@ -186,5 +186,18 @@
     "send": "Send",
     "pick": "Choose a partnership",
     "placeholder": "Write a message…"
+  },
+  "consent": {
+    "lead": "Please read and accept these terms to continue.",
+    "required": "You must accept privacy and messaging rules.",
+    "privacyTitle": "Personal data & retention",
+    "privacyBody": "We store your email, display name, sport profile, location preferences, availability, ratings, and messages so partners can find you and arrange play. Data is used only for WorldSportPartners matching and communication. You can ask for correction or deletion by contacting support. Do not publish sensitive personal data you do not want others to see.",
+    "privacyAccept": "I accept the processing and retention of my personal data as described.",
+    "messagingTitle": "Messaging rules",
+    "messagingBody": "Be respectful. No harassment, hate, spam, scams, or sharing of illegal content. Keep chat about sport partnerships. Do not share other people’s private data. Violations may lead to account suspension. Messages are stored to deliver the conversation and for safety review when needed.",
+    "messagingAccept": "I accept the messaging rules and will follow them.",
+    "messagesGateTitle": "Before you chat",
+    "messagesGateLead": "Confirm personal-data handling and messaging rules once on this page to unlock chat.",
+    "continue": "Accept and continue"
   }
 }

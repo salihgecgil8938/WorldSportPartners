@@ -13,6 +13,14 @@ public class UserProfile
     public string? PreferredVenue { get; set; }
     /// <summary>Required bio: sports history / about the athlete.</summary>
     public string AboutText { get; set; } = string.Empty;
+    /// <summary>When the user accepted personal-data / privacy terms (registration).</summary>
+    public DateTimeOffset? PrivacyConsentAt { get; set; }
+    /// <summary>When the user accepted in-app messaging rules (registration).</summary>
+    public DateTimeOffset? MessagingRulesConsentAt { get; set; }
+    /// <summary>When the user re-confirmed privacy + messaging rules on the Messages page.</summary>
+    public DateTimeOffset? MessagingPageConsentAt { get; set; }
+    /// <summary>Version string of the consent copy the user accepted (e.g. 2026-12-02).</summary>
+    public string? ConsentVersion { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool IsActive { get; set; } = true;
 

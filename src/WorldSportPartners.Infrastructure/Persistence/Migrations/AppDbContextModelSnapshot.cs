@@ -398,6 +398,9 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.Property<double>("AvgSportsmanship")
                         .HasColumnType("double precision");
 
+                    b.Property<string>("ConsentVersion")
+                        .HasColumnType("text");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -422,12 +425,21 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("LocationId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("MessagingPageConsentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("MessagingRulesConsentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<double>("OverallRating")
                         .HasColumnType("double precision");
 
                     b.Property<string>("PreferredVenue")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("PrivacyConsentAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("RatingCount")
                         .HasColumnType("integer");

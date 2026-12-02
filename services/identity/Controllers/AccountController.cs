@@ -85,6 +85,11 @@ public class AccountController : ControllerBase
             return BadRequest(new { message = "Sport is required." });
         }
 
+        if (!dto.AcceptPrivacy || !dto.AcceptMessagingRules)
+        {
+            return BadRequest(new { message = "You must accept privacy and messaging rules to register." });
+        }
+
         var user = new ApplicationUser
         {
             UserName = dto.Email.Trim(),
@@ -155,7 +160,9 @@ public class AccountController : ControllerBase
             level = string.IsNullOrWhiteSpace(dto.Level) ? "intermediate" : dto.Level.Trim(),
             locationId = dto.LocationId,
             preferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim(),
-            club = string.IsNullOrWhiteSpace(dto.Club) ? null : dto.Club.Trim()
+            club = string.IsNullOrWhiteSpace(dto.Club) ? null : dto.Club.Trim(),
+            acceptPrivacy = true,
+            acceptMessagingRules = true
         });
 
         using var response = await client.SendAsync(request, ct);
@@ -299,6 +306,8 @@ public record RegisterDto(
     Guid? LocationId,
     string? PreferredVenue,
     string? Club,
+    bool AcceptPrivacy,
+    bool AcceptMessagingRules,
     string? CaptchaToken);
 
 public record ConfirmEmailDto(string UserId, string Token);

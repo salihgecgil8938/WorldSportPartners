@@ -13,6 +13,7 @@ namespace WorldSportPartners.Api.Controllers;
 public class ProfilesController : ControllerBase
 {
     private const int AboutMinLength = 20;
+    public const string CurrentConsentVersion = "2026-12-02";
     private readonly AppDbContext _db;
     private readonly IConfiguration _configuration;
 
@@ -48,6 +49,8 @@ public class ProfilesController : ControllerBase
             return BadRequest(new { message = $"About / sports history must be at least {AboutMinLength} characters." });
         if (dto.SportId == Guid.Empty)
             return BadRequest(new { message = "Sport is required." });
+        if (!dto.AcceptPrivacy || !dto.AcceptMessagingRules)
+            return BadRequest(new { message = "Privacy and messaging-rules consent are required." });
 
         var sportExists = await _db.Sports.AsNoTracking().AnyAsync(s => s.Id == dto.SportId && s.IsActive, ct);
         if (!sportExists) return BadRequest(new { message = "Sport not found." });
@@ -73,6 +76,10 @@ public class ProfilesController : ControllerBase
         existing.AboutText = about;
         existing.LocationId = dto.LocationId;
         existing.PreferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim();
+        var now = DateTimeOffset.UtcNow;
+        existing.PrivacyConsentAt = now;
+        existing.MessagingRulesConsentAt = now;
+        existing.ConsentVersion = CurrentConsentVersion;
 
         var sp = existing.SportProfiles.FirstOrDefault(s => s.SportId == dto.SportId);
         if (sp is null)
@@ -107,6 +114,36 @@ public class ProfilesController : ControllerBase
         if (profile is null) return NotFound(new { message = "Profile not found. Complete onboarding." });
 
         return Ok(Map(profile));
+    }
+
+    /// <summary>
+    /// Accept privacy + messaging rules on the Messages page (required before chat).
+    /// </summary>
+    [HttpPost("me/consents")]
+    public async Task<ActionResult<object>> AcceptConsents([FromBody] ProfileConsentDto dto, CancellationToken ct)
+    {
+        var me = await RequireMe(ct);
+        if (me is null) return Unauthorized();
+        if (!dto.AcceptPrivacy || !dto.AcceptMessagingRules)
+            return BadRequest(new { message = "Both privacy and messaging-rules consent are required." });
+
+        var now = DateTimeOffset.UtcNow;
+        me.PrivacyConsentAt = now;
+        me.MessagingRulesConsentAt = now;
+        me.MessagingPageConsentAt = now;
+        me.ConsentVersion = CurrentConsentVersion;
+        await _db.SaveChangesAsync(ct);
+
+        return Ok(new
+        {
+            privacyConsent = true,
+            messagingRulesConsent = true,
+            messagingPageConsent = true,
+            consentVersion = me.ConsentVersion,
+            privacyConsentAt = me.PrivacyConsentAt,
+            messagingRulesConsentAt = me.MessagingRulesConsentAt,
+            messagingPageConsentAt = me.MessagingPageConsentAt
+        });
     }
 
     [HttpGet("{id:guid}")]
@@ -254,6 +291,17 @@ public class ProfilesController : ControllerBase
         p.LocationId,
         p.PreferredVenue,
         p.AboutText,
+        Consents = new
+        {
+            Version = CurrentConsentVersion,
+            AcceptedVersion = p.ConsentVersion,
+            Privacy = p.PrivacyConsentAt.HasValue,
+            MessagingRules = p.MessagingRulesConsentAt.HasValue,
+            MessagingPage = p.MessagingPageConsentAt.HasValue,
+            PrivacyConsentAt = p.PrivacyConsentAt,
+            MessagingRulesConsentAt = p.MessagingRulesConsentAt,
+            MessagingPageConsentAt = p.MessagingPageConsentAt
+        },
         Location = p.Location is null ? null : new { p.Location.Id, p.Location.Code, p.Location.NameEn, p.Location.NameTr, p.Location.Level, p.Location.ParentId },
         Ratings = new
         {
@@ -302,7 +350,11 @@ public record ProfileBootstrapDto(
     string? Level,
     Guid? LocationId,
     string? PreferredVenue,
-    string? Club);
+    string? Club,
+    bool AcceptPrivacy = false,
+    bool AcceptMessagingRules = false);
+
+public record ProfileConsentDto(bool AcceptPrivacy, bool AcceptMessagingRules);
 
 public record AvailabilityDto(
     Guid LocationId,
