@@ -53,9 +53,9 @@ async function submit() {
 <template>
   <div class="auth">
     <div class="panel adm-panel">
-      <p class="eyebrow">WorldSportsPartner Table Tennis</p>
-      <h1>{{ t('auth.login') }}</h1>
-      <p class="adm-muted lead">Admin console</p>
+      <p class="eyebrow">RallyMate</p>
+      <h1>{{ t('brand') }}</h1>
+      <p class="adm-muted lead">{{ t('auth.login') }}</p>
       <form class="form" @submit.prevent="submit">
         <label>{{ t('auth.email') }}
           <input v-model="email" class="adm-input" type="email" required />

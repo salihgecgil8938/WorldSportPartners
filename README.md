@@ -1,15 +1,19 @@
-# WorldSportsPartner Table Tennis
+# RallyMate
 
-Find table tennis partners worldwide. UI: **TR + EN**.
+Table tennis partner matching worldwide. UI: **TR + EN**.
+
+Repo klasör / solution adı teknik olarak `WorldSportPartners` kalır; ürün markası **RallyMate**.
 
 ## Stack
 
-- `apps/web` — Vue 3 + PrimeVue (user SPA)
-- `apps/admin` — Vue 3 + PrimeVue (admin SPA)
+- `apps/web` — Vue 3 + PrimeVue (kullanıcı SPA) → publish slug: `rallymate`
+- `apps/admin` — Vue 3 + PrimeVue (admin SPA) → publish slug: `adm-rallymate` (`adm.` öneki; platform tire kullanır)
 - `services/gateway` — YARP (`:5000`)
 - `services/identity` — OpenIddict + ASP.NET Identity (`:5200`) — SMTP email confirm + Cloudflare Turnstile
 - `services/api` — .NET 8 API (`:5100`)
 - PostgreSQL + EF Core
+
+Web SPA’da admin linki / nav **yok**. Admin yalnızca ayrı URL’den; `IsAdmin` / Admin rolü zorunlu.
 
 ## Prerequisites
 
@@ -25,13 +29,16 @@ Copy env examples into `appsettings.Development.json` / user-secrets / env vars:
 ConnectionStrings__Default=Host=localhost;Port=5432;Database=worldsportpartners;Username=postgres;Password=postgres
 Smtp__Host=localhost
 Smtp__Port=1025
-Smtp__From=noreply@worldsportpartners.local
+Smtp__From=noreply@rallymate.local
 Smtp__EnableSsl=false
 Turnstile__SiteKey=...
 Turnstile__SecretKey=...
 Seed__AdminEmail=admin@worldsportpartners.local
 Seed__AdminPassword=ChangeMe_Admin1!
+Web__PublicBaseUrl=http://localhost:5173
 ```
+
+Publish origins (örnek): `https://rallymate.apps.grok.bot`, `https://adm-rallymate.apps.grok.bot` — CORS / OpenIddict redirect URI listelerine eklenir (bkz. `.env.example`).
 
 Identity DB default: `worldsportpartners_identity`.
 
@@ -62,7 +69,7 @@ Default admin (if Seed configured): `admin@worldsportpartners.local` / `ChangeMe
 1. Register on web (profile fields + password confirm + captcha + SMTP confirm link)
 2. Confirm email → log in (captcha) — athlete profile already created at signup
 3. Search partners → request → accept → REST messages
-4. Admin: sports, locations (world country → city seed), users
+4. Admin (ayrı URL): sports, locations, users — web’den erişim yok
 5. Web home: live stats (athletes / countries / cities)
 6. Register requires country + city (default Türkiye; editable on profile)
 

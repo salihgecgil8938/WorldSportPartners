@@ -1,19 +1,19 @@
-# WorldSportPartners — Mimari özet
+# RallyMate — Mimari özet
 
-Kaynak: onaylı mimari taslak (2026-11-30).
+Kaynak: onaylı mimari taslak (2026-11-30). Ürün markası: **RallyMate** (repo: WorldSportPartners).
 
 ## Stack
 
 | Katman | Seçim |
 |--------|--------|
-| Web (kullanıcı) | Vue + PrimeVue — ayrı SPA (`apps/web`) |
-| Admin | Vue + PrimeVue — ayrı SPA (`apps/admin`) |
+| Web (kullanıcı) | Vue + PrimeVue — ayrı SPA (`apps/web`) → Cursor Apps `rallymate` |
+| Admin | Vue + PrimeVue — ayrı SPA (`apps/admin`) → Cursor Apps `adm-rallymate` |
 | Backend | .NET 8, clean architecture (`services/api` + `src/*`) |
-| Auth | OpenIddict (`services/identity`) — e-posta onayı + captcha (planlı) |
+| Auth | OpenIddict (`services/identity`) — e-posta onayı + captcha |
 | Gateway | YARP (`services/gateway`) |
 | DB | PostgreSQL + EF Core / LINQ |
 | Repo | GitHub monorepo |
-| Cloud | Azure (+ Azure DevOps CI) |
+| Cloud | Cursor Apps (ücretsiz yayın) + ileride Azure |
 
 ## Ürün (v1)
 

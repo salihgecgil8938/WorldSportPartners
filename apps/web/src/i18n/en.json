@@ -1,5 +1,5 @@
 {
-  "brand": "WorldSportsPartner Table Tennis",
+  "brand": "RallyMate",
   "tagline": "Find the right table tennis partner worldwide",
   "common": {
     "filterSelect": "Search…",
@@ -51,7 +51,7 @@
     "locationRequired": "Country and city are required.",
     "locationHint": "Defaults to Türkiye — change anytime on your profile.",
     "emailTaken": "An account with this email already exists.",
-    "adminUsePanel": "Admin accounts sign in on the admin panel only.",
+    "adminUsePanel": "This account type cannot sign in on the user app.",
     "confirmTitle": "Confirm email",
     "confirmSuccess": "Email confirmed. You can log in now.",
     "captchaRequired": "Please complete the verification.",
@@ -219,7 +219,7 @@
     "lead": "Please read and accept these terms to continue.",
     "required": "You must accept privacy and messaging rules.",
     "privacyTitle": "Personal data & retention",
-    "privacyBody": "We store your email, display name, sport profile, location preferences, availability, ratings, and messages so partners can find you and arrange play. Data is used only for WorldSportsPartner Table Tennis matching and communication. You can ask for correction or deletion by contacting support. Do not publish sensitive personal data you do not want others to see.",
+    "privacyBody": "We store your email, display name, sport profile, location preferences, availability, ratings, and messages so partners can find you and arrange play. Data is used only for RallyMate matching and communication. You can ask for correction or deletion by contacting support. Do not publish sensitive personal data you do not want others to see.",
     "privacyAccept": "I accept the processing and retention of my personal data as described.",
     "messagingTitle": "Messaging rules",
     "messagingBody": "Be respectful. No harassment, hate, spam, scams, or sharing of illegal content. Keep chat about sport partnerships. Do not share other people’s private data. Violations may lead to account suspension. Messages are stored to deliver the conversation and for safety review when needed.",

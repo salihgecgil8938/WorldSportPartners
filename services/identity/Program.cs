@@ -86,9 +86,31 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddControllers();
+
+var corsOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .Concat(builder.Configuration.GetSection("Cors:AdminAllowedOrigins").Get<string[]>() ?? [])
+    .Where(o => !string.IsNullOrWhiteSpace(o))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+if (corsOrigins.Length == 0)
+{
+    corsOrigins =
+    [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "https://rallymate.apps.grok.bot",
+        "https://adm-rallymate.apps.grok.bot"
+    ];
+}
+
 builder.Services.AddCors(options =>
 {
-    options.AddDefaultPolicy(p => p.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin());
+    options.AddDefaultPolicy(p =>
+        p.WithOrigins(corsOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod());
 });
 builder.Services.AddHostedService<IdentitySeedWorker>();
 

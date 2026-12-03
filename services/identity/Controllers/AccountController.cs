@@ -146,7 +146,7 @@ public class AccountController : ControllerBase
         var link = $"{webBase}/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={encoded}";
 
         var html = $"""
-            <p>Welcome to WorldSportPartners / WorldSportPartners'a hoş geldiniz.</p>
+            <p>Welcome to RallyMate / RallyMate'e hoş geldiniz.</p>
             <p><a href="{HtmlEncoder.Default.Encode(link)}">Confirm email / E-postayı doğrula</a></p>
             """;
 

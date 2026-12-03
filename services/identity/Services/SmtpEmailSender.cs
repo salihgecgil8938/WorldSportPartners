@@ -10,7 +10,7 @@ public class SmtpOptions
     public int Port { get; set; } = 587;
     public string User { get; set; } = "";
     public string Password { get; set; } = "";
-    public string From { get; set; } = "noreply@worldsportpartners.local";
+    public string From { get; set; } = "noreply@rallymate.local";
     public bool EnableSsl { get; set; } = true;
 }
 

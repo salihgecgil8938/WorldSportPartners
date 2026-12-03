@@ -28,7 +28,7 @@ function logout() {
     <div class="ambient" aria-hidden="true" />
     <header class="top">
       <router-link class="brand" to="/">
-        <span class="mark" aria-hidden="true">WSP</span>
+        <span class="mark" aria-hidden="true">RM</span>
         <span class="name">{{ t('brand') }}</span>
       </router-link>
       <nav>

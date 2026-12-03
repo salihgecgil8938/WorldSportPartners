@@ -35,13 +35,29 @@ public class IdentitySeedWorker : IHostedService
             }
         }
 
+        var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var webOrigins = config.GetSection("Cors:AllowedOrigins").Get<string[]>()
+            ??
+            [
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "https://rallymate.apps.grok.bot"
+            ];
+        var adminOrigins = config.GetSection("Cors:AdminAllowedOrigins").Get<string[]>()
+            ??
+            [
+                "http://localhost:5174",
+                "http://127.0.0.1:5174",
+                "https://adm-rallymate.apps.grok.bot"
+            ];
+
         var appManager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
         if (await appManager.FindByClientIdAsync("spa", cancellationToken) is null)
         {
-            await appManager.CreateAsync(new OpenIddictApplicationDescriptor
+            var spa = new OpenIddictApplicationDescriptor
             {
                 ClientId = "spa",
-                DisplayName = "WorldSportPartners SPA",
+                DisplayName = "RallyMate SPA",
                 ClientType = ClientTypes.Public,
                 Permissions =
                 {
@@ -54,15 +70,21 @@ public class IdentitySeedWorker : IHostedService
                     Permissions.Prefixes.Scope + "api",
                     Permissions.Prefixes.Scope + "offline_access"
                 }
-            }, cancellationToken);
+            };
+            foreach (var origin in webOrigins)
+            {
+                if (Uri.TryCreate(origin.TrimEnd('/') + "/", UriKind.Absolute, out var uri))
+                    spa.RedirectUris.Add(uri);
+            }
+            await appManager.CreateAsync(spa, cancellationToken);
         }
 
         if (await appManager.FindByClientIdAsync("admin-spa", cancellationToken) is null)
         {
-            await appManager.CreateAsync(new OpenIddictApplicationDescriptor
+            var adminSpa = new OpenIddictApplicationDescriptor
             {
                 ClientId = "admin-spa",
-                DisplayName = "WorldSportPartners Admin SPA",
+                DisplayName = "RallyMate Admin SPA",
                 ClientType = ClientTypes.Public,
                 Permissions =
                 {
@@ -75,7 +97,13 @@ public class IdentitySeedWorker : IHostedService
                     Permissions.Prefixes.Scope + "api",
                     Permissions.Prefixes.Scope + "offline_access"
                 }
-            }, cancellationToken);
+            };
+            foreach (var origin in adminOrigins)
+            {
+                if (Uri.TryCreate(origin.TrimEnd('/') + "/", UriKind.Absolute, out var uri))
+                    adminSpa.RedirectUris.Add(uri);
+            }
+            await appManager.CreateAsync(adminSpa, cancellationToken);
         }
 
         var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
@@ -84,13 +112,12 @@ public class IdentitySeedWorker : IHostedService
             await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
             {
                 Name = "api",
-                DisplayName = "WorldSportPartners API",
+                DisplayName = "RallyMate API",
                 Resources = { "api" }
             }, cancellationToken);
         }
 
         // Optional bootstrap admin from config
-        var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         var adminEmail = config["Seed:AdminEmail"];
         var adminPassword = config["Seed:AdminPassword"];
         if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
