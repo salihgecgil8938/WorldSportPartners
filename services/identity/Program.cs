@@ -1,12 +1,20 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Identity.Data;
+using WorldSportPartners.Identity.Services;
+using WorldSportPartners.Identity.Workers;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Port=5432;Database=worldsportpartners_identity;Username=postgres;Password=postgres";
+
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.Configure<TurnstileOptions>(builder.Configuration.GetSection("Turnstile"));
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<IAppEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<ITurnstileValidator, TurnstileValidator>();
 
 builder.Services.AddDbContext<IdentityDbContext>(options =>
 {
@@ -19,35 +27,50 @@ builder.Services
     {
         options.SignIn.RequireConfirmedEmail = true;
         options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
     })
     .AddEntityFrameworkStores<IdentityDbContext>()
     .AddDefaultTokenProviders();
 
+// API clients use bearer tokens — never redirect to a cookie login page.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+
 builder.Services.AddOpenIddict()
     .AddCore(options =>
     {
-        options.UseEntityFrameworkCore()
-               .UseDbContext<IdentityDbContext>();
+        options.UseEntityFrameworkCore().UseDbContext<IdentityDbContext>();
     })
     .AddServer(options =>
     {
-        options.SetTokenEndpointUris("/connect/token")
-               .SetAuthorizationEndpointUris("/connect/authorize")
-               .SetUserinfoEndpointUris("/connect/userinfo");
+        var issuer = builder.Configuration["Auth:Issuer"] ?? "http://localhost:5200/";
+        options.SetIssuer(new Uri(issuer));
+        options.SetTokenEndpointUris("/connect/token");
 
-        options.AllowAuthorizationCodeFlow()
+        options.AllowPasswordFlow()
                .AllowRefreshTokenFlow();
 
         options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles, "api");
 
-        // Development certificates — replace with real keys in production.
         options.AddDevelopmentEncryptionCertificate()
                .AddDevelopmentSigningCertificate();
 
+        options.DisableAccessTokenEncryption();
+
         options.UseAspNetCore()
                .EnableTokenEndpointPassthrough()
-               .EnableAuthorizationEndpointPassthrough()
-               .EnableUserinfoEndpointPassthrough();
+               .DisableTransportSecurityRequirement();
     })
     .AddValidation(options =>
     {
@@ -55,16 +78,49 @@ builder.Services.AddOpenIddict()
         options.UseAspNetCore();
     });
 
+// AddIdentity sets cookie defaults; override so [Authorize] accepts access tokens.
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = OpenIddict.Validation.AspNetCore.OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = OpenIddict.Validation.AspNetCore.OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme;
+});
+
 builder.Services.AddControllers();
-builder.Services.AddRazorPages();
+
+var corsOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .Concat(builder.Configuration.GetSection("Cors:AdminAllowedOrigins").Get<string[]>() ?? [])
+    .Where(o => !string.IsNullOrWhiteSpace(o))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+if (corsOrigins.Length == 0)
+{
+    corsOrigins =
+    [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "https://rallymate.apps.grok.bot",
+        "https://adm-rallymate.apps.grok.bot"
+    ];
+}
+
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(p =>
+        p.WithOrigins(corsOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+});
+builder.Services.AddHostedService<IdentitySeedWorker>();
 
 var app = builder.Build();
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "identity" }));
 app.MapControllers();
-app.MapRazorPages();
 
 app.Run();

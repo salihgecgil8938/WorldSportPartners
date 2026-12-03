@@ -12,5 +12,12 @@ services:
       - wsp_pg_data:/var/lib/postgresql/data
       - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: wsp-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   wsp_pg_data:

@@ -1,64 +1,145 @@
 <script setup lang="ts">
-import Button from 'primevue/button'
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { logout } from './api/client'
 
-const sports = ref([
-  { code: 'table-tennis', name: 'Table Tennis', isActive: true },
-])
+const { t, locale } = useI18n()
+const router = useRouter()
+const route = useRoute()
+const token = ref(localStorage.getItem('admin_access_token'))
+const authed = computed(() => !!token.value && route.path !== '/login')
+
+watch(
+  () => route.fullPath,
+  () => {
+    token.value = localStorage.getItem('admin_access_token')
+  },
+)
+
+function setLang(lang: string) {
+  locale.value = lang
+  localStorage.setItem('admin_locale', lang)
+}
+
+function doLogout() {
+  logout()
+  token.value = null
+  router.push('/login')
+}
 </script>
 
 <template>
-  <main class="page">
-    <header class="header">
-      <h1>WorldSportPartners Admin</h1>
-      <p>Manage sports, locations, users, and moderation.</p>
-    </header>
-
-    <section class="panel">
-      <div class="panel-head">
-        <h2>Sports</h2>
-        <Button label="Add sport" icon="pi pi-plus" size="small" disabled />
+  <div class="shell">
+    <header v-if="authed" class="top">
+      <div class="brand">
+        <span class="mark">ADM</span>
+        <div>
+          <strong>{{ t('brand') }}</strong>
+          <span class="sub">Admin</span>
+        </div>
       </div>
-      <DataTable :value="sports" size="small">
-        <Column field="code" header="Code" />
-        <Column field="name" header="Name" />
-        <Column field="isActive" header="Active" />
-      </DataTable>
-    </section>
-  </main>
+      <nav>
+        <router-link to="/sports">{{ t('nav.sports') }}</router-link>
+        <router-link to="/locations">{{ t('nav.locations') }}</router-link>
+        <router-link to="/users">{{ t('nav.users') }}</router-link>
+        <router-link to="/notifications">{{ t('nav.notifications') }}</router-link>
+        <button type="button" class="ghost" @click="doLogout">{{ t('nav.logout') }}</button>
+        <span class="langs">
+          <button type="button" :class="{ on: locale === 'tr' }" @click="setLang('tr')">TR</button>
+          <button type="button" :class="{ on: locale === 'en' }" @click="setLang('en')">EN</button>
+        </span>
+      </nav>
+    </header>
+    <main :class="{ login: !authed }">
+      <router-view />
+    </main>
+  </div>
 </template>
 
 <style scoped>
-.page {
-  min-height: 100vh;
-  padding: 2rem;
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-  color: #e2e8f0;
-}
-.header h1 {
-  margin: 0 0 0.25rem;
-  font-size: 1.75rem;
-}
-.header p {
-  margin: 0 0 1.5rem;
-  opacity: 0.75;
-}
-.panel {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-  padding: 1rem;
-}
-.panel-head {
+.shell { min-height: 100vh; position: relative; z-index: 1; }
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.75rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: .9rem clamp(1rem, 3vw, 1.35rem);
+  border-bottom: 1px solid rgba(106,158,184,.14);
+  background: rgba(255, 252, 250, .82);
+  backdrop-filter: blur(14px);
 }
-.panel-head h2 {
-  margin: 0;
-  font-size: 1.1rem;
+.brand { display: flex; align-items: center; gap: .7rem; }
+.brand strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: -.02em;
+}
+.sub {
+  display: block;
+  color: var(--adm-muted);
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.mark {
+  width: 2.15rem; height: 2.15rem; border-radius: 11px; display: grid; place-items: center;
+  font-size: .68rem; font-weight: 800;
+  background: linear-gradient(145deg, #c5dcea, #6a9eb8); color: #1e3a4a;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5);
+}
+nav { display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; }
+nav a {
+  color: var(--adm-muted);
+  text-decoration: none;
+  font-weight: 500;
+  padding: .4rem .7rem;
+  border-radius: 10px;
+}
+nav a.router-link-active {
+  color: #1e3a4a;
+  background: rgba(215,235,243,.8);
+}
+nav a:hover { color: var(--adm-ink); }
+button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--adm-muted);
+  border-radius: 8px;
+  padding: .28rem .55rem;
+  cursor: pointer;
+  font-weight: 600;
+  font: inherit;
+}
+button.on {
+  background: #fff;
+  border-color: rgba(106,158,184,.25);
+  color: #1e3a4a;
+}
+button.ghost {
+  border-color: rgba(106,119,136,.2);
+  margin-left: .25rem;
+}
+.langs {
+  display: inline-flex;
+  gap: .2rem;
+  margin-left: .35rem;
+  padding-left: .55rem;
+  border-left: 1px solid rgba(106,119,136,.16);
+}
+main {
+  padding: clamp(1.15rem, 3vw, 1.5rem);
+  max-width: 1080px;
+  margin: 0 auto;
+}
+main.login {
+  max-width: none;
+  padding: 0;
+  min-height: 100vh;
 }
 </style>

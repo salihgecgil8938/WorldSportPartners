@@ -1,5 +1,5 @@
 {
-  "name": "@worldsportpartners/admin",
+  "name": "@rallymate/admin",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,10 +9,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@primeuix/themes": "^3.1.1",
+    "@primevue/themes": "^4.3.1",
+    "pinia": "^4.1.0",
     "primeicons": "^8.1.0",
-    "primevue": "^5.0.6",
-    "vue": "^3.5.46"
+    "primevue": "^4.3.1",
+    "vue": "^3.5.46",
+    "vue-i18n": "^10.0.8",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

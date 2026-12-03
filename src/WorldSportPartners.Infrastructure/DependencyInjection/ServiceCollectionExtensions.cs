@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using WorldSportPartners.Application.Sports;
 using WorldSportPartners.Infrastructure.Persistence;
 
 namespace WorldSportPartners.Infrastructure.DependencyInjection;
@@ -17,8 +16,6 @@ public static class ServiceCollectionExtensions
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));
-
-        services.AddScoped<ISportQueries, SportQueries>();
 
         return services;
     }

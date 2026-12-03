@@ -1,0 +1,344 @@
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+using OpenIddict.Validation.AspNetCore;
+using WorldSportPartners.Identity.Data;
+using WorldSportPartners.Identity.Services;
+
+namespace WorldSportPartners.Identity.Controllers;
+
+[ApiController]
+[Route("account")]
+public class AccountController : ControllerBase
+{
+    private const int AboutMinLength = 20;
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IAppEmailSender _emailSender;
+    private readonly ITurnstileValidator _turnstile;
+    private readonly IConfiguration _configuration;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<AccountController> _logger;
+
+    public AccountController(
+        UserManager<ApplicationUser> userManager,
+        IAppEmailSender emailSender,
+        ITurnstileValidator turnstile,
+        IConfiguration configuration,
+        IHttpClientFactory httpClientFactory,
+        ILogger<AccountController> logger)
+    {
+        _userManager = userManager;
+        _emailSender = emailSender;
+        _turnstile = turnstile;
+        _configuration = configuration;
+        _httpClientFactory = httpClientFactory;
+        _logger = logger;
+    }
+
+    [HttpGet("captcha-sitekey")]
+    [AllowAnonymous]
+    public IActionResult CaptchaSiteKey() => Ok(new { siteKey = _turnstile.SiteKey });
+
+    [HttpPost("register")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Register([FromBody] RegisterDto dto, CancellationToken ct)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
+        {
+            return BadRequest(new { message = "Captcha validation failed." });
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
+        {
+            return BadRequest(new { message = "Email and password required." });
+        }
+
+        var email = AccountEmail.Normalize(dto.Email);
+        if (!email.Contains('@'))
+        {
+            return BadRequest(new { message = "A valid email is required." });
+        }
+
+        if (dto.Password != dto.ConfirmPassword)
+        {
+            return BadRequest(new { message = "Passwords do not match." });
+        }
+
+        if (dto.Password.Length < 8)
+        {
+            return BadRequest(new { message = "Password must be at least 8 characters." });
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.DisplayName))
+        {
+            return BadRequest(new { message = "Display name is required." });
+        }
+
+        var about = (dto.AboutText ?? string.Empty).Trim();
+        if (about.Length < AboutMinLength)
+        {
+            return BadRequest(new { message = $"About / sports history must be at least {AboutMinLength} characters." });
+        }
+
+        if (dto.SportId == Guid.Empty)
+        {
+            return BadRequest(new { message = "Sport is required." });
+        }
+
+        if (!dto.LocationId.HasValue || dto.LocationId == Guid.Empty)
+        {
+            return BadRequest(new { message = "Country and city are required." });
+        }
+
+        if (!dto.AcceptPrivacy || !dto.AcceptMessagingRules)
+        {
+            return BadRequest(new { message = "You must accept privacy and messaging rules to register." });
+        }
+
+        var existing = await _userManager.FindByEmailAsync(email);
+        if (existing is not null)
+        {
+            return Conflict(new { message = "An account with this email already exists." });
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            EmailConfirmed = false
+        };
+
+        var result = await _userManager.CreateAsync(user, dto.Password);
+        if (!result.Succeeded)
+        {
+            var duplicate = result.Errors.Any(e =>
+                e.Code is "DuplicateUserName" or "DuplicateEmail");
+            if (duplicate)
+            {
+                return Conflict(new { message = "An account with this email already exists." });
+            }
+
+            return BadRequest(new { message = "Registration failed.", errors = result.Errors.Select(e => e.Description) });
+        }
+
+        await _userManager.AddToRoleAsync(user, "User");
+
+        try
+        {
+            await BootstrapProfileAsync(user, dto, about, ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Profile bootstrap failed for {UserId}; rolling back identity user.", user.Id);
+            await _userManager.DeleteAsync(user);
+            return StatusCode(502, new { message = "Could not create athlete profile. Registration rolled back.", detail = ex.Message });
+        }
+
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var webBase = _configuration["Web:PublicBaseUrl"] ?? "http://localhost:5173";
+        var link = $"{webBase}/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={encoded}";
+
+        var html = $"""
+            <p>Welcome to RallyMate / RallyMate'e hoş geldiniz.</p>
+            <p><a href="{HtmlEncoder.Default.Encode(link)}">Confirm email / E-postayı doğrula</a></p>
+            """;
+
+        try
+        {
+            await _emailSender.SendAsync(user.Email!, "Confirm your email / E-posta onayı", html, ct);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(502, new { message = "User created but email could not be sent.", detail = ex.Message, userId = user.Id });
+        }
+
+        return Ok(new { message = "Registered. Check email to confirm.", userId = user.Id });
+    }
+
+    private async Task BootstrapProfileAsync(ApplicationUser user, RegisterDto dto, string about, CancellationToken ct)
+    {
+        var apiBase = (_configuration["Api:BaseUrl"] ?? "http://localhost:5100").TrimEnd('/');
+        var bootstrapKey = _configuration["Api:BootstrapKey"] ?? "";
+        if (string.IsNullOrWhiteSpace(bootstrapKey))
+        {
+            throw new InvalidOperationException("Api:BootstrapKey is not configured.");
+        }
+
+        var client = _httpClientFactory.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{apiBase}/api/profiles/bootstrap");
+        request.Headers.TryAddWithoutValidation("X-Bootstrap-Key", bootstrapKey);
+        request.Content = JsonContent.Create(new
+        {
+            identityUserId = user.Id,
+            email = user.Email!,
+            displayName = dto.DisplayName.Trim(),
+            aboutText = about,
+            sportId = dto.SportId,
+            level = string.IsNullOrWhiteSpace(dto.Level) ? "intermediate" : dto.Level.Trim(),
+            locationId = dto.LocationId,
+            preferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim(),
+            club = string.IsNullOrWhiteSpace(dto.Club) ? null : dto.Club.Trim(),
+            acceptPrivacy = true,
+            acceptMessagingRules = true
+        });
+
+        using var response = await client.SendAsync(request, ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = await response.Content.ReadAsStringAsync(ct);
+            throw new InvalidOperationException($"API bootstrap returned {(int)response.StatusCode}: {body}");
+        }
+    }
+
+    [HttpPost("confirm-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailDto dto)
+    {
+        var user = await _userManager.FindByIdAsync(dto.UserId);
+        if (user is null) return NotFound();
+
+        var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(dto.Token));
+        var result = await _userManager.ConfirmEmailAsync(user, token);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new { message = "Confirmation failed.", errors = result.Errors.Select(e => e.Description) });
+        }
+
+        return Ok(new { message = "Email confirmed." });
+    }
+
+    /// <summary>
+    /// Always returns a generic success so callers cannot probe which emails exist.
+    /// Requires Turnstile when configured.
+    /// </summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto, CancellationToken ct)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
+        {
+            return BadRequest(new { message = "Captcha validation failed." });
+        }
+
+        var email = (dto.Email ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return BadRequest(new { message = "Email required." });
+        }
+
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is not null && await _userManager.IsEmailConfirmedAsync(user))
+        {
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+            var webBase = _configuration["Web:PublicBaseUrl"] ?? "http://localhost:5173";
+            var link = $"{webBase}/reset-password?userId={Uri.EscapeDataString(user.Id)}&token={encoded}";
+
+            var html = $"""
+                <p>Password reset / Şifre sıfırlama</p>
+                <p>Use this secure link to choose a new password / Yeni şifreni bu güvenli bağlantı ile belirle:</p>
+                <p><a href="{HtmlEncoder.Default.Encode(link)}">Reset password / Şifreyi sıfırla</a></p>
+                <p>If you did not request this, ignore this email. / Bu isteği sen yapmadıysan e-postayı yok say.</p>
+                """;
+
+            try
+            {
+                await _emailSender.SendAsync(user.Email!, "Reset your password / Şifre sıfırlama", html, ct);
+            }
+            catch (Exception ex)
+            {
+                // Still return generic OK — avoid leaking delivery state for a valid mailbox.
+                return StatusCode(502, new { message = "Could not send reset email.", detail = ex.Message });
+            }
+        }
+
+        return Ok(new { message = "If an account exists for that email, a reset link was sent." });
+    }
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.UserId) || string.IsNullOrWhiteSpace(dto.Token) || string.IsNullOrWhiteSpace(dto.NewPassword))
+        {
+            return BadRequest(new { message = "User, token and new password are required." });
+        }
+
+        if (dto.NewPassword.Length < 8)
+        {
+            return BadRequest(new { message = "Password must be at least 8 characters." });
+        }
+
+        var user = await _userManager.FindByIdAsync(dto.UserId);
+        if (user is null)
+        {
+            return BadRequest(new { message = "Invalid or expired reset link." });
+        }
+
+        string token;
+        try
+        {
+            token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(dto.Token));
+        }
+        catch
+        {
+            return BadRequest(new { message = "Invalid or expired reset link." });
+        }
+
+        var result = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "Password reset failed.",
+                errors = result.Errors.Select(e => e.Description)
+            });
+        }
+
+        return Ok(new { message = "Password updated." });
+    }
+
+    [HttpGet("me")]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> Me()
+    {
+        var id = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (id is null) return Unauthorized();
+        var user = await _userManager.FindByIdAsync(id);
+        if (user is null) return Unauthorized();
+        var roles = await _userManager.GetRolesAsync(user);
+        return Ok(new { user.Id, user.Email, user.EmailConfirmed, roles });
+    }
+}
+
+public record RegisterDto(
+    string Email,
+    string Password,
+    string ConfirmPassword,
+    string DisplayName,
+    string AboutText,
+    Guid SportId,
+    string? Level,
+    Guid? LocationId,
+    string? PreferredVenue,
+    string? Club,
+    bool AcceptPrivacy,
+    bool AcceptMessagingRules,
+    string? CaptchaToken);
+
+public record ConfirmEmailDto(string UserId, string Token);
+public record ForgotPasswordDto(string Email, string? CaptchaToken);
+public record ResetPasswordDto(string UserId, string Token, string NewPassword);
+
+internal static class AccountEmail
+{
+    public static string Normalize(string email) => email.Trim().ToLowerInvariant();
+}

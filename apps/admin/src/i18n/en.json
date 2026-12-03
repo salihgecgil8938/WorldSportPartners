@@ -1,0 +1,69 @@
+{
+  "brand": "RallyMate Admin",
+  "nav": { "sports": "Sports", "locations": "Locations", "users": "Users", "notifications": "Notifications", "login": "Log in", "logout": "Log out" },
+  "common": {
+    "empty": "No results.",
+    "prev": "Previous",
+    "next": "Next",
+    "pageSize": "Page size",
+    "filterSelect": "Search…",
+    "noFilterResults": "No matching options."
+  },
+  "sports": {
+    "title": "Sports",
+    "sub": "Table-tennis-first catalog for now. Search by code or name.",
+    "search": "Search code or sport name…",
+    "code": "Code",
+    "name": "Name",
+    "active": "Active",
+    "add": "Add sport",
+    "save": "Save"
+  },
+  "locations": {
+    "title": "Locations",
+    "sub": "World tree: country → city. Search by code or name.",
+    "search": "Search code, EN or TR name…",
+    "parent": "Parent",
+    "countries": "countries",
+    "code": "Code",
+    "nameEn": "Name (EN)",
+    "nameTr": "Name (TR)",
+    "level": "Level",
+    "add": "Add location"
+  },
+  "users": {
+    "title": "Users",
+    "sub": "Find table tennis athletes by name or email.",
+    "search": "Search name, email or venue…",
+    "email": "Email",
+    "name": "Name",
+    "active": "Active",
+    "toggle": "Toggle"
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "login": "Log in",
+    "captchaRequired": "Please complete the verification.",
+    "captchaUnavailable": "Captcha is not configured. Admin sign-in is unavailable.",
+    "adminRequired": "Admin role required."
+  },
+  "notifications": {
+    "title": "Send notification",
+    "sub": "Broadcast to a user, sport, or country/city. Recipients see it in the bell.",
+    "msgTitle": "Title",
+    "body": "Body",
+    "href": "Link (optional)",
+    "target": "Target",
+    "byUser": "User",
+    "bySport": "Sport",
+    "byLocation": "Country / city",
+    "pickUser": "Pick a user",
+    "pickCountry": "Pick a country",
+    "country": "Country",
+    "city": "City",
+    "allCities": "All cities",
+    "send": "Send",
+    "sent": "Sent to {count} users."
+  }
+}

@@ -14,6 +14,12 @@ public class AppDbContext : DbContext
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<SportProfile> SportProfiles => Set<SportProfile>();
+    public DbSet<PartnerRequest> PartnerRequests => Set<PartnerRequest>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<UserLocationAvailability> UserLocationAvailabilities => Set<UserLocationAvailability>();
+    public DbSet<TrainingSession> TrainingSessions => Set<TrainingSession>();
+    public DbSet<PartnerRating> PartnerRatings => Set<PartnerRating>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
