@@ -34,7 +34,7 @@ Smtp__EnableSsl=false
 Turnstile__SiteKey=...
 Turnstile__SecretKey=...
 Seed__AdminEmail=admin@worldsportpartners.local
-Seed__AdminPassword=ChangeMe_Admin1!
+Seed__AdminPassword=<set locally; do not commit>
 Web__PublicBaseUrl=http://localhost:5173
 ```
 
@@ -62,7 +62,7 @@ cd apps/web && npm install && npm run dev     # http://localhost:5173
 cd apps/admin && npm install && npm run dev   # http://localhost:5174
 ```
 
-Default admin (if Seed configured): `admin@worldsportpartners.local` / `ChangeMe_Admin1!`
+Bootstrap admin: set `Seed__AdminEmail` + `Seed__AdminPassword` via env/secrets (not committed).
 
 ## Flows
 

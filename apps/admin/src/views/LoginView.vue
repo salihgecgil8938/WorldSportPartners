@@ -6,34 +6,44 @@ import { identity, login } from '../api/client'
 
 const { t } = useI18n()
 const router = useRouter()
-const email = ref('admin@worldsportpartners.local')
-const password = ref('ChangeMe_Admin1!')
+const email = ref('')
+const password = ref('')
 const captchaToken = ref('')
 const siteKey = ref('')
 const error = ref('')
 const loading = ref(false)
+const allowDevBypass = import.meta.env.DEV === true
 
 onMounted(async () => {
   try {
     const data = await identity<{ siteKey: string }>('/account/captcha-sitekey')
     siteKey.value = data.siteKey || ''
-    if (!siteKey.value) captchaToken.value = 'dev-bypass'
-    else {
+    if (siteKey.value) {
       const s = document.createElement('script')
       s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
       s.async = true
       document.head.appendChild(s)
       ;(window as any).onAdminTurnstileSuccess = (token: string) => { captchaToken.value = token }
+      return
     }
+    if (allowDevBypass) {
+      captchaToken.value = 'dev-bypass'
+      return
+    }
+    error.value = t('auth.captchaUnavailable')
   } catch {
-    captchaToken.value = 'dev-bypass'
+    if (allowDevBypass) {
+      captchaToken.value = 'dev-bypass'
+      return
+    }
+    error.value = t('auth.captchaUnavailable')
   }
 })
 
 async function submit() {
   error.value = ''
   if (!captchaToken.value) {
-    error.value = t('auth.captchaRequired')
+    error.value = t(siteKey.value || allowDevBypass ? 'auth.captchaRequired' : 'auth.captchaUnavailable')
     return
   }
   loading.value = true
@@ -58,14 +68,14 @@ async function submit() {
       <p class="adm-muted lead">{{ t('auth.login') }}</p>
       <form class="form" @submit.prevent="submit">
         <label>{{ t('auth.email') }}
-          <input v-model="email" class="adm-input" type="email" required />
+          <input v-model="email" class="adm-input" type="email" autocomplete="username" required />
         </label>
         <label>{{ t('auth.password') }}
-          <input v-model="password" class="adm-input" type="password" required />
+          <input v-model="password" class="adm-input" type="password" autocomplete="current-password" required />
         </label>
         <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" data-callback="onAdminTurnstileSuccess" />
         <p v-if="error" class="err">{{ error }}</p>
-        <button class="adm-btn wide" type="submit" :disabled="loading">{{ t('auth.login') }}</button>
+        <button class="adm-btn wide" type="submit" :disabled="loading || (!captchaToken && !allowDevBypass && !siteKey)">{{ t('auth.login') }}</button>
       </form>
     </div>
   </div>

@@ -31,7 +31,8 @@ export async function identity<T>(path: string, init: RequestInit = {}): Promise
   return res.json()
 }
 
-export async function login(email: string, password: string, captchaToken = 'dev-bypass') {
+export async function login(email: string, password: string, captchaToken: string) {
+  if (!captchaToken) throw new Error('Captcha token required')
   const body = new URLSearchParams({
     grant_type: 'password',
     username: email,

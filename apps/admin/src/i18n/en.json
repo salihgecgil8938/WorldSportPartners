@@ -40,7 +40,14 @@
     "active": "Active",
     "toggle": "Toggle"
   },
-  "auth": { "email": "Email", "password": "Password", "login": "Log in", "captchaRequired": "Please complete the verification.", "adminRequired": "Admin role required." },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "login": "Log in",
+    "captchaRequired": "Please complete the verification.",
+    "captchaUnavailable": "Captcha is not configured. Admin sign-in is unavailable.",
+    "adminRequired": "Admin role required."
+  },
   "notifications": {
     "title": "Send notification",
     "sub": "Broadcast to a user, sport, or country/city. Recipients see it in the bell.",
