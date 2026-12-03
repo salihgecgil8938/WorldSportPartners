@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { logout } from './api/client'
@@ -7,7 +7,15 @@ import { logout } from './api/client'
 const { t, locale } = useI18n()
 const router = useRouter()
 const route = useRoute()
-const authed = computed(() => !!localStorage.getItem('admin_access_token') && route.path !== '/login')
+const token = ref(localStorage.getItem('admin_access_token'))
+const authed = computed(() => !!token.value && route.path !== '/login')
+
+watch(
+  () => route.fullPath,
+  () => {
+    token.value = localStorage.getItem('admin_access_token')
+  },
+)
 
 function setLang(lang: string) {
   locale.value = lang
@@ -16,6 +24,7 @@ function setLang(lang: string) {
 
 function doLogout() {
   logout()
+  token.value = null
   router.push('/login')
 }
 </script>
