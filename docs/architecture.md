@@ -1,13 +1,13 @@
-# RallyMate — Mimari özet
+# Table Tennis Community — Mimari özet
 
-Kaynak: onaylı mimari taslak (2026-11-30). Ürün markası: **RallyMate** (repo: WorldSportPartners).
+Kaynak: onaylı mimari taslak (2026-11-30). Ürün markası: **Table Tennis Community** (repo: WorldSportPartners).
 
 ## Stack
 
 | Katman | Seçim |
 |--------|--------|
-| Web (kullanıcı) | Vue + PrimeVue — ayrı SPA (`apps/web`) → Cursor Apps `rallymate` |
-| Admin | Vue + PrimeVue — ayrı SPA (`apps/admin`) → Cursor Apps `adm-rallymate` |
+| Web (kullanıcı) | Vue + PrimeVue — ayrı SPA (`apps/web`) → Cursor Apps `table-tennis-community` |
+| Admin | Vue + PrimeVue — ayrı SPA (`apps/admin`) → Cursor Apps `adm-table-tennis-community` |
 | Backend | .NET 8, clean architecture (`services/api` + `src/*`) |
 | Auth | OpenIddict (`services/identity`) — e-posta onayı + captcha |
 | Gateway | YARP (`services/gateway`) |

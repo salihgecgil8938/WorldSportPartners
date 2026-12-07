@@ -28,7 +28,7 @@ function logout() {
     <div class="ambient" aria-hidden="true" />
     <header class="top">
       <router-link class="brand" to="/">
-        <span class="mark" aria-hidden="true">RM</span>
+        <span class="mark" aria-hidden="true">TT</span>
         <span class="name">{{ t('brand') }}</span>
       </router-link>
       <nav>
@@ -101,9 +101,11 @@ function logout() {
 }
 .name {
   font-family: var(--font-display);
-  font-size: 1.28rem;
+  font-size: clamp(0.95rem, 2.2vw, 1.2rem);
   font-weight: 700;
   letter-spacing: -.02em;
+  line-height: 1.15;
+  max-width: 14rem;
 }
 nav {
   display: flex;

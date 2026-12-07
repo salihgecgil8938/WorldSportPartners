@@ -53,15 +53,15 @@ public static class DbSeeder
         var demos = new (Guid Id, string Identity, string Email, string Name, Guid LocationId, string About,
             int CoachYear, int? AthleteYear, decimal? Rate, string Currency, bool IsAthlete, string Level, string Club)[]
         {
-            (Guid.Parse("a1111111-c0a0-4000-8000-000000000001"), "seed-coach-ayse-istanbul", "coach.ayse@rallymate.demo",
+            (Guid.Parse("a1111111-c0a0-4000-8000-000000000001"), "seed-coach-ayse-istanbul", "coach.ayse@ttc.demo",
                 "Ayşe Kaya", istanbulId,
                 "Former national youth coach. Focus on footwork, serve receive, and match temperament for intermediate players.",
                 2012, 1998, 450m, "TRY", true, "advanced", "Beşiktaş TT"),
-            (Guid.Parse("a1111111-c0a0-4000-8000-000000000002"), "seed-coach-lukas-berlin", "coach.lukas@rallymate.demo",
+            (Guid.Parse("a1111111-c0a0-4000-8000-000000000002"), "seed-coach-lukas-berlin", "coach.lukas@ttc.demo",
                 "Lukas Weber", berlinId,
                 "Club coach specializing in beginners and returning adults. Calm multi-ball drills and tournament prep.",
                 2016, null, 35m, "EUR", false, "advanced", "Berlin Spin Club"),
-            (Guid.Parse("a1111111-c0a0-4000-8000-000000000003"), "seed-coach-maya-nyc", "coach.maya@rallymate.demo",
+            (Guid.Parse("a1111111-c0a0-4000-8000-000000000003"), "seed-coach-maya-nyc", "coach.maya@ttc.demo",
                 "Maya Chen", nycId,
                 "USATT coach. Loop technique, multiball intensity, and mental routines for competitive juniors and adults.",
                 2010, 1995, 55m, "USD", true, "advanced", "NYC Table Tennis Academy")

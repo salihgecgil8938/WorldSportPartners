@@ -4,12 +4,13 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
+import { TABLE_TENNIS_SPORT_ID } from '../constants/sports'
 
 const { t, locale } = useI18n()
-const sports = ref<any[]>([])
 const countries = ref<any[]>([])
 const cities = ref<any[]>([])
-const sportId = ref('')
+/** Fixed to table tennis — sport filter hidden for now. */
+const sportId = TABLE_TENNIS_SPORT_ID
 const countryId = ref('')
 const locationId = ref('')
 const level = ref('')
@@ -50,7 +51,6 @@ async function applyProfileDefaults() {
   applyingDefaults.value = true
   try {
     const me = await api<any>('/api/profiles/me')
-    if (me.sportProfiles?.[0]?.sportId) sportId.value = me.sportProfiles[0].sportId
     if (me.location) {
       if (me.location.level === 0) {
         countryId.value = me.location.id
@@ -72,11 +72,9 @@ async function applyProfileDefaults() {
 }
 
 onMounted(async () => {
-  sports.value = await api('/api/sports')
   countries.value = await api('/api/locations?level=0')
-  if (sports.value[0]) sportId.value = sports.value[0].id
   await applyProfileDefaults()
-  if (sportId.value) await run()
+  await run()
 })
 
 watch(countryId, async (id) => {
@@ -88,13 +86,9 @@ watch(countryId, async (id) => {
 async function run(resetPage = true) {
   error.value = ''
   note.value = ''
-  if (!sportId.value) {
-    error.value = t('search.sportRequired')
-    return
-  }
   if (resetPage) page.value = 1
   const params = new URLSearchParams({
-    sportId: sportId.value,
+    sportId,
     page: String(page.value),
     pageSize: String(pageSize.value),
     sort: sort.value,
@@ -135,7 +129,7 @@ async function sendRequest(row: any, intent: 'Lesson' | 'Contact') {
       method: 'POST',
       body: JSON.stringify({
         toUserProfileId: row.profileId,
-        sportId: row.sportId || sportId.value,
+        sportId: row.sportId || sportId,
         intent,
         message: intent === 'Lesson' ? t('coaches.lessonMessage') : t('coaches.contactMessage'),
       }),
@@ -164,7 +158,6 @@ async function withdraw(row: any) {
   }
 }
 
-const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
 const countryOptions = computed(() => [
   { label: '—', value: '' },
   ...countries.value.map((c) => ({ label: locName(c), value: c.id })),
@@ -208,9 +201,6 @@ const sortOptions = computed(() => [
 
     <div class="wsp-panel filters">
       <div class="filters-grid">
-        <label class="wsp-label">{{ t('profile.sport') }}
-          <SearchableSelect v-model="sportId" :options="sportOptions" />
-        </label>
         <label class="wsp-label">{{ t('profile.country') }}
           <SearchableSelect v-model="countryId" :options="countryOptions" show-clear />
         </label>

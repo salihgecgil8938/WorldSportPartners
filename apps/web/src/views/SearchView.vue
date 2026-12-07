@@ -4,13 +4,14 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
+import { TABLE_TENNIS_SPORT_ID } from '../constants/sports'
 import { addDaysIso, todayIso } from '../utils/dates'
 
 const { t, locale } = useI18n()
-const sports = ref<any[]>([])
 const countries = ref<any[]>([])
 const cities = ref<any[]>([])
-const sportId = ref('')
+/** Fixed to table tennis — sport filter hidden for now. */
+const sportId = TABLE_TENNIS_SPORT_ID
 const countryId = ref('')
 const locationId = ref('')
 const level = ref('')
@@ -51,9 +52,6 @@ async function applyProfileDefaults() {
   applyingDefaults.value = true
   try {
     const me = await api<any>('/api/profiles/me')
-    if (me.sportProfiles?.[0]?.sportId) {
-      sportId.value = me.sportProfiles[0].sportId
-    }
     if (me.sportProfiles?.[0]?.level) {
       level.value = me.sportProfiles[0].level
     }
@@ -82,11 +80,9 @@ async function hydrateLocation(loc: any) {
 }
 
 onMounted(async () => {
-  sports.value = await api('/api/sports')
   countries.value = await api('/api/locations?level=0')
-  if (sports.value[0]) sportId.value = sports.value[0].id
   await applyProfileDefaults()
-  if (sportId.value) await run()
+  await run()
 })
 
 watch(countryId, async (id) => {
@@ -120,10 +116,6 @@ async function run(resetPage = true) {
   note.value = ''
   hint.value = ''
   relaxedDate.value = false
-  if (!sportId.value) {
-    error.value = t('search.sportRequired')
-    return
-  }
   if (dateMatters.value) {
     if (!dateFrom.value || !dateTo.value) {
       error.value = t('search.dateRangeRequired')
@@ -136,7 +128,7 @@ async function run(resetPage = true) {
   }
   if (resetPage) page.value = 1
   const params = new URLSearchParams({
-    sportId: sportId.value,
+    sportId,
     page: String(page.value),
     pageSize: String(pageSize.value),
   })
@@ -202,7 +194,7 @@ async function request(row: any, intent: 'Partner' | 'Lesson' | 'Contact' = 'Par
       method: 'POST',
       body: JSON.stringify({
         toUserProfileId: row.profileId,
-        sportId: row.sportId || sportId.value,
+        sportId: row.sportId || sportId,
         intent,
         message: intent === 'Lesson'
           ? t('coaches.lessonMessage')
@@ -240,7 +232,6 @@ async function withdraw(row: any) {
   }
 }
 
-const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
 const countryOptions = computed(() => [
   { label: '—', value: '' },
   ...countries.value.map((c) => ({ label: locName(c), value: c.id })),
@@ -275,10 +266,6 @@ const showBroaden = computed(() =>
     <div class="wsp-panel filters">
       <div class="primary-label">{{ t('search.primaryFilters') }}</div>
       <div class="filters-grid">
-        <label class="wsp-label sport-field">
-          <span>{{ t('profile.sport') }}</span>
-          <SearchableSelect v-model="sportId" :options="sportOptions" :placeholder="t('search.pickSport')" />
-        </label>
         <label class="wsp-label">
           <span>{{ t('profile.country') }}</span>
           <SearchableSelect v-model="countryId" :options="countryOptions" show-clear />
@@ -458,14 +445,9 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
 }
 .filters-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: .85rem .7rem;
   align-items: end;
-}
-.sport-field :deep(.wsp-search-select.p-select) {
-  border-color: rgba(95, 158, 148, 0.45);
-  background: #fff;
-  font-weight: 600;
 }
 .date-block {
   display: grid;
