@@ -120,6 +120,12 @@ public class PartnersController : ControllerBase
             },
             PreferredVenue = sp.UserProfile.PreferredVenue,
             AboutText = sp.UserProfile.AboutText,
+            IsCoach = sp.UserProfile.IsCoach,
+            IsAthlete = sp.UserProfile.IsAthlete,
+            CoachStartYear = sp.UserProfile.CoachStartYear,
+            AthleteStartYear = sp.UserProfile.AthleteStartYear,
+            CoachHourlyRate = sp.UserProfile.CoachHourlyRate,
+            CoachHourlyCurrency = sp.UserProfile.CoachHourlyCurrency,
             SportId = sp.SportId,
             SportName = sp.Sport!.Name,
             sp.Level,
@@ -238,6 +244,15 @@ public class PartnersController : ControllerBase
                 },
                 r.PreferredVenue,
                 r.AboutText,
+                Roles = new
+                {
+                    r.IsCoach,
+                    r.IsAthlete,
+                    r.CoachStartYear,
+                    r.AthleteStartYear,
+                    r.CoachHourlyRate,
+                    r.CoachHourlyCurrency
+                },
                 r.SportId,
                 r.SportName,
                 r.Level,
@@ -277,6 +292,186 @@ public class PartnersController : ControllerBase
             dateMatchCount,
             window = dateMatters ? new { from = windowFrom, to = windowTo } : null
         });
+    }
+
+    /// <summary>
+    /// Dedicated coach search: coaches only, optional hourly-rate min/max and sort.
+    /// </summary>
+    [HttpGet("coaches")]
+    public async Task<ActionResult<object>> SearchCoaches(
+        [FromQuery] Guid sportId,
+        [FromQuery] Guid? locationId,
+        [FromQuery] string? level,
+        [FromQuery] decimal? rateMin,
+        [FromQuery] decimal? rateMax,
+        [FromQuery] string? currency,
+        [FromQuery] string? sort = "rating",
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25,
+        CancellationToken ct = default)
+    {
+        var me = await MyProfile(ct);
+        if (me is null) return BadRequest(new { message = "Complete your profile first." });
+        (page, pageSize) = Paging.Normalize(page, pageSize);
+
+        List<Guid>? locationIds = null;
+        if (locationId.HasValue)
+            locationIds = await ExpandLocationTree(locationId.Value, ct);
+
+        HashSet<Guid>? locationPresenceIds = null;
+        if (locationIds is not null)
+        {
+            locationPresenceIds = (await _db.UserLocationAvailabilities.AsNoTracking()
+                .Where(a => locationIds.Contains(a.LocationId))
+                .Select(a => a.UserProfileId)
+                .Distinct()
+                .ToListAsync(ct)).ToHashSet();
+        }
+
+        var q = _db.SportProfiles.AsNoTracking()
+            .Include(sp => sp.UserProfile)!.ThenInclude(u => u!.Location)
+            .Include(sp => sp.Sport)
+            .Where(sp => sp.SportId == sportId
+                && sp.UserProfileId != me.Id
+                && sp.UserProfile!.IsActive
+                && !sp.UserProfile.IsAdmin
+                && sp.UserProfile.IsCoach);
+
+        if (!string.IsNullOrWhiteSpace(level))
+            q = q.Where(sp => sp.Level == level);
+
+        if (locationIds is not null)
+        {
+            var presence = locationPresenceIds ?? new HashSet<Guid>();
+            q = q.Where(sp =>
+                (sp.UserProfile!.LocationId != null && locationIds.Contains(sp.UserProfile.LocationId.Value))
+                || presence.Contains(sp.UserProfileId));
+        }
+
+        if (rateMin.HasValue)
+            q = q.Where(sp => sp.UserProfile!.CoachHourlyRate != null
+                && sp.UserProfile.CoachHourlyRate >= rateMin.Value);
+        if (rateMax.HasValue)
+            q = q.Where(sp => sp.UserProfile!.CoachHourlyRate != null
+                && sp.UserProfile.CoachHourlyRate <= rateMax.Value);
+        if (!string.IsNullOrWhiteSpace(currency))
+        {
+            var cur = currency.Trim().ToUpperInvariant();
+            q = q.Where(sp => sp.UserProfile!.CoachHourlyCurrency == cur);
+        }
+
+        var rows = await q.Select(sp => new
+        {
+            ProfileId = sp.UserProfileId,
+            sp.UserProfile!.DisplayName,
+            Location = sp.UserProfile.Location == null ? null : new
+            {
+                sp.UserProfile.Location.Id,
+                sp.UserProfile.Location.NameEn,
+                sp.UserProfile.Location.NameTr,
+                sp.UserProfile.Location.Code,
+                sp.UserProfile.Location.Level
+            },
+            PreferredVenue = sp.UserProfile.PreferredVenue,
+            AboutText = sp.UserProfile.AboutText,
+            IsCoach = sp.UserProfile.IsCoach,
+            IsAthlete = sp.UserProfile.IsAthlete,
+            CoachStartYear = sp.UserProfile.CoachStartYear,
+            AthleteStartYear = sp.UserProfile.AthleteStartYear,
+            CoachHourlyRate = sp.UserProfile.CoachHourlyRate,
+            CoachHourlyCurrency = sp.UserProfile.CoachHourlyCurrency,
+            SportId = sp.SportId,
+            SportName = sp.Sport!.Name,
+            sp.Level,
+            sp.Club,
+            Ratings = new
+            {
+                sp.UserProfile.OverallRating,
+                sp.UserProfile.RatingCount,
+                sp.UserProfile.AvgReliability,
+                sp.UserProfile.AvgSkillMatch,
+                sp.UserProfile.AvgSportsmanship,
+                sp.UserProfile.AvgCommunication
+            }
+        }).ToListAsync(ct);
+
+        // One row per coach profile.
+        var distinct = rows
+            .GroupBy(r => r.ProfileId)
+            .Select(g => g.OrderByDescending(x => x.Ratings.OverallRating).First())
+            .ToList();
+
+        var sortKey = (sort ?? "rating").Trim().ToLowerInvariant();
+        var sorted = sortKey switch
+        {
+            "rate_asc" => distinct
+                .OrderBy(r => r.CoachHourlyRate == null)
+                .ThenBy(r => r.CoachHourlyRate)
+                .ThenByDescending(r => r.Ratings.OverallRating)
+                .ToList(),
+            "rate_desc" => distinct
+                .OrderBy(r => r.CoachHourlyRate == null)
+                .ThenByDescending(r => r.CoachHourlyRate)
+                .ThenByDescending(r => r.Ratings.OverallRating)
+                .ToList(),
+            "name" => distinct
+                .OrderBy(r => r.DisplayName)
+                .ToList(),
+            "experience" => distinct
+                .OrderBy(r => r.CoachStartYear == null)
+                .ThenBy(r => r.CoachStartYear)
+                .ThenByDescending(r => r.Ratings.OverallRating)
+                .ToList(),
+            _ => distinct
+                .OrderByDescending(r => r.Ratings.OverallRating)
+                .ThenByDescending(r => r.Ratings.RatingCount)
+                .ThenBy(r => r.DisplayName)
+                .ToList()
+        };
+
+        var total = sorted.Count;
+        var pageRows = sorted.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        var profileIds = pageRows.Select(r => r.ProfileId).ToList();
+
+        var pending = await _db.PartnerRequests.AsNoTracking()
+            .Where(r =>
+                r.FromUserProfileId == me.Id &&
+                r.SportId == sportId &&
+                r.Status == PartnerRequestStatus.Pending &&
+                profileIds.Contains(r.ToUserProfileId))
+            .Select(r => new { r.Id, r.ToUserProfileId, r.CreatedAt, r.Intent })
+            .ToListAsync(ct);
+        var pendingByTarget = pending
+            .GroupBy(x => x.ToUserProfileId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreatedAt).First());
+
+        var items = pageRows.Select(r => new
+        {
+            r.ProfileId,
+            r.DisplayName,
+            r.Location,
+            r.PreferredVenue,
+            r.AboutText,
+            Roles = new
+            {
+                r.IsCoach,
+                r.IsAthlete,
+                r.CoachStartYear,
+                r.AthleteStartYear,
+                r.CoachHourlyRate,
+                r.CoachHourlyCurrency
+            },
+            r.SportId,
+            r.SportName,
+            r.Level,
+            r.Club,
+            r.Ratings,
+            PendingRequestId = pendingByTarget.TryGetValue(r.ProfileId, out var p) ? (Guid?)p.Id : null,
+            PendingIntent = pendingByTarget.TryGetValue(r.ProfileId, out var p2) ? p2.Intent.ToString() : null,
+            RequestSent = pendingByTarget.ContainsKey(r.ProfileId)
+        }).ToList();
+
+        return Ok(Paging.Result(items, total, page, pageSize));
     }
 
     private static List<string> ExpandAvailabilityDays(
@@ -379,19 +574,24 @@ public class PartnersController : ControllerBase
                 r.CreatedAt,
                 r.RespondedAt,
                 Sport = new { r.Sport!.Id, r.Sport.Name },
+                Intent = r.Intent.ToString(),
                 From = new
                 {
                     r.FromUserProfile!.Id,
                     r.FromUserProfile.DisplayName,
                     r.FromUserProfile.OverallRating,
-                    r.FromUserProfile.RatingCount
+                    r.FromUserProfile.RatingCount,
+                    r.FromUserProfile.IsCoach,
+                    r.FromUserProfile.IsAthlete
                 },
                 To = new
                 {
                     r.ToUserProfile!.Id,
                     r.ToUserProfile.DisplayName,
                     r.ToUserProfile.OverallRating,
-                    r.ToUserProfile.RatingCount
+                    r.ToUserProfile.RatingCount,
+                    r.ToUserProfile.IsCoach,
+                    r.ToUserProfile.IsAthlete
                 },
                 Direction = r.FromUserProfileId == me.Id ? "outgoing" : "incoming"
             })
@@ -442,11 +642,23 @@ public class PartnersController : ControllerBase
         if (message is { Length: > 1000 })
             return BadRequest(new { message = "Request message is too long (max 1000)." });
 
+        var intent = PartnerRequestIntent.Partner;
+        if (!string.IsNullOrWhiteSpace(dto.Intent)
+            && Enum.TryParse<PartnerRequestIntent>(dto.Intent.Trim(), ignoreCase: true, out var parsed))
+        {
+            intent = parsed;
+        }
+
+        // Lesson / contact only make sense toward coaches.
+        if (intent is PartnerRequestIntent.Lesson or PartnerRequestIntent.Contact && !target.IsCoach)
+            return BadRequest(new { message = "Lesson and contact requests are for coaches only." });
+
         PartnerRequest req;
         if (reusable is not null)
         {
             reusable.Status = PartnerRequestStatus.Pending;
             reusable.Message = message;
+            reusable.Intent = intent;
             reusable.CreatedAt = DateTimeOffset.UtcNow;
             reusable.RespondedAt = null;
             req = reusable;
@@ -460,21 +672,28 @@ public class PartnersController : ControllerBase
                 ToUserProfileId = dto.ToUserProfileId,
                 SportId = dto.SportId,
                 Message = message,
+                Intent = intent,
                 Status = PartnerRequestStatus.Pending,
                 CreatedAt = DateTimeOffset.UtcNow
             };
             _db.PartnerRequests.Add(req);
         }
 
+        var (title, body) = intent switch
+        {
+            PartnerRequestIntent.Lesson => ("Yeni ders talebi", $"{me.DisplayName} ders talebi gönderdi."),
+            PartnerRequestIntent.Contact => ("İletişim isteği", $"{me.DisplayName} iletişime geçmek istiyor."),
+            _ => ("Yeni partner isteği", $"{me.DisplayName} sana partner isteği gönderdi.")
+        };
         _db.Notifications.Add(NotificationWriter.Create(
             dto.ToUserProfileId,
             NotificationKind.PartnerRequest,
-            "Yeni partner isteği",
-            $"{me.DisplayName} sana partner isteği gönderdi.",
+            title,
+            body,
             "/requests",
             req.Id));
         await _db.SaveChangesAsync(ct);
-        return Ok(new { req.Id, req.Status });
+        return Ok(new { req.Id, req.Status, req.Intent });
     }
 
     [HttpPost("requests/{id:guid}/respond")]
@@ -524,5 +743,5 @@ public class PartnersController : ControllerBase
     }
 }
 
-public record PartnerRequestCreateDto(Guid ToUserProfileId, Guid SportId, string? Message);
+public record PartnerRequestCreateDto(Guid ToUserProfileId, Guid SportId, string? Message, string? Intent = null);
 public record PartnerRespondDto(bool Accept);

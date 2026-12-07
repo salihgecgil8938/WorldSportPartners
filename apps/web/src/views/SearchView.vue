@@ -181,7 +181,20 @@ function onPageSize(size: number) {
   run(true)
 }
 
-async function request(row: any) {
+function roleLabel(roles: any) {
+  if (!roles) return t('roles.badgeAthlete')
+  if (roles.isCoach && roles.isAthlete) return t('roles.badgeBoth')
+  if (roles.isCoach) return t('roles.badgeCoach')
+  return t('roles.badgeAthlete')
+}
+
+function formatRate(roles: any) {
+  if (!roles?.isCoach) return ''
+  if (roles.coachHourlyRate == null) return t('coaches.rateOpen')
+  return `${roles.coachHourlyRate} ${roles.coachHourlyCurrency || ''}`.trim()
+}
+
+async function request(row: any, intent: 'Partner' | 'Lesson' | 'Contact' = 'Partner') {
   error.value = ''
   note.value = ''
   try {
@@ -190,10 +203,19 @@ async function request(row: any) {
       body: JSON.stringify({
         toUserProfileId: row.profileId,
         sportId: row.sportId || sportId.value,
-        message: '',
+        intent,
+        message: intent === 'Lesson'
+          ? t('coaches.lessonMessage')
+          : intent === 'Contact'
+            ? t('coaches.contactMessage')
+            : '',
       }),
     })
-    note.value = t('search.requestSent')
+    note.value = intent === 'Lesson'
+      ? t('coaches.lessonSent')
+      : intent === 'Contact'
+        ? t('coaches.contactSent')
+        : t('search.requestSent')
     row.requestSent = true
     row.pendingRequestId = res.id
   } catch (e: any) {
@@ -340,12 +362,16 @@ const showBroaden = computed(() =>
         <div class="card-body">
           <div class="card-top">
             <strong>{{ r.displayName }}</strong>
+            <span class="wsp-chip role">{{ roleLabel(r.roles) }}</span>
             <span v-if="r.matchedDate" class="wsp-chip match">{{ t('search.matchedDate') }}</span>
           </div>
           <p class="wsp-muted">
             {{ locName(r.location) }} · {{ r.level }}
             <template v-if="r.preferredVenue"> · {{ r.preferredVenue }}</template>
             <template v-else-if="r.club"> · {{ r.club }}</template>
+          </p>
+          <p v-if="r.roles?.isCoach" class="rate-line">
+            <span class="wsp-chip rate">{{ formatRate(r.roles) }}</span>
           </p>
           <p v-if="r.aboutText" class="about">{{ r.aboutText }}</p>
           <div v-if="r.availabilityDays?.length" class="chips" :aria-label="t('search.availabilityDays')">
@@ -355,22 +381,36 @@ const showBroaden = computed(() =>
             <span class="wsp-chip">★ {{ Number(r.ratings.overallRating).toFixed(1) }} · {{ r.ratings.ratingCount }}</span>
           </p>
         </div>
-        <button
-          v-if="r.requestSent && r.pendingRequestId"
-          type="button"
-          class="wsp-btn secondary"
-          @click="withdraw(r)"
-        >
-          {{ t('search.withdraw') }}
-        </button>
-        <button
-          v-else
-          type="button"
-          class="wsp-btn"
-          @click="request(r)"
-        >
-          {{ t('search.request') }}
-        </button>
+        <div class="actions">
+          <button
+            v-if="r.requestSent && r.pendingRequestId"
+            type="button"
+            class="wsp-btn secondary"
+            @click="withdraw(r)"
+          >
+            {{ t('search.withdraw') }}
+          </button>
+          <template v-else-if="r.roles?.isCoach">
+            <button type="button" class="wsp-btn" @click="request(r, 'Lesson')">{{ t('coaches.lessonCta') }}</button>
+            <button type="button" class="wsp-btn secondary" @click="request(r, 'Contact')">{{ t('coaches.contactCta') }}</button>
+            <button
+              v-if="r.roles?.isAthlete"
+              type="button"
+              class="wsp-btn secondary"
+              @click="request(r, 'Partner')"
+            >
+              {{ t('search.request') }}
+            </button>
+          </template>
+          <button
+            v-else
+            type="button"
+            class="wsp-btn"
+            @click="request(r, 'Partner')"
+          >
+            {{ t('search.request') }}
+          </button>
+        </div>
       </li>
     </ul>
 
@@ -515,6 +555,10 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
   color: #1f3d38;
 }
 .rating { font-weight: 600; }
+.role { background: rgba(95, 158, 148, 0.18); color: #1f3d38; }
+.rate { font-weight: 650; }
+.rate-line { margin-top: .4rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 @media (max-width: 980px) {
   .filters-grid { grid-template-columns: 1fr 1fr; }
   .date-row { grid-template-columns: 1fr 1fr; }

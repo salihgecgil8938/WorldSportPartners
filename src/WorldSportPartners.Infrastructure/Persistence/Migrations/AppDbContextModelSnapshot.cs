@@ -195,6 +195,11 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FromUserProfileId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Intent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Message")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
@@ -386,6 +391,9 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<int?>("AthleteStartYear")
+                        .HasColumnType("integer");
+
                     b.Property<double>("AvgCommunication")
                         .HasColumnType("double precision");
 
@@ -397,6 +405,17 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
 
                     b.Property<double>("AvgSportsmanship")
                         .HasColumnType("double precision");
+
+                    b.Property<string>("CoachHourlyCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<decimal?>("CoachHourlyRate")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<int?>("CoachStartYear")
+                        .HasColumnType("integer");
 
                     b.Property<string>("ConsentVersion")
                         .HasColumnType("text");
@@ -424,6 +443,16 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("boolean");
+
+                    b.Property<bool>("IsAthlete")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsCoach")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<Guid?>("LocationId")
                         .HasColumnType("uuid");
@@ -454,6 +483,8 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IdentityUserId")
                         .IsUnique();
+
+                    b.HasIndex("IsCoach");
 
                     b.HasIndex("LocationId");
 

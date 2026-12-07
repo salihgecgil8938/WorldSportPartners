@@ -26,6 +26,19 @@ public class UserProfile
     /// <summary>Staff/admin account — excluded from partner search &amp; feed; admin panel only.</summary>
     public bool IsAdmin { get; set; }
 
+    /// <summary>Offers coaching / lessons. At least one of IsCoach / IsAthlete must be true.</summary>
+    public bool IsCoach { get; set; }
+    /// <summary>Looks for practice partners. Existing users default to athlete.</summary>
+    public bool IsAthlete { get; set; } = true;
+    /// <summary>Calendar year coaching started (required when IsCoach).</summary>
+    public int? CoachStartYear { get; set; }
+    /// <summary>Calendar year playing as athlete started (required when IsAthlete).</summary>
+    public int? AthleteStartYear { get; set; }
+    /// <summary>Optional coach hourly rate.</summary>
+    public decimal? CoachHourlyRate { get; set; }
+    /// <summary>ISO 4217 currency for CoachHourlyRate (user override allowed).</summary>
+    public string? CoachHourlyCurrency { get; set; }
+
     // Denormalized rating aggregates (recomputed when a rating is received).
     public double AvgReliability { get; set; }
     public double AvgSkillMatch { get; set; }

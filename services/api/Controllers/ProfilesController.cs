@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using WorldSportPartners.Application.Profiles;
+using WorldSportPartners.Domain;
 using WorldSportPartners.Domain.Entities;
 using WorldSportPartners.Infrastructure.Persistence;
 
@@ -61,6 +63,16 @@ public class ProfilesController : ControllerBase
         if (!dto.AcceptPrivacy || !dto.AcceptMessagingRules)
             return BadRequest(new { message = "Privacy and messaging-rules consent are required." });
 
+        var isCoach = dto.IsCoach;
+        var isAthlete = dto.IsAthlete;
+        // Legacy clients that omit roles → athlete.
+        if (!isCoach && !isAthlete) isAthlete = true;
+
+        var roleError = ProfileRoleRules.Validate(
+            isCoach, isAthlete, dto.CoachStartYear, dto.AthleteStartYear,
+            dto.CoachHourlyRate, dto.CoachHourlyCurrency);
+        if (roleError is not null) return BadRequest(new { message = roleError });
+
         var sportExists = await _db.Sports.AsNoTracking().AnyAsync(s => s.Id == dto.SportId && s.IsActive, ct);
         if (!sportExists) return BadRequest(new { message = "Sport not found." });
 
@@ -97,6 +109,8 @@ public class ProfilesController : ControllerBase
         existing.AboutText = about;
         existing.LocationId = dto.LocationId;
         existing.PreferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim();
+        await ApplyRolesWithCountryAsync(existing, isCoach, isAthlete, dto.CoachStartYear, dto.AthleteStartYear,
+            dto.CoachHourlyRate, dto.CoachHourlyCurrency, location, ct);
         var now = DateTimeOffset.UtcNow;
         existing.PrivacyConsentAt = now;
         existing.MessagingRulesConsentAt = now;
@@ -229,11 +243,22 @@ public class ProfilesController : ControllerBase
         if (loc.Level != 1)
             return BadRequest(new { message = "Select a city (country alone is not enough)." });
 
+        var isCoach = dto.IsCoach;
+        var isAthlete = dto.IsAthlete;
+        if (!isCoach && !isAthlete) isAthlete = true;
+
+        var roleError = ProfileRoleRules.Validate(
+            isCoach, isAthlete, dto.CoachStartYear, dto.AthleteStartYear,
+            dto.CoachHourlyRate, dto.CoachHourlyCurrency);
+        if (roleError is not null) return BadRequest(new { message = roleError });
+
         profile.DisplayName = dto.DisplayName.Trim();
         profile.LocationId = dto.LocationId;
         profile.PreferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim();
         profile.AboutText = about;
         if (!string.IsNullOrWhiteSpace(email)) profile.Email = email;
+        await ApplyRolesWithCountryAsync(profile, isCoach, isAthlete, dto.CoachStartYear, dto.AthleteStartYear,
+            dto.CoachHourlyRate, dto.CoachHourlyCurrency, loc, ct);
 
         if (dto.SportId.HasValue)
         {
@@ -323,6 +348,77 @@ public class ProfilesController : ControllerBase
         return await _db.UserProfiles.FirstOrDefaultAsync(p => p.IdentityUserId == uid, ct);
     }
 
+    [HttpGet("currency-default")]
+    [AllowAnonymous]
+    public async Task<ActionResult<object>> CurrencyDefault([FromQuery] Guid locationId, CancellationToken ct)
+    {
+        var loc = await _db.Locations.AsNoTracking().FirstOrDefaultAsync(l => l.Id == locationId, ct);
+        if (loc is null) return NotFound();
+        string? countryCode = loc.Code;
+        if (loc.Level == 1 && loc.ParentId.HasValue)
+        {
+            var country = await _db.Locations.AsNoTracking()
+                .FirstOrDefaultAsync(l => l.Id == loc.ParentId.Value, ct);
+            countryCode = country?.Code;
+        }
+        else if (loc.Level != 0)
+        {
+            countryCode = null;
+        }
+        return Ok(new { currency = CurrencyDefaults.FromCountryCode(countryCode), countryCode });
+    }
+
+    private async Task ApplyRolesWithCountryAsync(
+        UserProfile profile,
+        bool isCoach,
+        bool isAthlete,
+        int? coachStartYear,
+        int? athleteStartYear,
+        decimal? coachHourlyRate,
+        string? coachHourlyCurrency,
+        Location city,
+        CancellationToken ct)
+    {
+        string? countryCode = null;
+        if (city.Level == 0) countryCode = city.Code;
+        else if (city.ParentId.HasValue)
+        {
+            countryCode = await _db.Locations.AsNoTracking()
+                .Where(l => l.Id == city.ParentId.Value)
+                .Select(l => l.Code)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        profile.IsCoach = isCoach;
+        profile.IsAthlete = isAthlete;
+        profile.CoachStartYear = isCoach ? coachStartYear : null;
+        profile.AthleteStartYear = isAthlete ? athleteStartYear : null;
+
+        if (!isCoach)
+        {
+            profile.CoachHourlyRate = null;
+            profile.CoachHourlyCurrency = null;
+            return;
+        }
+
+        var currency = ProfileRoleRules.NormalizeCurrency(coachHourlyCurrency);
+        if (string.IsNullOrEmpty(currency))
+            currency = CurrencyDefaults.FromCountryCode(countryCode);
+
+        profile.CoachHourlyCurrency = currency;
+        profile.CoachHourlyRate = coachHourlyRate;
+    }
+
+    private static object MapRoles(UserProfile p) => new
+    {
+        p.IsCoach,
+        p.IsAthlete,
+        p.CoachStartYear,
+        p.AthleteStartYear,
+        p.CoachHourlyRate,
+        p.CoachHourlyCurrency
+    };
+
     private static object MapPublic(UserProfile p) => new
     {
         p.Id,
@@ -330,6 +426,7 @@ public class ProfilesController : ControllerBase
         p.LocationId,
         p.PreferredVenue,
         p.AboutText,
+        Roles = MapRoles(p),
         Location = p.Location is null ? null : new { p.Location.Id, p.Location.Code, p.Location.NameEn, p.Location.NameTr, p.Location.Level, p.Location.ParentId },
         Ratings = new
         {
@@ -355,6 +452,7 @@ public class ProfilesController : ControllerBase
         p.PreferredVenue,
         p.AboutText,
         p.IsAdmin,
+        Roles = MapRoles(p),
         Consents = new
         {
             Version = CurrentConsentVersion,
@@ -403,7 +501,13 @@ public record ProfileUpsertDto(
     string? Availability,
     string? PreferredVenue,
     string? AboutText,
-    string? Email);
+    string? Email,
+    bool IsCoach = false,
+    bool IsAthlete = true,
+    int? CoachStartYear = null,
+    int? AthleteStartYear = null,
+    decimal? CoachHourlyRate = null,
+    string? CoachHourlyCurrency = null);
 
 public record ProfileBootstrapDto(
     string IdentityUserId,
@@ -416,7 +520,13 @@ public record ProfileBootstrapDto(
     string? PreferredVenue,
     string? Club,
     bool AcceptPrivacy = false,
-    bool AcceptMessagingRules = false);
+    bool AcceptMessagingRules = false,
+    bool IsCoach = false,
+    bool IsAthlete = true,
+    int? CoachStartYear = null,
+    int? AthleteStartYear = null,
+    decimal? CoachHourlyRate = null,
+    string? CoachHourlyCurrency = null);
 
 public record ProfileConsentDto(bool AcceptPrivacy, bool AcceptMessagingRules);
 

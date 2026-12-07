@@ -37,6 +37,10 @@
     "search": "Ad, e-posta veya salon ara…",
     "email": "E-posta",
     "name": "Ad",
+    "roles": "Tip",
+    "coach": "Antrenör",
+    "athlete": "Sporcu",
+    "rate": "Saatlik ücret",
     "active": "Aktif",
     "toggle": "Değiştir"
   },

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
+import RoleFields from '../components/RoleFields.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
 import { addDaysIso, todayIso } from '../utils/dates'
 
@@ -15,6 +16,12 @@ const sportId = ref('')
 const level = ref('intermediate')
 const club = ref('')
 const availability = ref('')
+const isCoach = ref(false)
+const isAthlete = ref(true)
+const coachStartYear = ref<number | ''>('')
+const athleteStartYear = ref<number | ''>('')
+const coachHourlyRate = ref<number | ''>('')
+const coachHourlyCurrency = ref('')
 const countries = ref<any[]>([])
 const cities = ref<any[]>([])
 const sports = ref<any[]>([])
@@ -54,6 +61,14 @@ onMounted(async () => {
       level.value = sp.level || 'intermediate'
       club.value = sp.club || ''
       availability.value = sp.availability || ''
+    }
+    if (me.roles) {
+      isCoach.value = !!me.roles.isCoach
+      isAthlete.value = me.roles.isAthlete !== false
+      coachStartYear.value = me.roles.coachStartYear ?? ''
+      athleteStartYear.value = me.roles.athleteStartYear ?? ''
+      coachHourlyRate.value = me.roles.coachHourlyRate ?? ''
+      coachHourlyCurrency.value = me.roles.coachHourlyCurrency || ''
     }
     if (me.location) await hydrateLocation(me.location)
   } catch {
@@ -102,6 +117,18 @@ async function save() {
     error.value = t('auth.locationRequired')
     return
   }
+  if (!isCoach.value && !isAthlete.value) {
+    error.value = t('roles.required')
+    return
+  }
+  if (isAthlete.value && athleteStartYear.value === '') {
+    error.value = t('roles.athleteYearRequired')
+    return
+  }
+  if (isCoach.value && coachStartYear.value === '') {
+    error.value = t('roles.coachYearRequired')
+    return
+  }
   try {
     const me = await api<any>('/api/profiles/me', {
       method: 'PUT',
@@ -114,17 +141,42 @@ async function save() {
         level: level.value,
         club: club.value,
         availability: availability.value,
+        isCoach: isCoach.value,
+        isAthlete: isAthlete.value,
+        coachStartYear: isCoach.value ? coachStartYear.value : null,
+        athleteStartYear: isAthlete.value ? athleteStartYear.value : null,
+        coachHourlyRate: isCoach.value && coachHourlyRate.value !== '' ? coachHourlyRate.value : null,
+        coachHourlyCurrency: isCoach.value ? (coachHourlyCurrency.value || null) : null,
       }),
     })
     isNewProfile.value = false
     aboutText.value = me.aboutText || about
     ratings.value = me.ratings || ratings.value
     availabilities.value = me.availabilities || availabilities.value
+    if (me.roles) {
+      isCoach.value = !!me.roles.isCoach
+      isAthlete.value = !!me.roles.isAthlete
+      coachStartYear.value = me.roles.coachStartYear ?? ''
+      athleteStartYear.value = me.roles.athleteStartYear ?? ''
+      coachHourlyRate.value = me.roles.coachHourlyRate ?? ''
+      coachHourlyCurrency.value = me.roles.coachHourlyCurrency || ''
+    }
     message.value = t('profile.saved')
   } catch (e: any) {
     error.value = e.message
   }
 }
+
+const aboutLabel = computed(() => {
+  if (isCoach.value && isAthlete.value) return t('roles.aboutBoth')
+  if (isCoach.value) return t('roles.aboutCoach')
+  return t('roles.aboutAthlete')
+})
+const aboutPh = computed(() => {
+  if (isCoach.value && !isAthlete.value) return t('roles.aboutCoachPh')
+  if (isCoach.value && isAthlete.value) return t('roles.aboutBothPh')
+  return t('profile.aboutPh')
+})
 
 async function addAvailability() {
   error.value = ''
@@ -217,7 +269,16 @@ const avCityOptions = computed(() => [
       <label class="wsp-label">{{ t('profile.displayName') }}
         <input v-model="displayName" class="wsp-input" required />
       </label>
-      <label class="wsp-label">{{ t('profile.about') }}
+      <RoleFields
+        v-model:is-coach="isCoach"
+        v-model:is-athlete="isAthlete"
+        v-model:coach-start-year="coachStartYear"
+        v-model:athlete-start-year="athleteStartYear"
+        v-model:coach-hourly-rate="coachHourlyRate"
+        v-model:coach-hourly-currency="coachHourlyCurrency"
+        :location-id="cityId || countryId"
+      />
+      <label class="wsp-label">{{ aboutLabel }}
         <textarea
           v-model="aboutText"
           class="wsp-textarea"
@@ -225,7 +286,7 @@ const avCityOptions = computed(() => [
           required
           minlength="20"
           maxlength="2000"
-          :placeholder="t('profile.aboutPh')"
+          :placeholder="aboutPh"
         />
         <span class="hint">{{ t('profile.aboutHint') }}</span>
       </label>

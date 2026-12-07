@@ -12,6 +12,7 @@ const router = createRouter({
     { path: '/confirm-email', name: 'confirm', component: () => import('../views/ConfirmEmailView.vue') },
     { path: '/profile', name: 'profile', component: () => import('../views/ProfileView.vue'), meta: { auth: true } },
     { path: '/search', name: 'search', component: () => import('../views/SearchView.vue'), meta: { auth: true } },
+    { path: '/coaches', name: 'coaches', component: () => import('../views/CoachesView.vue'), meta: { auth: true } },
     { path: '/requests', name: 'requests', component: () => import('../views/RequestsView.vue'), meta: { auth: true } },
     { path: '/sessions', name: 'sessions', component: () => import('../views/SessionsView.vue'), meta: { auth: true } },
     { path: '/messages', name: 'messages', component: () => import('../views/MessagesView.vue'), meta: { auth: true } },

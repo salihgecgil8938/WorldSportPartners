@@ -101,6 +101,18 @@ public class AccountController : ControllerBase
             return BadRequest(new { message = "You must accept privacy and messaging rules to register." });
         }
 
+        var isCoach = dto.IsCoach;
+        var isAthlete = dto.IsAthlete;
+        if (!isCoach && !isAthlete) isAthlete = true;
+        if (isCoach && !dto.CoachStartYear.HasValue)
+        {
+            return BadRequest(new { message = "Coach start year is required." });
+        }
+        if (isAthlete && !dto.AthleteStartYear.HasValue)
+        {
+            return BadRequest(new { message = "Athlete start year is required." });
+        }
+
         var existing = await _userManager.FindByEmailAsync(email);
         if (existing is not null)
         {
@@ -174,6 +186,10 @@ public class AccountController : ControllerBase
         var client = _httpClientFactory.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{apiBase}/api/profiles/bootstrap");
         request.Headers.TryAddWithoutValidation("X-Bootstrap-Key", bootstrapKey);
+        var isCoach = dto.IsCoach;
+        var isAthlete = dto.IsAthlete;
+        if (!isCoach && !isAthlete) isAthlete = true;
+
         request.Content = JsonContent.Create(new
         {
             identityUserId = user.Id,
@@ -186,7 +202,13 @@ public class AccountController : ControllerBase
             preferredVenue = string.IsNullOrWhiteSpace(dto.PreferredVenue) ? null : dto.PreferredVenue.Trim(),
             club = string.IsNullOrWhiteSpace(dto.Club) ? null : dto.Club.Trim(),
             acceptPrivacy = true,
-            acceptMessagingRules = true
+            acceptMessagingRules = true,
+            isCoach,
+            isAthlete,
+            coachStartYear = isCoach ? dto.CoachStartYear : null,
+            athleteStartYear = isAthlete ? dto.AthleteStartYear : null,
+            coachHourlyRate = isCoach ? dto.CoachHourlyRate : null,
+            coachHourlyCurrency = isCoach ? dto.CoachHourlyCurrency : null
         });
 
         using var response = await client.SendAsync(request, ct);
@@ -332,7 +354,13 @@ public record RegisterDto(
     string? Club,
     bool AcceptPrivacy,
     bool AcceptMessagingRules,
-    string? CaptchaToken);
+    string? CaptchaToken,
+    bool IsCoach = false,
+    bool IsAthlete = true,
+    int? CoachStartYear = null,
+    int? AthleteStartYear = null,
+    decimal? CoachHourlyRate = null,
+    string? CoachHourlyCurrency = null);
 
 public record ConfirmEmailDto(string UserId, string Token);
 public record ForgotPasswordDto(string Email, string? CaptchaToken);

@@ -37,6 +37,10 @@
     "search": "Search name, email or venue…",
     "email": "Email",
     "name": "Name",
+    "roles": "Type",
+    "coach": "Coach",
+    "athlete": "Athlete",
+    "rate": "Hourly rate",
     "active": "Active",
     "toggle": "Toggle"
   },

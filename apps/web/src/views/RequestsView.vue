@@ -66,6 +66,13 @@ function statusKey(status: string | number) {
   if (s === '3' || s === 'Cancelled') return 'cancelled'
   return 'pending'
 }
+
+function intentLabel(intent: string) {
+  const key = String(intent || '').toLowerCase()
+  if (key === 'lesson') return t('requests.intentLesson')
+  if (key === 'contact') return t('requests.intentContact')
+  return t('requests.intentPartner')
+}
 </script>
 
 <template>
@@ -90,6 +97,7 @@ function statusKey(status: string | number) {
         <div class="meta">
           <div class="top-line">
             <span class="wsp-chip" :class="statusKey(r.status)">{{ r.status }}</span>
+            <span v-if="r.intent && r.intent !== 'Partner'" class="wsp-chip intent">{{ intentLabel(r.intent) }}</span>
             <span class="dir">{{ t('requests.incoming') }}</span>
           </div>
           <strong>{{ r.from.displayName }}</strong>
@@ -125,5 +133,6 @@ function statusKey(status: string | number) {
 .meta { display: grid; gap: .35rem; }
 .top-line { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; }
 .dir { color: var(--wsp-muted); font-size: .88rem; font-weight: 500; }
+.intent { background: rgba(95, 158, 148, 0.18); color: #1f3d38; }
 .meta p { margin: 0; }
 </style>
