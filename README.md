@@ -38,9 +38,11 @@ Seed__AdminPassword=<set locally; do not commit>
 Web__PublicBaseUrl=http://localhost:5173
 ```
 
-Publish origins (örnek): `https://table-tennis-community.apps.grok.bot`, `https://adm-table-tennis-community.apps.grok.bot` — CORS / OpenIddict redirect URI listelerine eklenir (bkz. `.env.example`).
+Publish origins (örnek): `https://world-sport-partners.apps.grok.bot`, `https://adm-rallymate.apps.grok.bot` (ve hedef slug’lar `table-tennis-community` / `adm-table-tennis-community`) — CORS / OpenIddict listelerine eklenir (bkz. `.env.example`).
 
-Identity DB default: `worldsportpartners_identity`.
+**Login notu:** Grok Build yalnızca Vue SPA yayınlar. Canlı login için hosted API/Identity URL’lerini `VITE_API_BASE` / `VITE_IDENTITY_BASE` veya `public/runtime-config.json` ile vermen gerekir. Yerelde Vite, API `:5100` ve Identity `:5200`’e proxy eder (gateway `:5000` opsiyonel).
+
+Identity DB default: `worldsportpartners_identity`. Dev admin (Development): `admin@worldsportpartners.local` / `LocalAdmin1!`.
 
 ## Run
 

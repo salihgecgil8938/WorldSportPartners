@@ -46,7 +46,9 @@ var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<st
         "http://127.0.0.1:5173",
         "http://localhost:5174",
         "http://127.0.0.1:5174",
+        "https://world-sport-partners.apps.grok.bot",
         "https://table-tennis-community.apps.grok.bot",
+        "https://adm-rallymate.apps.grok.bot",
         "https://adm-table-tennis-community.apps.grok.bot"
     ];
 
