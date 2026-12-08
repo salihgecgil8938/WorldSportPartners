@@ -18,6 +18,11 @@ public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
         builder.HasIndex(x => x.Email).IsUnique();
         builder.Property(x => x.PreferredVenue).HasMaxLength(200);
         builder.Property(x => x.AboutText).HasMaxLength(2000).IsRequired();
+        builder.Property(x => x.IsCoach).HasDefaultValue(false);
+        builder.Property(x => x.IsAthlete).HasDefaultValue(true);
+        builder.Property(x => x.CoachHourlyRate).HasPrecision(10, 2);
+        builder.Property(x => x.CoachHourlyCurrency).HasMaxLength(3);
+        builder.HasIndex(x => x.IsCoach);
         builder.HasOne(x => x.Location).WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.SetNull);
     }
 }

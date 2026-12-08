@@ -1,5 +1,5 @@
 {
-  "brand": "RallyMate",
+  "brand": "Table Tennis Community",
   "tagline": "Dünya çapında doğru masa tenisi partnerini bul",
   "common": {
     "filterSelect": "Ara…",
@@ -8,6 +8,7 @@
   "nav": {
     "home": "Ana sayfa",
     "search": "Ara",
+    "coaches": "Antrenörler",
     "requests": "İstekler",
     "sessions": "Antrenmanlar",
     "messages": "Mesajlar",
@@ -15,6 +16,53 @@
     "login": "Giriş",
     "register": "Kayıt ol",
     "logout": "Çıkış"
+  },
+  "roles": {
+    "title": "Rolün",
+    "hint": "En az birini seç: sporcu, antrenör veya ikisi.",
+    "athlete": "Sporcu",
+    "coach": "Antrenör",
+    "required": "En az bir rol seçmelisin (sporcu ve/veya antrenör).",
+    "athleteStartYear": "Sporculuğa başlama yılı",
+    "coachStartYear": "Antrenörlüğe başlama yılı",
+    "athleteYearRequired": "Sporcu başlangıç yılı gerekli.",
+    "coachYearRequired": "Antrenör başlangıç yılı gerekli.",
+    "hourlyRate": "Saatlik ücret (opsiyonel)",
+    "hourlyRatePh": "Örn. 400",
+    "currency": "Para birimi",
+    "rateHint": "Varsayılan para birimi ülkenize göre gelir; istediğin zaman değiştirebilirsin.",
+    "aboutAthlete": "Spor geçmişin / kendin hakkında",
+    "aboutCoach": "Antrenörlük tecrüben",
+    "aboutBoth": "Spor ve antrenörlük tecrüben",
+    "aboutCoachPh": "Kaç yıldır ders veriyorsun, hangi seviyeler, yöntemlerin… En az 20 karakter.",
+    "aboutBothPh": "Oyuncu ve antrenör geçmişin… En az 20 karakter.",
+    "badgeAthlete": "Sporcu",
+    "badgeCoach": "Antrenör",
+    "badgeBoth": "Antrenör & sporcu",
+    "experienceYears": "{n} yıl tecrübe",
+    "experienceNew": "Yeni antrenör"
+  },
+  "coaches": {
+    "title": "Antrenör ara",
+    "sub": "Konum, seviye ve saatlik ücret aralığına göre antrenör bul.",
+    "run": "Antrenör ara",
+    "rateMin": "Ücret min",
+    "rateMax": "Ücret max",
+    "anyCurrency": "Tüm birimler",
+    "sort": "Sıralama",
+    "sortRating": "Puana göre",
+    "sortRateAsc": "Ücret (artan)",
+    "sortRateDesc": "Ücret (azalan)",
+    "sortExperience": "Tecrübe (eski → yeni)",
+    "sortName": "Ada göre",
+    "rateOpen": "Ücret belirtilmedi",
+    "lessonCta": "Ders talebi",
+    "contactCta": "İletişime geç",
+    "lessonMessage": "Merhaba, ders almak istiyorum.",
+    "contactMessage": "Merhaba, iletişime geçmek istiyorum.",
+    "lessonSent": "Ders talebi gönderildi.",
+    "contactSent": "İletişim isteği gönderildi.",
+    "empty": "Bu filtrelerle henüz antrenör yok."
   },
   "home": {
     "cta": "Masaya çık",
@@ -112,7 +160,7 @@
   },
   "search": {
     "title": "Masa tenisi partneri bul",
-    "sub": "Önce spor, konum ve seviye — tarih isteğe bağlı soft filtre.",
+    "sub": "Konum ve seviye ile ara — tarih isteğe bağlı soft filtre.",
     "primaryFilters": "Birincil filtreler",
     "pickSport": "Spor seç",
     "sportRequired": "Araştırmak için bir spor seç.",
@@ -151,7 +199,10 @@
     "reject": "Reddet",
     "withdraw": "İsteği geri çek",
     "incoming": "Gelen",
-    "outgoing": "Giden"
+    "outgoing": "Giden",
+    "intentPartner": "Partner",
+    "intentLesson": "Ders talebi",
+    "intentContact": "İletişim"
   },
   "notifications": {
     "title": "Bildirimler",
@@ -219,7 +270,7 @@
     "lead": "Devam etmek için lütfen bu koşulları okuyup onayla.",
     "required": "Kişisel veri ve mesajlaşma kurallarını onaylaman gerekir.",
     "privacyTitle": "Kişisel veriler ve saklama",
-    "privacyBody": "E-posta, görünen ad, spor profili, konum tercihleri, müsaitlik, puanlar ve mesajların partner bulma ve iletişimi için saklanır. Veriler yalnızca RallyMate eşleştirme ve iletişim için kullanılır. Düzeltme veya silme için destek ile iletişime geçebilirsin. Başkalarının görmesini istemediğin hassas kişisel bilgileri paylaşma.",
+    "privacyBody": "E-posta, görünen ad, spor profili, konum tercihleri, müsaitlik, puanlar ve mesajların partner bulma ve iletişimi için saklanır. Veriler yalnızca Table Tennis Community eşleştirme ve iletişim için kullanılır. Düzeltme veya silme için destek ile iletişime geçebilirsin. Başkalarının görmesini istemediğin hassas kişisel bilgileri paylaşma.",
     "privacyAccept": "Kişisel verilerimin yukarıda açıklandığı gibi işlenmesini ve saklanmasını kabul ediyorum.",
     "messagingTitle": "Mesajlaşma kuralları",
     "messagingBody": "Saygılı ol. Taciz, nefret, spam, dolandırıcılık veya yasa dışı içerik yok. Sohbeti spor partnerliği için kullan. Başkalarının özel verilerini paylaşma. İhlaller hesap askıya alınmasına yol açabilir. Mesajlar sohbeti iletmek ve gerektiğinde güvenlik incelemesi için saklanır.",

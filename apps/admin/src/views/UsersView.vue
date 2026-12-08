@@ -99,6 +99,8 @@ async function toggle(u: any) {
           <tr>
             <th>{{ t('users.name') }}</th>
             <th>{{ t('users.email') }}</th>
+            <th>{{ t('users.roles') }}</th>
+            <th>{{ t('users.rate') }}</th>
             <th>{{ t('users.active') }}</th>
             <th></th>
           </tr>
@@ -108,6 +110,17 @@ async function toggle(u: any) {
             <td><strong>{{ u.displayName }}</strong></td>
             <td class="adm-muted">{{ u.email }}</td>
             <td>
+              <span v-if="u.isCoach" class="adm-chip">{{ t('users.coach') }}</span>
+              <span v-if="u.isAthlete" class="adm-chip">{{ t('users.athlete') }}</span>
+            </td>
+            <td class="adm-muted">
+              <template v-if="u.isCoach && u.coachHourlyRate != null">
+                {{ u.coachHourlyRate }} {{ u.coachHourlyCurrency }}
+              </template>
+              <template v-else-if="u.isCoach">—</template>
+              <template v-else></template>
+            </td>
+            <td>
               <span class="adm-chip" :class="{ off: !u.isActive }">{{ u.isActive ? 'ON' : 'OFF' }}</span>
             </td>
             <td>
@@ -115,7 +128,7 @@ async function toggle(u: any) {
             </td>
           </tr>
           <tr v-if="!users.length && !loading">
-            <td colspan="4" class="adm-muted">{{ t('common.empty') }}</td>
+            <td colspan="6" class="adm-muted">{{ t('common.empty') }}</td>
           </tr>
         </tbody>
       </table>

@@ -41,14 +41,14 @@ public class IdentitySeedWorker : IHostedService
             [
                 "http://localhost:5173",
                 "http://127.0.0.1:5173",
-                "https://rallymate.apps.grok.bot"
+                "https://table-tennis-community.apps.grok.bot"
             ];
         var adminOrigins = config.GetSection("Cors:AdminAllowedOrigins").Get<string[]>()
             ??
             [
                 "http://localhost:5174",
                 "http://127.0.0.1:5174",
-                "https://adm-rallymate.apps.grok.bot"
+                "https://adm-table-tennis-community.apps.grok.bot"
             ];
 
         var appManager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
@@ -57,7 +57,7 @@ public class IdentitySeedWorker : IHostedService
             var spa = new OpenIddictApplicationDescriptor
             {
                 ClientId = "spa",
-                DisplayName = "RallyMate SPA",
+                DisplayName = "Table Tennis Community SPA",
                 ClientType = ClientTypes.Public,
                 Permissions =
                 {
@@ -84,7 +84,7 @@ public class IdentitySeedWorker : IHostedService
             var adminSpa = new OpenIddictApplicationDescriptor
             {
                 ClientId = "admin-spa",
-                DisplayName = "RallyMate Admin SPA",
+                DisplayName = "Table Tennis Community Admin SPA",
                 ClientType = ClientTypes.Public,
                 Permissions =
                 {
@@ -112,7 +112,7 @@ public class IdentitySeedWorker : IHostedService
             await scopeManager.CreateAsync(new OpenIddictScopeDescriptor
             {
                 Name = "api",
-                DisplayName = "RallyMate API",
+                DisplayName = "Table Tennis Community API",
                 Resources = { "api" }
             }, cancellationToken);
         }

@@ -1,13 +1,13 @@
-# RallyMate
+# Table Tennis Community
 
 Table tennis partner matching worldwide. UI: **TR + EN**.
 
-Repo klasör / solution adı teknik olarak `WorldSportPartners` kalır; ürün markası **RallyMate**.
+Repo klasör / solution adı teknik olarak `WorldSportPartners` kalır; ürün markası **Table Tennis Community**.
 
 ## Stack
 
-- `apps/web` — Vue 3 + PrimeVue (kullanıcı SPA) → publish slug: `rallymate`
-- `apps/admin` — Vue 3 + PrimeVue (admin SPA) → publish slug: `adm-rallymate` (`adm.` öneki; platform tire kullanır)
+- `apps/web` — Vue 3 + PrimeVue (kullanıcı SPA) → publish slug: `table-tennis-community`
+- `apps/admin` — Vue 3 + PrimeVue (admin SPA) → publish slug: `adm-table-tennis-community` (`adm-` öneki)
 - `services/gateway` — YARP (`:5000`)
 - `services/identity` — OpenIddict + ASP.NET Identity (`:5200`) — SMTP email confirm + Cloudflare Turnstile
 - `services/api` — .NET 8 API (`:5100`)
@@ -29,7 +29,7 @@ Copy env examples into `appsettings.Development.json` / user-secrets / env vars:
 ConnectionStrings__Default=Host=localhost;Port=5432;Database=worldsportpartners;Username=postgres;Password=postgres
 Smtp__Host=localhost
 Smtp__Port=1025
-Smtp__From=noreply@rallymate.local
+Smtp__From=noreply@tabletenniscommunity.local
 Smtp__EnableSsl=false
 Turnstile__SiteKey=...
 Turnstile__SecretKey=...
@@ -38,7 +38,7 @@ Seed__AdminPassword=<set locally; do not commit>
 Web__PublicBaseUrl=http://localhost:5173
 ```
 
-Publish origins (örnek): `https://rallymate.apps.grok.bot`, `https://adm-rallymate.apps.grok.bot` — CORS / OpenIddict redirect URI listelerine eklenir (bkz. `.env.example`).
+Publish origins (örnek): `https://table-tennis-community.apps.grok.bot`, `https://adm-table-tennis-community.apps.grok.bot` — CORS / OpenIddict redirect URI listelerine eklenir (bkz. `.env.example`).
 
 Identity DB default: `worldsportpartners_identity`.
 
@@ -49,34 +49,15 @@ Identity DB default: `worldsportpartners_identity`.
 # CREATE DATABASE worldsportpartners;
 # CREATE DATABASE worldsportpartners_identity;
 
-# Optional local SMTP catcher
-mailpit
-
-# Backend
-dotnet run --project services/api --urls http://localhost:5100
-dotnet run --project services/identity --urls http://localhost:5200
-dotnet run --project services/gateway --urls http://localhost:5000
-
-# Frontends
-cd apps/web && npm install && npm run dev     # http://localhost:5173
-cd apps/admin && npm install && npm run dev   # http://localhost:5174
+docker compose up -d   # postgres + mailpit (if available)
+dotnet run --project services/api
+dotnet run --project services/identity
+dotnet run --project services/gateway
+cd apps/web && npm i && npm run dev
+cd apps/admin && npm i && npm run dev
 ```
 
-Bootstrap admin: set `Seed__AdminEmail` + `Seed__AdminPassword` via env/secrets (not committed).
+## Notes
 
-## Flows
-
-1. Register on web (profile fields + password confirm + captcha + SMTP confirm link)
-2. Confirm email → log in (captcha) — athlete profile already created at signup
-3. Search partners → request → accept → REST messages
-4. Admin (ayrı URL): sports, locations, users — web’den erişim yok
-5. Web home: live stats (athletes / countries / cities)
-6. Register requires country + city (default Türkiye; editable on profile)
-
-## Build
-
-```bash
-dotnet build WorldSportPartners.sln
-cd apps/web && npm run build
-cd apps/admin && npm run build
-```
+- Spor filtresi UI’da gizli; partner / antrenör arama varsayılanı masa tenisi.
+- Antrenör / sporcu rolleri: kayıt + profil; ücret opsiyonel.

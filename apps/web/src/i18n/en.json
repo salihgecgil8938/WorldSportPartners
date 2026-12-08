@@ -1,5 +1,5 @@
 {
-  "brand": "RallyMate",
+  "brand": "Table Tennis Community",
   "tagline": "Find the right table tennis partner worldwide",
   "common": {
     "filterSelect": "Search…",
@@ -8,6 +8,7 @@
   "nav": {
     "home": "Home",
     "search": "Search",
+    "coaches": "Coaches",
     "requests": "Requests",
     "sessions": "Sessions",
     "messages": "Messages",
@@ -15,6 +16,53 @@
     "login": "Log in",
     "register": "Sign up",
     "logout": "Log out"
+  },
+  "roles": {
+    "title": "Your role",
+    "hint": "Pick at least one: athlete, coach, or both.",
+    "athlete": "Athlete",
+    "coach": "Coach",
+    "required": "Select at least one role (athlete and/or coach).",
+    "athleteStartYear": "Year you started as athlete",
+    "coachStartYear": "Year you started coaching",
+    "athleteYearRequired": "Athlete start year is required.",
+    "coachYearRequired": "Coach start year is required.",
+    "hourlyRate": "Hourly rate (optional)",
+    "hourlyRatePh": "e.g. 40",
+    "currency": "Currency",
+    "rateHint": "Default currency follows your country; you can override it.",
+    "aboutAthlete": "Sports history / about you",
+    "aboutCoach": "Your coaching experience",
+    "aboutBoth": "Playing and coaching experience",
+    "aboutCoachPh": "How long you’ve coached, levels you teach, methods… At least 20 characters.",
+    "aboutBothPh": "Your playing and coaching background… At least 20 characters.",
+    "badgeAthlete": "Athlete",
+    "badgeCoach": "Coach",
+    "badgeBoth": "Coach & athlete",
+    "experienceYears": "{n} years experience",
+    "experienceNew": "New coach"
+  },
+  "coaches": {
+    "title": "Find a coach",
+    "sub": "Search coaches by place, level, and hourly rate range.",
+    "run": "Search coaches",
+    "rateMin": "Rate min",
+    "rateMax": "Rate max",
+    "anyCurrency": "Any currency",
+    "sort": "Sort",
+    "sortRating": "By rating",
+    "sortRateAsc": "Rate (low → high)",
+    "sortRateDesc": "Rate (high → low)",
+    "sortExperience": "Experience (longest)",
+    "sortName": "By name",
+    "rateOpen": "Rate not listed",
+    "lessonCta": "Request a lesson",
+    "contactCta": "Get in touch",
+    "lessonMessage": "Hi, I’d like to request a lesson.",
+    "contactMessage": "Hi, I’d like to get in touch.",
+    "lessonSent": "Lesson request sent.",
+    "contactSent": "Contact request sent.",
+    "empty": "No coaches match these filters yet."
   },
   "home": {
     "cta": "Get on the table",
@@ -112,7 +160,7 @@
   },
   "search": {
     "title": "Find a table tennis partner",
-    "sub": "Start with sport, place, and level — dates stay optional.",
+    "sub": "Search by place and level — dates stay optional.",
     "primaryFilters": "Primary filters",
     "pickSport": "Pick a sport",
     "sportRequired": "Choose a sport to search.",
@@ -151,7 +199,10 @@
     "reject": "Decline",
     "withdraw": "Withdraw request",
     "incoming": "Incoming",
-    "outgoing": "Outgoing"
+    "outgoing": "Outgoing",
+    "intentPartner": "Partner",
+    "intentLesson": "Lesson",
+    "intentContact": "Contact"
   },
   "notifications": {
     "title": "Notifications",
@@ -219,7 +270,7 @@
     "lead": "Please read and accept these terms to continue.",
     "required": "You must accept privacy and messaging rules.",
     "privacyTitle": "Personal data & retention",
-    "privacyBody": "We store your email, display name, sport profile, location preferences, availability, ratings, and messages so partners can find you and arrange play. Data is used only for RallyMate matching and communication. You can ask for correction or deletion by contacting support. Do not publish sensitive personal data you do not want others to see.",
+    "privacyBody": "We store your email, display name, sport profile, location preferences, availability, ratings, and messages so partners can find you and arrange play. Data is used only for Table Tennis Community matching and communication. You can ask for correction or deletion by contacting support. Do not publish sensitive personal data you do not want others to see.",
     "privacyAccept": "I accept the processing and retention of my personal data as described.",
     "messagingTitle": "Messaging rules",
     "messagingBody": "Be respectful. No harassment, hate, spam, scams, or sharing of illegal content. Keep chat about sport partnerships. Do not share other people’s private data. Violations may lead to account suspension. Messages are stored to deliver the conversation and for safety review when needed.",

@@ -1,5 +1,5 @@
 {
-  "brand": "RallyMate Admin",
+  "brand": "Table Tennis Community Admin",
   "nav": { "sports": "Sporlar", "locations": "Konumlar", "users": "Kullanıcılar", "notifications": "Bildirimler", "login": "Giriş", "logout": "Çıkış" },
   "common": {
     "empty": "Sonuç yok.",
@@ -37,6 +37,10 @@
     "search": "Ad, e-posta veya salon ara…",
     "email": "E-posta",
     "name": "Ad",
+    "roles": "Tip",
+    "coach": "Antrenör",
+    "athlete": "Sporcu",
+    "rate": "Saatlik ücret",
     "active": "Aktif",
     "toggle": "Değiştir"
   },

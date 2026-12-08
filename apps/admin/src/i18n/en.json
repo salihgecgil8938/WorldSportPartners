@@ -1,5 +1,5 @@
 {
-  "brand": "RallyMate Admin",
+  "brand": "Table Tennis Community Admin",
   "nav": { "sports": "Sports", "locations": "Locations", "users": "Users", "notifications": "Notifications", "login": "Log in", "logout": "Log out" },
   "common": {
     "empty": "No results.",
@@ -37,6 +37,10 @@
     "search": "Search name, email or venue…",
     "email": "Email",
     "name": "Name",
+    "roles": "Type",
+    "coach": "Coach",
+    "athlete": "Athlete",
+    "rate": "Hourly rate",
     "active": "Active",
     "toggle": "Toggle"
   },

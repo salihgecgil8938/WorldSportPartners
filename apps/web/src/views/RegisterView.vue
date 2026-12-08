@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, identity } from '../api/client'
 import ConsentChecks from '../components/ConsentChecks.vue'
+import RoleFields from '../components/RoleFields.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
 import { useTurnstile } from '../composables/useTurnstile'
 
@@ -20,6 +21,12 @@ const sportId = ref('')
 const level = ref('intermediate')
 const countryId = ref('')
 const cityId = ref('')
+const isCoach = ref(false)
+const isAthlete = ref(true)
+const coachStartYear = ref<number | ''>('')
+const athleteStartYear = ref<number | ''>('')
+const coachHourlyRate = ref<number | ''>('')
+const coachHourlyCurrency = ref('')
 const acceptPrivacy = ref(false)
 const acceptMessaging = ref(false)
 
@@ -79,6 +86,18 @@ async function submit() {
     error.value = t('auth.locationRequired')
     return
   }
+  if (!isCoach.value && !isAthlete.value) {
+    error.value = t('roles.required')
+    return
+  }
+  if (isAthlete.value && athleteStartYear.value === '') {
+    error.value = t('roles.athleteYearRequired')
+    return
+  }
+  if (isCoach.value && coachStartYear.value === '') {
+    error.value = t('roles.coachYearRequired')
+    return
+  }
   if (!acceptPrivacy.value || !acceptMessaging.value) {
     error.value = t('consent.required')
     return
@@ -102,6 +121,12 @@ async function submit() {
         locationId: cityId.value,
         preferredVenue: preferredVenue.value || null,
         club: club.value || null,
+        isCoach: isCoach.value,
+        isAthlete: isAthlete.value,
+        coachStartYear: isCoach.value ? coachStartYear.value : null,
+        athleteStartYear: isAthlete.value ? athleteStartYear.value : null,
+        coachHourlyRate: isCoach.value && coachHourlyRate.value !== '' ? coachHourlyRate.value : null,
+        coachHourlyCurrency: isCoach.value ? (coachHourlyCurrency.value || null) : null,
         acceptPrivacy: acceptPrivacy.value,
         acceptMessagingRules: acceptMessaging.value,
         captchaToken: captchaToken.value,
@@ -114,6 +139,8 @@ async function submit() {
       error.value = t('auth.emailTaken')
     } else if (raw.includes('country and city') || raw.includes('select a city')) {
       error.value = t('auth.locationRequired')
+    } else if (raw.includes('at least one role') || raw.includes('start year')) {
+      error.value = e.message
     } else {
       error.value = e.message || 'Error'
     }
@@ -121,6 +148,17 @@ async function submit() {
     loading.value = false
   }
 }
+
+const aboutLabel = computed(() => {
+  if (isCoach.value && isAthlete.value) return t('roles.aboutBoth')
+  if (isCoach.value) return t('roles.aboutCoach')
+  return t('roles.aboutAthlete')
+})
+const aboutPh = computed(() => {
+  if (isCoach.value && !isAthlete.value) return t('roles.aboutCoachPh')
+  if (isCoach.value && isAthlete.value) return t('roles.aboutBothPh')
+  return t('profile.aboutPh')
+})
 </script>
 
 <template>
@@ -153,7 +191,17 @@ async function submit() {
         <label class="wsp-label">{{ t('profile.displayName') }}
           <input v-model="displayName" class="wsp-input" required maxlength="120" />
         </label>
-        <label class="wsp-label">{{ t('profile.about') }}
+        <RoleFields
+          v-model:is-coach="isCoach"
+          v-model:is-athlete="isAthlete"
+          v-model:coach-start-year="coachStartYear"
+          v-model:athlete-start-year="athleteStartYear"
+          v-model:coach-hourly-rate="coachHourlyRate"
+          v-model:coach-hourly-currency="coachHourlyCurrency"
+          :location-id="cityId || countryId"
+        />
+
+        <label class="wsp-label">{{ aboutLabel }}
           <textarea
             v-model="aboutText"
             class="wsp-textarea"
@@ -161,7 +209,7 @@ async function submit() {
             required
             minlength="20"
             maxlength="2000"
-            :placeholder="t('profile.aboutPh')"
+            :placeholder="aboutPh"
           />
           <span class="hint">{{ t('profile.aboutHint') }}</span>
         </label>

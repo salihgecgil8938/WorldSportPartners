@@ -26,6 +26,99 @@ public static class DbSeeder
 
         await SeedWorldLocationsAsync(db, logger, cancellationToken);
         await MarkAdminProfilesAsync(db, config, logger, cancellationToken);
+        await EnsureExistingUsersAreAthletesAsync(db, logger, cancellationToken);
+        await SeedDemoCoachesAsync(db, logger, cancellationToken);
+    }
+
+    /// <summary>Backfill: every non-admin profile without a role becomes athlete.</summary>
+    private static async Task EnsureExistingUsersAreAthletesAsync(AppDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var updated = await db.UserProfiles
+            .Where(p => !p.IsAdmin && !p.IsCoach && !p.IsAthlete)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.IsAthlete, true), ct);
+        if (updated > 0)
+            logger.LogInformation("Backfilled {Count} profile(s) as athlete.", updated);
+    }
+
+    private static async Task SeedDemoCoachesAsync(AppDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var sportId = SportSeed.TableTennisId;
+        if (!await db.Sports.AnyAsync(s => s.Id == sportId, ct))
+            return;
+
+        var istanbulId = Guid.Parse("49923ec7-b177-5c8a-8a84-75059515d174");
+        var berlinId = Guid.Parse("f17a50f3-ad88-50b1-855e-acbf2e8b11d0");
+        var nycId = Guid.Parse("782ad190-9f2a-5653-9b17-87f1a095a1f0");
+
+        var demos = new (Guid Id, string Identity, string Email, string Name, Guid LocationId, string About,
+            int CoachYear, int? AthleteYear, decimal? Rate, string Currency, bool IsAthlete, string Level, string Club)[]
+        {
+            (Guid.Parse("a1111111-c0a0-4000-8000-000000000001"), "seed-coach-ayse-istanbul", "coach.ayse@ttc.demo",
+                "Ayşe Kaya", istanbulId,
+                "Former national youth coach. Focus on footwork, serve receive, and match temperament for intermediate players.",
+                2012, 1998, 450m, "TRY", true, "advanced", "Beşiktaş TT"),
+            (Guid.Parse("a1111111-c0a0-4000-8000-000000000002"), "seed-coach-lukas-berlin", "coach.lukas@ttc.demo",
+                "Lukas Weber", berlinId,
+                "Club coach specializing in beginners and returning adults. Calm multi-ball drills and tournament prep.",
+                2016, null, 35m, "EUR", false, "advanced", "Berlin Spin Club"),
+            (Guid.Parse("a1111111-c0a0-4000-8000-000000000003"), "seed-coach-maya-nyc", "coach.maya@ttc.demo",
+                "Maya Chen", nycId,
+                "USATT coach. Loop technique, multiball intensity, and mental routines for competitive juniors and adults.",
+                2010, 1995, 55m, "USD", true, "advanced", "NYC Table Tennis Academy")
+        };
+
+        var demoIds = demos.Select(d => d.Id).ToList();
+        var existing = (await db.UserProfiles.AsNoTracking()
+            .Where(p => demoIds.Contains(p.Id))
+            .Select(p => p.Id)
+            .ToListAsync(ct)).ToHashSet();
+
+        var added = 0;
+        foreach (var d in demos)
+        {
+            if (existing.Contains(d.Id)) continue;
+            if (!await db.Locations.AnyAsync(l => l.Id == d.LocationId, ct)) continue;
+
+            var profile = new UserProfile
+            {
+                Id = d.Id,
+                IdentityUserId = d.Identity,
+                Email = d.Email,
+                DisplayName = d.Name,
+                LocationId = d.LocationId,
+                AboutText = d.About,
+                IsCoach = true,
+                IsAthlete = d.IsAthlete,
+                CoachStartYear = d.CoachYear,
+                AthleteStartYear = d.AthleteYear,
+                CoachHourlyRate = d.Rate,
+                CoachHourlyCurrency = d.Currency,
+                PreferredVenue = d.Club,
+                IsActive = true,
+                IsAdmin = false,
+                CreatedAt = DateTimeOffset.UtcNow,
+                PrivacyConsentAt = DateTimeOffset.UtcNow,
+                MessagingRulesConsentAt = DateTimeOffset.UtcNow,
+                ConsentVersion = "2026-12-02"
+            };
+            db.UserProfiles.Add(profile);
+            db.SportProfiles.Add(new SportProfile
+            {
+                Id = Guid.NewGuid(),
+                UserProfileId = d.Id,
+                SportId = sportId,
+                Level = d.Level,
+                Club = d.Club,
+                Availability = "Evenings & weekends"
+            });
+            added++;
+        }
+
+        if (added > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("Seeded {Count} demo coach profile(s).", added);
+        }
     }
 
     private static async Task MarkAdminProfilesAsync(
