@@ -6,6 +6,7 @@ import 'primeicons/primeicons.css'
 import './styles/theme.css'
 import App from './App.vue'
 import router from './router'
+import { loadRuntimeConfig } from './config'
 import en from './i18n/en.json'
 import tr from './i18n/tr.json'
 
@@ -18,5 +19,7 @@ const i18n = createI18n({
   fallbackLocale: 'en',
   messages: { en, tr },
 })
+
+await loadRuntimeConfig()
 
 createApp(App).use(router).use(i18n).use(PrimeVue, { theme: { preset: Aura } }).mount('#app')

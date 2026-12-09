@@ -1,34 +1,64 @@
-const API_BASE = import.meta.env.VITE_API_BASE || ''
-const IDENTITY_BASE = import.meta.env.VITE_IDENTITY_BASE || ''
+import { getApiBase, getIdentityBase } from '../config'
 
 function authHeader(): HeadersInit {
   const token = localStorage.getItem('admin_access_token')
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
+function backendDownMessage(kind: 'api' | 'identity') {
+  return kind === 'identity'
+    ? 'Cannot reach the identity server. For local: start Identity (:5200). For publish: set identityBase / VITE_IDENTITY_BASE.'
+    : 'Cannot reach the API. For local: start API (:5100). For publish: set apiBase / VITE_API_BASE.'
+}
+
+async function parseJsonOrThrow(res: Response, kind: 'api' | 'identity') {
+  const text = await res.text()
+  if (!text) {
+    if (!res.ok) throw new Error(backendDownMessage(kind))
+    return undefined
+  }
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new Error(
+      `${backendDownMessage(kind)} (non-JSON ${res.status}). Check proxy / runtime-config.`,
+    )
+  }
+}
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...authHeader(), ...(init.headers || {}) },
-  })
+  let res: Response
+  try {
+    res = await fetch(`${getApiBase()}${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...authHeader(), ...(init.headers || {}) },
+    })
+  } catch {
+    throw new Error(backendDownMessage('api'))
+  }
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
+    const body = (await parseJsonOrThrow(res, 'api').catch(() => ({}))) as any
     throw new Error(body.message || res.statusText)
   }
   if (res.status === 204) return undefined as T
-  return res.json()
+  return (await parseJsonOrThrow(res, 'api')) as T
 }
 
 export async function identity<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${IDENTITY_BASE}${path}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
-  })
+  let res: Response
+  try {
+    res = await fetch(`${getIdentityBase()}${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+    })
+  } catch {
+    throw new Error(backendDownMessage('identity'))
+  }
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
+    const body = (await parseJsonOrThrow(res, 'identity').catch(() => ({}))) as any
     throw new Error(body.message || body.detail || res.statusText)
   }
-  return res.json()
+  return (await parseJsonOrThrow(res, 'identity')) as T
 }
 
 export async function login(email: string, password: string, captchaToken: string) {
@@ -41,13 +71,18 @@ export async function login(email: string, password: string, captchaToken: strin
     scope: 'openid email profile roles api offline_access',
     captcha_token: captchaToken,
   })
-  const res = await fetch(`${IDENTITY_BASE}/connect/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body,
-  })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.error_description || data.error || 'Login failed')
+  let res: Response
+  try {
+    res = await fetch(`${getIdentityBase()}/connect/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+    })
+  } catch {
+    throw new Error(backendDownMessage('identity'))
+  }
+  const data = await parseJsonOrThrow(res, 'identity')
+  if (!res.ok) throw new Error(data?.error_description || data?.error || 'Login failed')
   localStorage.setItem('admin_access_token', data.access_token)
   return data
 }

@@ -29,7 +29,9 @@ async function submit() {
     router.push(safe)
   } catch (e: any) {
     const raw = (e.message || '').toLowerCase()
-    if (raw.includes('email not confirmed')) error.value = t('auth.emailNotConfirmed')
+    if (raw.includes('cannot reach') || raw.includes('non-json') || raw.includes('identity server') || raw.includes('vite_identity'))
+      error.value = t('auth.backendUnavailable')
+    else if (raw.includes('email not confirmed')) error.value = t('auth.emailNotConfirmed')
     else if (raw.includes('admin accounts must use') || raw.includes('admin panel')) error.value = t('auth.adminUsePanel')
     else if (raw.includes('captcha')) error.value = t('auth.captchaRequired')
     else if (raw.includes('invalid credentials') || raw.includes('invalid_grant')) error.value = t('auth.invalidCredentials')

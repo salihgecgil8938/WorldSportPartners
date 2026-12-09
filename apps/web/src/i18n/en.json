@@ -103,6 +103,7 @@
     "confirmTitle": "Confirm email",
     "confirmSuccess": "Email confirmed. You can log in now.",
     "captchaRequired": "Please complete the verification.",
+    "backendUnavailable": "Cannot reach the identity server. Locally: is Identity (:5200) running? On publish: set identityBase / VITE_IDENTITY_BASE to your hosted API.",
     "emailNotConfirmed": "Email not confirmed yet. Use the confirmation link in your inbox.",
     "invalidCredentials": "Incorrect email or password.",
     "forgotLink": "Forgot password?",

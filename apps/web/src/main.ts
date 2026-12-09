@@ -7,6 +7,7 @@ import 'primeicons/primeicons.css'
 import './styles/theme.css'
 import App from './App.vue'
 import router from './router'
+import { loadRuntimeConfig } from './config'
 import en from './i18n/en.json'
 import tr from './i18n/tr.json'
 
@@ -19,6 +20,8 @@ const i18n = createI18n({
   fallbackLocale: 'en',
   messages: { en, tr },
 })
+
+await loadRuntimeConfig()
 
 const app = createApp(App)
 app.use(createPinia())

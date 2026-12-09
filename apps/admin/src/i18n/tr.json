@@ -50,6 +50,7 @@
     "login": "Giriş",
     "captchaRequired": "Lütfen doğrulamayı tamamla.",
     "captchaUnavailable": "Captcha yapılandırılmamış. Admin girişi kullanılamıyor.",
+    "backendUnavailable": "Kimlik sunucusuna ulaşılamıyor. Yerelde Identity (:5200) / proxy ayarını kontrol et.",
     "adminRequired": "Admin yetkisi gerekli."
   },
   "notifications": {

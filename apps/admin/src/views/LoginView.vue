@@ -52,7 +52,9 @@ async function submit() {
     router.push('/sports')
   } catch (e: any) {
     const raw = (e.message || '').toLowerCase()
-    if (raw.includes('admin role required')) error.value = t('auth.adminRequired')
+    if (raw.includes('cannot reach') || raw.includes('non-json') || raw.includes('identity server'))
+      error.value = t('auth.backendUnavailable')
+    else if (raw.includes('admin role required')) error.value = t('auth.adminRequired')
     else error.value = e.message
   } finally {
     loading.value = false

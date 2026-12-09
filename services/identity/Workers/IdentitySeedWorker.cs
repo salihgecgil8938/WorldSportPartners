@@ -41,6 +41,7 @@ public class IdentitySeedWorker : IHostedService
             [
                 "http://localhost:5173",
                 "http://127.0.0.1:5173",
+                "https://world-sport-partners.apps.grok.bot",
                 "https://table-tennis-community.apps.grok.bot"
             ];
         var adminOrigins = config.GetSection("Cors:AdminAllowedOrigins").Get<string[]>()
@@ -48,6 +49,7 @@ public class IdentitySeedWorker : IHostedService
             [
                 "http://localhost:5174",
                 "http://127.0.0.1:5174",
+                "https://adm-rallymate.apps.grok.bot",
                 "https://adm-table-tennis-community.apps.grok.bot"
             ];
 
