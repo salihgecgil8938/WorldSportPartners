@@ -54,6 +54,61 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.ToTable("chat_messages", (string)null);
                 });
 
+            modelBuilder.Entity("WorldSportPartners.Domain.Entities.ContactInquiry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("UserProfileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("ReadAt");
+
+                    b.HasIndex("UserProfileId");
+
+                    b.ToTable("contact_inquiries", (string)null);
+                });
+
             modelBuilder.Entity("WorldSportPartners.Domain.Entities.Location", b =>
                 {
                     b.Property<Guid>("Id")
@@ -513,6 +568,16 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.Navigation("PartnerRequest");
 
                     b.Navigation("SenderProfile");
+                });
+
+            modelBuilder.Entity("WorldSportPartners.Domain.Entities.ContactInquiry", b =>
+                {
+                    b.HasOne("WorldSportPartners.Domain.Entities.UserProfile", "UserProfile")
+                        .WithMany()
+                        .HasForeignKey("UserProfileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("UserProfile");
                 });
 
             modelBuilder.Entity("WorldSportPartners.Domain.Entities.Location", b =>

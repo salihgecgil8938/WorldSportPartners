@@ -1,6 +1,6 @@
 {
   "brand": "Table Tennis Community Admin",
-  "nav": { "sports": "Sports", "locations": "Locations", "users": "Users", "notifications": "Notifications", "login": "Log in", "logout": "Log out" },
+  "nav": { "sports": "Sports", "locations": "Locations", "users": "Users", "contact": "Contact", "notifications": "Notifications", "login": "Log in", "logout": "Log out" },
   "common": {
     "empty": "No results.",
     "prev": "Previous",
@@ -81,6 +81,31 @@
     "captchaUnavailable": "Captcha is not configured. Admin sign-in is unavailable.",
     "backendUnavailable": "Cannot reach the identity server. Locally check Identity (:5200) / Vite proxy.",
     "adminRequired": "Admin role required."
+  },
+  "contact": {
+    "title": "Contact inquiries",
+    "sub": "Ads, requests and messages from the contact form",
+    "unreadCount": "{n} unread",
+    "filterAll": "All",
+    "filterUnread": "Unread",
+    "filterRead": "Read",
+    "filterKindAll": "All types",
+    "kindAdvertising": "Advertising",
+    "kindRequest": "Request",
+    "kindPartnership": "Partnership",
+    "kindCoach": "Coach",
+    "kindOther": "Other",
+    "kind": "Type",
+    "fullName": "Full name",
+    "subject": "Subject",
+    "when": "When",
+    "status": "Status",
+    "read": "Read",
+    "unread": "Unread",
+    "view": "View",
+    "markSelected": "Mark selected as read",
+    "markAll": "Mark all as read",
+    "confirmMarkAll": "Mark all unread inquiries as read?"
   },
   "notifications": {
     "title": "Send notification",

@@ -17,6 +17,7 @@ export function useTurnstile(callbackNamePrefix = 'onTurnstile') {
       captchaToken.value = token
     }
     try {
+      // Prefer Identity site key (shared Cloudflare widget); fall back gracefully.
       const data = await identity<{ siteKey: string }>('/account/captcha-sitekey')
       siteKey.value = data.siteKey || ''
       if (!siteKey.value) {

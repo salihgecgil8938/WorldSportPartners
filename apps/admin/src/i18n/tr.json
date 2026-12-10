@@ -1,6 +1,6 @@
 {
   "brand": "Masa Tenisi Camiası Admin",
-  "nav": { "sports": "Sporlar", "locations": "Konumlar", "users": "Kullanıcılar", "notifications": "Bildirimler", "login": "Giriş", "logout": "Çıkış" },
+  "nav": { "sports": "Sporlar", "locations": "Konumlar", "users": "Kullanıcılar", "contact": "İletişim", "notifications": "Bildirimler", "login": "Giriş", "logout": "Çıkış" },
   "common": {
     "empty": "Sonuç yok.",
     "prev": "Önceki",
@@ -81,6 +81,31 @@
     "captchaUnavailable": "Captcha yapılandırılmamış. Admin girişi kullanılamıyor.",
     "backendUnavailable": "Kimlik sunucusuna ulaşılamıyor. Yerelde Identity (:5200) / proxy ayarını kontrol et.",
     "adminRequired": "Admin yetkisi gerekli."
+  },
+  "contact": {
+    "title": "İletişim istekleri",
+    "sub": "Reklam, talep ve iletişim formundan gelenler",
+    "unreadCount": "{n} okunmamış",
+    "filterAll": "Tümü",
+    "filterUnread": "Okunmamış",
+    "filterRead": "Okunmuş",
+    "filterKindAll": "Tüm türler",
+    "kindAdvertising": "Reklam",
+    "kindRequest": "İstek",
+    "kindPartnership": "İş birliği",
+    "kindCoach": "Antrenör",
+    "kindOther": "Diğer",
+    "kind": "Tür",
+    "fullName": "Ad soyad",
+    "subject": "Konu",
+    "when": "Tarih",
+    "status": "Durum",
+    "read": "Okundu",
+    "unread": "Okunmadı",
+    "view": "Görüntüle",
+    "markSelected": "Seçilenleri okundu yap",
+    "markAll": "Tümünü okundu yap",
+    "confirmMarkAll": "Tüm okunmamış istekler okundu yapılsın mı?"
   },
   "notifications": {
     "title": "Bildirim gönder",

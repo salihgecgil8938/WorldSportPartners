@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using WorldSportPartners.Api.Services;
 using WorldSportPartners.Application;
 using WorldSportPartners.Infrastructure.DependencyInjection;
 using WorldSportPartners.Infrastructure.Persistence;
@@ -13,6 +14,9 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.Configure<TurnstileOptions>(builder.Configuration.GetSection("Turnstile"));
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<ITurnstileValidator, TurnstileValidator>();
 
 var identityAuthority = builder.Configuration["Auth:Authority"] ?? "http://localhost:5200";
 
