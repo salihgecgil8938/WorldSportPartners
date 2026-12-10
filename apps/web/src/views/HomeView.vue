@@ -53,7 +53,10 @@ onMounted(async () => {
       />
       <div class="hero-veil" aria-hidden="true" />
       <div class="hero-copy wsp-rise">
-        <p class="brand-line">{{ t('brand') }}</p>
+        <div class="brand-block">
+          <p class="brand-line">{{ t('brand') }}</p>
+          <p class="brand-sub">{{ t('brandSub') }}</p>
+        </div>
         <h1>{{ t('tagline') }}</h1>
         <p class="lead">{{ auth.isAuthenticated ? t('home.loggedLead') : t('home.lead') }}</p>
         <div class="actions">
@@ -194,6 +197,11 @@ onMounted(async () => {
   from { transform: scale(1.02); }
   to { transform: scale(1.07); }
 }
+.brand-block {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 16ch;
+}
 .brand-line {
   margin: 0;
   font-family: var(--font-display);
@@ -201,8 +209,16 @@ onMounted(async () => {
   font-weight: 700;
   line-height: 1.0;
   color: var(--wsp-ink);
-  max-width: 13ch;
   text-wrap: balance;
+}
+.brand-sub {
+  margin: 0;
+  font-size: clamp(0.82rem, 1.4vw, 0.98rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wsp-accent-strong);
+  opacity: 0.9;
 }
 h1 {
   margin: 0;
