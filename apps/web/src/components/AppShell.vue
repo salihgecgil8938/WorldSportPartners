@@ -36,7 +36,7 @@ function logout() {
     <div class="ambient" aria-hidden="true" />
     <header class="top">
       <router-link class="brand" to="/">
-        <span class="mark" aria-hidden="true">TT</span>
+        <img class="mark" src="/favicon.svg" width="36" height="36" alt="" aria-hidden="true" />
         <span class="name">{{ t('brand') }}</span>
       </router-link>
       <nav>
@@ -100,12 +100,12 @@ function logout() {
   flex-shrink: 0;
 }
 .mark {
-  width: 2.2rem; height: 2.2rem; border-radius: 11px;
-  display: grid; place-items: center;
-  font-size: .7rem; font-weight: 800; letter-spacing: .05em;
-  background: linear-gradient(150deg, #b6e0d7, #5f9e94);
-  color: #16352f;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.45);
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 11px;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(22, 53, 47, .12);
 }
 .name {
   font-family: var(--font-display);
