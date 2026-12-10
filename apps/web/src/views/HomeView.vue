@@ -55,7 +55,7 @@ onMounted(async () => {
       <div class="hero-copy wsp-rise">
         <div class="brand-block">
           <p class="brand-line">{{ t('brand') }}</p>
-          <p class="brand-sub">{{ t('brandSub') }}</p>
+          <span class="brand-sub">{{ t('brandSub') }}</span>
         </div>
         <h1>{{ t('tagline') }}</h1>
         <p class="lead">{{ auth.isAuthenticated ? t('home.loggedLead') : t('home.lead') }}</p>
@@ -198,27 +198,30 @@ onMounted(async () => {
   to { transform: scale(1.07); }
 }
 .brand-block {
-  display: grid;
-  gap: 0.35rem;
-  max-width: 16ch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  row-gap: 0.2rem;
+  max-width: min(36rem, 100%);
 }
 .brand-line {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(2.35rem, 6.2vw, 4.4rem);
   font-weight: 700;
-  line-height: 1.0;
+  line-height: 1.02;
   color: var(--wsp-ink);
   text-wrap: balance;
 }
 .brand-sub {
   margin: 0;
-  font-size: clamp(0.82rem, 1.4vw, 0.98rem);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--wsp-accent-strong);
-  opacity: 0.9;
+  font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--wsp-muted);
+  white-space: nowrap;
+  transform: translateY(-0.12em);
 }
 h1 {
   margin: 0;
