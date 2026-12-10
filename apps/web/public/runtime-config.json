@@ -1,4 +1,4 @@
 {
-  "apiBase": "",
-  "identityBase": ""
+  "apiBase": "https://tabletenniscommunity-api.fly.dev",
+  "identityBase": "https://tabletenniscommunity-identity.fly.dev"
 }

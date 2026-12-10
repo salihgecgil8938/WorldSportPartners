@@ -1,9 +1,9 @@
 # fly apps create tabletenniscommunity-identity
 app = 'tabletenniscommunity-identity'
-primary_region = 'ams'
+primary_region = 'fra'
 
 [build]
-  dockerfile = 'services/identity/Dockerfile'
+  dockerfile = '../../services/identity/Dockerfile'
 
 [env]
   ASPNETCORE_ENVIRONMENT = 'Production'

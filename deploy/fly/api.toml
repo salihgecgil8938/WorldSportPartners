@@ -1,9 +1,9 @@
 # fly apps create tabletenniscommunity-api
 app = 'tabletenniscommunity-api'
-primary_region = 'ams'
+primary_region = 'fra'
 
 [build]
-  dockerfile = 'services/api/Dockerfile'
+  dockerfile = '../../services/api/Dockerfile'
 
 [env]
   ASPNETCORE_ENVIRONMENT = 'Production'
