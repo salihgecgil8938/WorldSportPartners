@@ -53,10 +53,10 @@ onMounted(async () => {
       />
       <div class="hero-veil" aria-hidden="true" />
       <div class="hero-copy wsp-rise">
-        <div class="brand-block">
-          <p class="brand-line">{{ t('brand') }}</p>
+        <p class="brand-line">
+          <span class="brand-name">{{ t('brand') }}</span>
           <span class="brand-sub">{{ t('brandSub') }}</span>
-        </div>
+        </p>
         <h1>{{ t('tagline') }}</h1>
         <p class="lead">{{ auth.isAuthenticated ? t('home.loggedLead') : t('home.lead') }}</p>
         <div class="actions">
@@ -197,31 +197,32 @@ onMounted(async () => {
   from { transform: scale(1.02); }
   to { transform: scale(1.07); }
 }
-.brand-block {
+.brand-line {
+  margin: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 0.75rem;
-  row-gap: 0.2rem;
-  max-width: min(36rem, 100%);
+  column-gap: 0.7rem;
+  row-gap: 0.15rem;
+  max-width: min(42rem, 100%);
 }
-.brand-line {
-  margin: 0;
+.brand-name {
   font-family: var(--font-display);
-  font-size: clamp(2.35rem, 6.2vw, 4.4rem);
+  font-size: clamp(2.05rem, 4.8vw, 3.55rem);
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1.08;
   color: var(--wsp-ink);
-  text-wrap: balance;
+  white-space: nowrap;
 }
 .brand-sub {
-  margin: 0;
-  font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+  font-size: clamp(0.88rem, 1.35vw, 1.02rem);
   font-weight: 500;
   line-height: 1.2;
   color: var(--wsp-muted);
   white-space: nowrap;
-  transform: translateY(-0.12em);
+}
+@media (max-width: 560px) {
+  .brand-name { white-space: normal; }
 }
 h1 {
   margin: 0;
