@@ -200,28 +200,29 @@ onMounted(async () => {
 .brand-line {
   margin: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
-  column-gap: 0.7rem;
-  row-gap: 0.15rem;
-  max-width: min(42rem, 100%);
+  gap: 0.65rem;
+  max-width: min(48rem, 100%);
 }
 .brand-name {
   font-family: var(--font-display);
-  font-size: clamp(2.05rem, 4.8vw, 3.55rem);
+  font-size: clamp(1.9rem, 4.2vw, 3.25rem);
   font-weight: 700;
   line-height: 1.08;
   color: var(--wsp-ink);
   white-space: nowrap;
 }
 .brand-sub {
-  font-size: clamp(0.88rem, 1.35vw, 1.02rem);
+  flex: 0 0 auto;
+  font-size: clamp(0.86rem, 1.3vw, 1rem);
   font-weight: 500;
   line-height: 1.2;
   color: var(--wsp-muted);
   white-space: nowrap;
 }
-@media (max-width: 560px) {
+@media (max-width: 640px) {
+  .brand-line { flex-wrap: wrap; }
   .brand-name { white-space: normal; }
 }
 h1 {
