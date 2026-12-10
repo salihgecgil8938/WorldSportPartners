@@ -33,7 +33,7 @@
   },
   "users": {
     "title": "Kullanıcılar",
-    "sub": "Ara, düzenle, şifre değiştir, aktif/pasif yap veya soft sil.",
+    "sub": "Ara, düzenle, şifre değiştir, e-posta onayını yönet, aktif/pasif yap veya kalıcı sil.",
     "search": "Ad, e-posta, salon veya about ara…",
     "email": "E-posta",
     "name": "Ad",
@@ -45,12 +45,10 @@
     "rate": "Saatlik ücret",
     "currency": "Para birimi",
     "active": "Aktif",
+    "emailConfirmed": "E-posta onaylı",
     "toggle": "Aktif/Pasif",
     "edit": "Düzenle",
     "delete": "Sil",
-    "restore": "Geri al",
-    "deleted": "Silindi",
-    "includeDeleted": "Silinenleri göster",
     "filterTypeAll": "Tüm tipler",
     "filterActiveAll": "Aktiflik: tümü",
     "filterActiveOn": "Yalnız aktif",
@@ -72,7 +70,8 @@
     "passwordMismatch": "Şifreler eşleşmiyor.",
     "needType": "En az bir tip seç (antrenör ve/veya sporcu).",
     "aboutMin": "Hakkında metni en az 20 karakter olmalı.",
-    "confirmDelete": "Kullanıcı soft silinsin mi? (pasifleşir, listeden gizlenir; geri alınabilir)"
+    "confirmDelete": "Bu kullanıcı ve ilişkili tüm veriler kalıcı silinsin mi? Geri alınamaz.",
+    "identityDeletePartial": "Profil silindi, ancak Identity hesabı silinemedi: {detail}"
   },
   "auth": {
     "email": "E-posta",

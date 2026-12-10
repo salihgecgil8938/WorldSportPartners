@@ -11,7 +11,6 @@ const q = ref('')
 const type = ref('')
 const active = ref('')
 const locationId = ref('')
-const includeDeleted = ref(false)
 const countries = ref<any[]>([])
 const page = ref(1)
 const pageSize = ref(50)
@@ -39,7 +38,7 @@ const form = reactive({
   coachHourlyCurrency: 'EUR',
   isActive: true,
   isAdmin: false,
-  deletedAt: null as string | null,
+  emailConfirmed: false,
   newPassword: '',
   confirmPassword: '',
 })
@@ -65,7 +64,6 @@ async function load() {
     if (type.value) params.set('type', type.value)
     if (active.value) params.set('active', active.value)
     if (locationId.value) params.set('locationId', locationId.value)
-    if (includeDeleted.value) params.set('includeDeleted', 'true')
     const data = await api<any>(`/api/admin/users?${params}`)
     users.value = data.items || []
     total.value = data.total || 0
@@ -84,7 +82,7 @@ onMounted(async () => {
   await load()
 })
 
-watch([q, type, active, locationId, includeDeleted], () => {
+watch([q, type, active, locationId], () => {
   window.clearTimeout(searchTimer)
   searchTimer = window.setTimeout(() => {
     page.value = 1
@@ -126,9 +124,19 @@ async function openEdit(u: any) {
     form.coachHourlyCurrency = detail.coachHourlyCurrency || 'EUR'
     form.isActive = !!detail.isActive
     form.isAdmin = !!detail.isAdmin
-    form.deletedAt = detail.deletedAt || null
+    form.emailConfirmed = false
     form.newPassword = ''
     form.confirmPassword = ''
+
+    if (detail.identityUserId) {
+      try {
+        const idUser = await identity<any>(`/account/admin/users/${detail.identityUserId}`)
+        form.emailConfirmed = !!idUser.emailConfirmed
+      } catch {
+        // Identity lookup is best-effort for the modal; profile edit still works.
+      }
+    }
+
     modalOpen.value = true
   } catch (e: any) {
     error.value = e.message
@@ -168,6 +176,17 @@ async function saveProfile() {
         isActive: form.isActive,
       }),
     })
+
+    if (form.identityUserId) {
+      await identity('/account/admin/set-email-confirmed', {
+        method: 'POST',
+        body: JSON.stringify({
+          userId: form.identityUserId,
+          emailConfirmed: form.emailConfirmed,
+        }),
+      })
+    }
+
     await load()
     closeModal()
   } catch (e: any) {
@@ -220,22 +239,21 @@ async function toggle(u: any) {
   }
 }
 
-async function softDelete(u: any) {
+async function hardDelete(u: any) {
   if (!confirm(t('users.confirmDelete'))) return
   error.value = ''
+  modalError.value = ''
   try {
-    await api(`/api/admin/users/${u.id}/soft-delete`, { method: 'POST' })
+    const result = await api<any>(`/api/admin/users/${u.id}`, { method: 'DELETE' })
+    const identityUserId = result?.identityUserId || u.identityUserId || form.identityUserId
+    if (identityUserId) {
+      try {
+        await identity(`/account/admin/users/${identityUserId}`, { method: 'DELETE' })
+      } catch (e: any) {
+        error.value = t('users.identityDeletePartial', { detail: e.message })
+      }
+    }
     if (modalOpen.value && form.id === u.id) closeModal()
-    await load()
-  } catch (e: any) {
-    error.value = e.message
-  }
-}
-
-async function restore(u: any) {
-  error.value = ''
-  try {
-    await api(`/api/admin/users/${u.id}/restore`, { method: 'POST' })
     await load()
   } catch (e: any) {
     error.value = e.message
@@ -279,10 +297,6 @@ const yearNow = new Date().getFullYear()
           :placeholder="t('users.filterCountry')"
           show-clear
         />
-        <label class="chk">
-          <input v-model="includeDeleted" type="checkbox" />
-          {{ t('users.includeDeleted') }}
-        </label>
       </div>
       <div class="toolbar">
         <Pager
@@ -307,10 +321,9 @@ const yearNow = new Date().getFullYear()
           </tr>
         </thead>
         <tbody>
-          <tr v-for="u in users" :key="u.id" :class="{ deleted: !!u.deletedAt }">
+          <tr v-for="u in users" :key="u.id">
             <td>
               <strong>{{ u.displayName }}</strong>
-              <span v-if="u.deletedAt" class="adm-chip off">{{ t('users.deleted') }}</span>
             </td>
             <td class="adm-muted">{{ u.email }}</td>
             <td>
@@ -329,24 +342,8 @@ const yearNow = new Date().getFullYear()
             </td>
             <td class="actions">
               <button class="adm-btn ghost" type="button" @click="openEdit(u)">{{ t('users.edit') }}</button>
-              <button
-                v-if="!u.deletedAt"
-                class="adm-btn ghost"
-                type="button"
-                @click="toggle(u)"
-              >{{ t('users.toggle') }}</button>
-              <button
-                v-if="!u.deletedAt"
-                class="adm-btn ghost danger"
-                type="button"
-                @click="softDelete(u)"
-              >{{ t('users.delete') }}</button>
-              <button
-                v-else
-                class="adm-btn ghost"
-                type="button"
-                @click="restore(u)"
-              >{{ t('users.restore') }}</button>
+              <button class="adm-btn ghost" type="button" @click="toggle(u)">{{ t('users.toggle') }}</button>
+              <button class="adm-btn ghost danger" type="button" @click="hardDelete(u)">{{ t('users.delete') }}</button>
             </td>
           </tr>
           <tr v-if="!users.length && !loading">
@@ -403,20 +400,22 @@ const yearNow = new Date().getFullYear()
             <input v-model="form.coachHourlyCurrency" class="adm-input" maxlength="3" />
           </label>
           <label class="chk">
-            <input v-model="form.isActive" type="checkbox" :disabled="!!form.deletedAt" /> {{ t('users.active') }}
+            <input v-model="form.isActive" type="checkbox" /> {{ t('users.active') }}
+          </label>
+          <label class="chk">
+            <input v-model="form.emailConfirmed" type="checkbox" /> {{ t('users.emailConfirmed') }}
           </label>
         </div>
 
         <div class="modal-actions">
-          <button class="adm-btn" type="button" :disabled="modalSaving || !!form.deletedAt" @click="saveProfile">
+          <button class="adm-btn" type="button" :disabled="modalSaving" @click="saveProfile">
             {{ t('users.save') }}
           </button>
           <button
-            v-if="!form.deletedAt"
             class="adm-btn ghost danger"
             type="button"
             :disabled="modalSaving"
-            @click="softDelete({ id: form.id })"
+            @click="hardDelete({ id: form.id, identityUserId: form.identityUserId })"
           >{{ t('users.delete') }}</button>
         </div>
 
@@ -449,7 +448,6 @@ const yearNow = new Date().getFullYear()
 .chk { display: inline-flex; gap: .4rem; align-items: center; font-size: .9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .err { color: #b84d5c; margin: 0; }
-.deleted { opacity: .72; }
 .danger { color: #b84d5c !important; }
 .modal-backdrop {
   position: fixed; inset: 0; background: rgba(20, 24, 32, .45);

@@ -33,7 +33,7 @@
   },
   "users": {
     "title": "Users",
-    "sub": "Search, edit, set password, activate/deactivate, or soft-delete.",
+    "sub": "Search, edit, set password, email verification, activate/deactivate, or permanently delete.",
     "search": "Search name, email, venue or about…",
     "email": "Email",
     "name": "Name",
@@ -45,12 +45,10 @@
     "rate": "Hourly rate",
     "currency": "Currency",
     "active": "Active",
+    "emailConfirmed": "Email verified",
     "toggle": "Active/Inactive",
     "edit": "Edit",
     "delete": "Delete",
-    "restore": "Restore",
-    "deleted": "Deleted",
-    "includeDeleted": "Show deleted",
     "filterTypeAll": "All types",
     "filterActiveAll": "Activity: all",
     "filterActiveOn": "Active only",
@@ -72,7 +70,8 @@
     "passwordMismatch": "Passwords do not match.",
     "needType": "Select at least one type (coach and/or athlete).",
     "aboutMin": "About text must be at least 20 characters.",
-    "confirmDelete": "Soft-delete this user? (deactivates and hides from the list; can be restored)"
+    "confirmDelete": "Permanently delete this user and all related data? This cannot be undone.",
+    "identityDeletePartial": "Profile deleted, but Identity account delete failed: {detail}"
   },
   "auth": {
     "email": "Email",

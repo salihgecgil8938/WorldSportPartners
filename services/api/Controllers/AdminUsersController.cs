@@ -14,8 +14,13 @@ public class AdminUsersController : ControllerBase
 {
     private const int AboutMinLength = 20;
     private readonly AppDbContext _db;
+    private readonly ILogger<AdminUsersController> _logger;
 
-    public AdminUsersController(AppDbContext db) => _db = db;
+    public AdminUsersController(AppDbContext db, ILogger<AdminUsersController> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
 
     [HttpGet]
     public async Task<ActionResult<object>> List(
@@ -23,16 +28,12 @@ public class AdminUsersController : ControllerBase
         [FromQuery] string? type,
         [FromQuery] string? active,
         [FromQuery] Guid? locationId,
-        [FromQuery] bool includeDeleted = false,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken ct = default)
     {
         (page, pageSize) = Paging.Normalize(page, pageSize);
         var query = _db.UserProfiles.AsNoTracking().AsQueryable();
-
-        if (!includeDeleted)
-            query = query.Where(u => u.DeletedAt == null);
 
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -108,7 +109,6 @@ public class AdminUsersController : ControllerBase
                 u.CoachHourlyRate,
                 u.CoachHourlyCurrency,
                 u.CreatedAt,
-                u.DeletedAt,
                 u.LocationId,
                 u.PreferredVenue,
                 u.OverallRating,
@@ -135,8 +135,6 @@ public class AdminUsersController : ControllerBase
     {
         var user = await _db.UserProfiles.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (user is null) return NotFound();
-        if (user.DeletedAt != null)
-            return BadRequest(new { message = "Cannot edit a soft-deleted user. Restore first." });
 
         var about = (dto.AboutText ?? "").Trim();
         if (about.Length < AboutMinLength)
@@ -197,8 +195,6 @@ public class AdminUsersController : ControllerBase
     {
         var user = await _db.UserProfiles.FindAsync([id], ct);
         if (user is null) return NotFound();
-        if (user.DeletedAt != null)
-            return BadRequest(new { message = "Cannot change active state of a soft-deleted user. Restore first." });
 
         if (IsSelf(user) && !dto.IsActive)
             return BadRequest(new { message = "You cannot deactivate your own admin account." });
@@ -208,39 +204,85 @@ public class AdminUsersController : ControllerBase
         return NoContent();
     }
 
-    [HttpPost("{id:guid}/soft-delete")]
-    public async Task<IActionResult> SoftDelete(Guid id, CancellationToken ct)
+    /// <summary>
+    /// Hard-delete profile and related domain rows. Caller should also delete the Identity user.
+    /// Returns identityUserId so the admin SPA can finish the Identity wipe.
+    /// </summary>
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult<object>> HardDelete(Guid id, CancellationToken ct)
     {
-        var user = await _db.UserProfiles.FindAsync([id], ct);
+        var user = await _db.UserProfiles.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (user is null) return NotFound();
-        if (user.DeletedAt != null) return NoContent();
 
         if (IsSelf(user))
             return BadRequest(new { message = "You cannot delete your own admin account." });
 
         if (user.IsAdmin)
         {
-            var otherAdmins = await _db.UserProfiles.CountAsync(
-                u => u.IsAdmin && u.DeletedAt == null && u.Id != id, ct);
+            var otherAdmins = await _db.UserProfiles.CountAsync(u => u.IsAdmin && u.Id != id, ct);
             if (otherAdmins == 0)
                 return BadRequest(new { message = "Cannot delete the last admin account." });
         }
 
-        user.DeletedAt = DateTimeOffset.UtcNow;
-        user.IsActive = false;
-        await _db.SaveChangesAsync(ct);
-        return NoContent();
-    }
+        var identityUserId = user.IdentityUserId;
+        var requestIds = await _db.PartnerRequests
+            .Where(r => r.FromUserProfileId == id || r.ToUserProfileId == id)
+            .Select(r => r.Id)
+            .ToListAsync(ct);
 
-    [HttpPost("{id:guid}/restore")]
-    public async Task<IActionResult> Restore(Guid id, CancellationToken ct)
-    {
-        var user = await _db.UserProfiles.FindAsync([id], ct);
-        if (user is null) return NotFound();
-        user.DeletedAt = null;
-        // Leave IsActive as-is (false after soft-delete); admin can re-activate explicitly.
-        await _db.SaveChangesAsync(ct);
-        return NoContent();
+        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            // Restrict FKs: ratings → sessions/users, chat sender, session creator, partner request sides.
+            await _db.PartnerRatings
+                .Where(r => r.FromUserProfileId == id || r.ToUserProfileId == id)
+                .ExecuteDeleteAsync(ct);
+
+            var sessionIds = await _db.TrainingSessions
+                .Where(s => s.CreatedByProfileId == id || requestIds.Contains(s.PartnerRequestId))
+                .Select(s => s.Id)
+                .ToListAsync(ct);
+
+            if (sessionIds.Count > 0)
+            {
+                await _db.PartnerRatings
+                    .Where(r => sessionIds.Contains(r.TrainingSessionId))
+                    .ExecuteDeleteAsync(ct);
+            }
+
+            await _db.ChatMessages
+                .Where(m => m.SenderProfileId == id || requestIds.Contains(m.PartnerRequestId))
+                .ExecuteDeleteAsync(ct);
+
+            if (sessionIds.Count > 0)
+            {
+                await _db.TrainingSessions
+                    .Where(s => sessionIds.Contains(s.Id))
+                    .ExecuteDeleteAsync(ct);
+            }
+
+            if (requestIds.Count > 0)
+            {
+                await _db.PartnerRequests
+                    .Where(r => requestIds.Contains(r.Id))
+                    .ExecuteDeleteAsync(ct);
+            }
+
+            // Cascades: sport_profiles, notifications, user_location_availabilities
+            await _db.UserProfiles.Where(u => u.Id == id).ExecuteDeleteAsync(ct);
+
+            await tx.CommitAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync(ct);
+            _logger.LogError(ex, "Hard-delete failed for profile {ProfileId}", id);
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = "Hard delete failed. No changes were committed." });
+        }
+
+        _logger.LogInformation("Hard-deleted profile {ProfileId} (identity {IdentityUserId})", id, identityUserId);
+        return Ok(new { identityUserId, message = "Profile deleted. Delete the Identity user next." });
     }
 
     private bool IsSelf(UserProfile user)
@@ -267,7 +309,6 @@ public class AdminUsersController : ControllerBase
         u.CoachHourlyRate,
         u.CoachHourlyCurrency,
         u.CreatedAt,
-        u.DeletedAt,
         u.LocationId,
         u.PreferredVenue,
         u.OverallRating,
