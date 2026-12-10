@@ -3,11 +3,13 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
 import { api } from '../api/client'
+import ContactFormModal from '../components/ContactFormModal.vue'
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const stats = ref({ athletes: 0, countries: 0, cities: 0, sports: 0, partnerships: 0 })
 const feed = ref<any[]>([])
+const contactOpen = ref(false)
 
 const locName = (l: any) => {
   if (!l) return ''
@@ -151,11 +153,80 @@ onMounted(async () => {
         </div>
       </section>
     </div>
+
+    <section class="home-contact body tail wsp-rise" :aria-label="t('contact.title')">
+      <div class="contact-panel wsp-panel">
+        <div class="contact-copy">
+          <p class="eyebrow">{{ t('nav.contact') }}</p>
+          <h2>{{ t('contact.title') }}</h2>
+          <p class="wsp-muted">{{ t('contact.lead') }}</p>
+          <div class="contact-actions">
+            <button class="wsp-btn" type="button" @click="contactOpen = true">{{ t('contact.openForm') }}</button>
+            <a
+              class="wsp-btn ghost"
+              href="https://www.instagram.com/masatenisicamiasi/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >@masatenisicamiasi</a>
+            <router-link class="wsp-btn ghost" to="/contact">{{ t('contact.more') }}</router-link>
+          </div>
+        </div>
+        <a
+          class="ig-mini"
+          href="https://www.instagram.com/masatenisicamiasi/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <strong>{{ t('contact.igTitle') }}</strong>
+          <span>{{ t('contact.igFollow') }}</span>
+        </a>
+      </div>
+    </section>
+
+    <ContactFormModal v-model:open="contactOpen" />
   </div>
 </template>
 
 <style scoped>
 .home { display: grid; gap: 0; }
+.home-contact { padding-top: 0; }
+.contact-panel {
+  display: grid;
+  grid-template-columns: 1.3fr .7fr;
+  gap: 1rem;
+  align-items: stretch;
+  padding: 1.2rem 1.25rem;
+}
+.contact-copy { display: grid; gap: .55rem; justify-items: start; }
+.contact-copy .eyebrow {
+  margin: 0;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--wsp-accent-strong);
+}
+.contact-copy h2 { margin: 0; font-size: clamp(1.25rem, 2.2vw, 1.55rem); }
+.contact-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .25rem; }
+.ig-mini {
+  display: grid;
+  place-content: center;
+  gap: .35rem;
+  text-decoration: none;
+  color: #16352f;
+  border-radius: 16px;
+  padding: 1rem;
+  min-height: 140px;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(255,255,255,.5), transparent 42%),
+    linear-gradient(145deg, #f7d6c8, #c6ebe3 48%, #7eb8b0);
+  border: 1px solid rgba(95,158,148,.16);
+}
+.ig-mini strong { font-size: 1.02rem; }
+.ig-mini span { font-size: .88rem; color: #2f4f48; }
+@media (max-width: 820px) {
+  .contact-panel { grid-template-columns: 1fr; }
+}
 .hero {
   position: relative;
   min-height: clamp(440px, 82vh, 700px);

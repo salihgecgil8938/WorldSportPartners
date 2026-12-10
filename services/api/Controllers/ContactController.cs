@@ -34,20 +34,34 @@ public class ContactController : ControllerBase
         if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
             return BadRequest(new { message = "Captcha validation failed." });
 
-        var fullName = (dto.FullName ?? "").Trim();
+        var firstName = (dto.FirstName ?? "").Trim();
+        var lastName = (dto.LastName ?? "").Trim();
+        // Backward compatible with older fullName-only clients.
+        if (firstName.Length == 0 && lastName.Length == 0 && !string.IsNullOrWhiteSpace(dto.FullName))
+        {
+            var parts = dto.FullName.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            firstName = parts.ElementAtOrDefault(0) ?? "";
+            lastName = parts.ElementAtOrDefault(1) ?? "";
+        }
+
+        var fullName = $"{firstName} {lastName}".Trim();
         var email = (dto.Email ?? "").Trim().ToLowerInvariant();
         var subject = (dto.Subject ?? "").Trim();
         var message = (dto.Message ?? "").Trim();
         var phone = string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim();
 
-        if (fullName.Length < 2)
-            return BadRequest(new { message = "Full name is required." });
+        if (firstName.Length < 1)
+            return BadRequest(new { message = "First name is required." });
+        if (lastName.Length < 1)
+            return BadRequest(new { message = "Last name is required." });
         if (email.Length < 5 || !email.Contains('@'))
             return BadRequest(new { message = "A valid email is required." });
         if (subject.Length < 3)
             return BadRequest(new { message = "Subject must be at least 3 characters." });
         if (message.Length < 10)
             return BadRequest(new { message = "Message must be at least 10 characters." });
+        if (string.IsNullOrWhiteSpace(dto.CaptchaToken))
+            return BadRequest(new { message = "Captcha is required." });
 
         if (!Enum.TryParse<ContactInquiryKind>(dto.Kind ?? "Request", ignoreCase: true, out var kind))
             kind = ContactInquiryKind.Request;
@@ -81,7 +95,9 @@ public class ContactController : ControllerBase
 
 public record ContactSubmitDto(
     string? Kind,
-    string FullName,
+    string? FirstName,
+    string? LastName,
+    string? FullName,
     string Email,
     string? Phone,
     string Subject,
