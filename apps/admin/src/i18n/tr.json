@@ -1,5 +1,5 @@
 {
-  "brand": "Table Tennis Community Admin",
+  "brand": "Masa Tenisi Camiası Admin",
   "nav": { "sports": "Sporlar", "locations": "Konumlar", "users": "Kullanıcılar", "notifications": "Bildirimler", "login": "Giriş", "logout": "Çıkış" },
   "common": {
     "empty": "Sonuç yok.",

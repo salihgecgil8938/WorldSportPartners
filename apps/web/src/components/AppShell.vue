@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -16,6 +16,14 @@ function setLang(lang: string) {
   locale.value = lang
   localStorage.setItem('locale', lang)
 }
+
+watch(
+  locale,
+  () => {
+    document.title = t('brand')
+  },
+  { immediate: true },
+)
 
 function logout() {
   auth.logout()

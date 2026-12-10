@@ -22,6 +22,14 @@ function setLang(lang: string) {
   localStorage.setItem('admin_locale', lang)
 }
 
+watch(
+  locale,
+  () => {
+    document.title = t('brand')
+  },
+  { immediate: true },
+)
+
 function doLogout() {
   logout()
   token.value = null
