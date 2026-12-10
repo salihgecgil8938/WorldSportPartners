@@ -339,6 +339,41 @@ public class AccountController : ControllerBase
         var roles = await _userManager.GetRolesAsync(user);
         return Ok(new { user.Id, user.Email, user.EmailConfirmed, roles });
     }
+
+    /// <summary>Admin sets a user's password directly (no email reset link).</summary>
+    [HttpPost("admin/set-password")]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Roles = "Admin")]
+    public async Task<IActionResult> AdminSetPassword([FromBody] AdminSetPasswordDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.UserId) || string.IsNullOrWhiteSpace(dto.NewPassword))
+            return BadRequest(new { message = "User id and new password are required." });
+        if (dto.NewPassword.Length < 8)
+            return BadRequest(new { message = "Password must be at least 8 characters." });
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (!string.IsNullOrEmpty(actorId) &&
+            string.Equals(actorId, dto.UserId, StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Use a separate flow to change your own password." });
+        }
+
+        var user = await _userManager.FindByIdAsync(dto.UserId);
+        if (user is null) return NotFound(new { message = "User not found." });
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "Password update failed.",
+                errors = result.Errors.Select(e => e.Description)
+            });
+        }
+
+        _logger.LogInformation("Admin {AdminId} set password for user {UserId}", actorId, user.Id);
+        return Ok(new { message = "Password updated." });
+    }
 }
 
 public record RegisterDto(
@@ -365,6 +400,7 @@ public record RegisterDto(
 public record ConfirmEmailDto(string UserId, string Token);
 public record ForgotPasswordDto(string Email, string? CaptchaToken);
 public record ResetPasswordDto(string UserId, string Token, string NewPassword);
+public record AdminSetPasswordDto(string UserId, string NewPassword);
 
 internal static class AccountEmail
 {
