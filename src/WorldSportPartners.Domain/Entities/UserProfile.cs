@@ -23,6 +23,8 @@ public class UserProfile
     public string? ConsentVersion { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public bool IsActive { get; set; } = true;
+    /// <summary>Soft-delete timestamp. When set, user is hidden from default admin lists and treated as inactive.</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
     /// <summary>Staff/admin account — excluded from partner search &amp; feed; admin panel only.</summary>
     public bool IsAdmin { get; set; }
 

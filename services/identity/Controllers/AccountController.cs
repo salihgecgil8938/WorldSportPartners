@@ -339,6 +339,127 @@ public class AccountController : ControllerBase
         var roles = await _userManager.GetRolesAsync(user);
         return Ok(new { user.Id, user.Email, user.EmailConfirmed, roles });
     }
+
+    /// <summary>Admin sets a user's password directly (no email reset link).</summary>
+    [HttpPost("admin/set-password")]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Roles = "Admin")]
+    public async Task<IActionResult> AdminSetPassword([FromBody] AdminSetPasswordDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.UserId) || string.IsNullOrWhiteSpace(dto.NewPassword))
+            return BadRequest(new { message = "User id and new password are required." });
+        if (dto.NewPassword.Length < 8)
+            return BadRequest(new { message = "Password must be at least 8 characters." });
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (!string.IsNullOrEmpty(actorId) &&
+            string.Equals(actorId, dto.UserId, StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "Use a separate flow to change your own password." });
+        }
+
+        var user = await _userManager.FindByIdAsync(dto.UserId);
+        if (user is null) return NotFound(new { message = "User not found." });
+
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "Password update failed.",
+                errors = result.Errors.Select(e => e.Description)
+            });
+        }
+
+        _logger.LogInformation("Admin {AdminId} set password for user {UserId}", actorId, user.Id);
+        return Ok(new { message = "Password updated." });
+    }
+
+    /// <summary>Admin reads Identity user email confirmation status.</summary>
+    [HttpGet("admin/users/{userId}")]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Roles = "Admin")]
+    public async Task<IActionResult> AdminGetUser(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return BadRequest(new { message = "User id is required." });
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null) return NotFound(new { message = "User not found." });
+
+        var roles = await _userManager.GetRolesAsync(user);
+        return Ok(new { user.Id, user.Email, user.EmailConfirmed, roles });
+    }
+
+    /// <summary>Admin sets EmailConfirmed (mail verification) without sending a new email.</summary>
+    [HttpPost("admin/set-email-confirmed")]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Roles = "Admin")]
+    public async Task<IActionResult> AdminSetEmailConfirmed([FromBody] AdminSetEmailConfirmedDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.UserId))
+            return BadRequest(new { message = "User id is required." });
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        var user = await _userManager.FindByIdAsync(dto.UserId);
+        if (user is null) return NotFound(new { message = "User not found." });
+
+        if (user.EmailConfirmed == dto.EmailConfirmed)
+            return Ok(new { message = "Email confirmation unchanged.", emailConfirmed = user.EmailConfirmed });
+
+        user.EmailConfirmed = dto.EmailConfirmed;
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "Email confirmation update failed.",
+                errors = result.Errors.Select(e => e.Description)
+            });
+        }
+
+        _logger.LogInformation(
+            "Admin {AdminId} set EmailConfirmed={Confirmed} for user {UserId}",
+            actorId, dto.EmailConfirmed, user.Id);
+        return Ok(new { message = "Email confirmation updated.", emailConfirmed = user.EmailConfirmed });
+    }
+
+    /// <summary>Admin hard-deletes an Identity user (login account).</summary>
+    [HttpDelete("admin/users/{userId}")]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme, Roles = "Admin")]
+    public async Task<IActionResult> AdminDeleteUser(string userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return BadRequest(new { message = "User id is required." });
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (!string.IsNullOrEmpty(actorId) &&
+            string.Equals(actorId, userId, StringComparison.Ordinal))
+        {
+            return BadRequest(new { message = "You cannot delete your own admin account." });
+        }
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null) return NotFound(new { message = "User not found." });
+
+        if (await _userManager.IsInRoleAsync(user, "Admin"))
+        {
+            var admins = await _userManager.GetUsersInRoleAsync("Admin");
+            if (admins.Count <= 1)
+                return BadRequest(new { message = "Cannot delete the last admin account." });
+        }
+
+        var result = await _userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "Identity user delete failed.",
+                errors = result.Errors.Select(e => e.Description)
+            });
+        }
+
+        _logger.LogInformation("Admin {AdminId} hard-deleted Identity user {UserId}", actorId, userId);
+        return NoContent();
+    }
 }
 
 public record RegisterDto(
@@ -365,6 +486,8 @@ public record RegisterDto(
 public record ConfirmEmailDto(string UserId, string Token);
 public record ForgotPasswordDto(string Email, string? CaptchaToken);
 public record ResetPasswordDto(string UserId, string Token, string NewPassword);
+public record AdminSetPasswordDto(string UserId, string NewPassword);
+public record AdminSetEmailConfirmedDto(string UserId, bool EmailConfirmed);
 
 internal static class AccountEmail
 {

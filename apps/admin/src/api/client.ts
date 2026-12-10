@@ -49,7 +49,11 @@ export async function identity<T>(path: string, init: RequestInit = {}): Promise
   try {
     res = await fetch(`${getIdentityBase()}${path}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+      headers: {
+        'Content-Type': 'application/json',
+        ...authHeader(),
+        ...(init.headers || {}),
+      },
     })
   } catch {
     throw new Error(backendDownMessage('identity'))
@@ -58,6 +62,7 @@ export async function identity<T>(path: string, init: RequestInit = {}): Promise
     const body = (await parseJsonOrThrow(res, 'identity').catch(() => ({}))) as any
     throw new Error(body.message || body.detail || res.statusText)
   }
+  if (res.status === 204) return undefined as T
   return (await parseJsonOrThrow(res, 'identity')) as T
 }
 
