@@ -8,6 +8,7 @@ primary_region = 'fra'
 [env]
   ASPNETCORE_ENVIRONMENT = 'Production'
   ASPNETCORE_URLS = 'http://+:8080'
+  Auth__Authority = 'https://tabletenniscommunity-identity.fly.dev'
 
 [http_service]
   internal_port = 8080

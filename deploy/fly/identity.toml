@@ -8,6 +8,10 @@ primary_region = 'fra'
 [env]
   ASPNETCORE_ENVIRONMENT = 'Production'
   ASPNETCORE_URLS = 'http://+:8080'
+  # Profile bootstrap during register (override with secrets if needed)
+  Api__BaseUrl = 'https://tabletenniscommunity-api.fly.dev'
+  Auth__Issuer = 'https://tabletenniscommunity-identity.fly.dev/'
+  Web__PublicBaseUrl = 'https://tabletenniscommunity.pages.dev'
 
 [http_service]
   internal_port = 8080
