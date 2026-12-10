@@ -23,16 +23,19 @@ var identityAuthority = builder.Configuration["Auth:Authority"] ?? "http://local
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.Authority = identityAuthority;
-        options.RequireHttpsMetadata = false;
+        var authority = identityAuthority.TrimEnd('/');
+        options.Authority = authority;
+        // Prefer HTTPS metadata even when Identity is behind a TLS-terminating proxy.
+        options.RequireHttpsMetadata = authority.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        options.MetadataAddress = authority + "/.well-known/openid-configuration";
         options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateAudience = false,
             ValidIssuers =
             [
-                identityAuthority.TrimEnd('/') + "/",
-                identityAuthority.TrimEnd('/'),
+                authority + "/",
+                authority,
                 "http://localhost:5200/",
                 "http://127.0.0.1:5200/"
             ],
