@@ -118,7 +118,7 @@
     "subjectMin": "Subject must be at least 3 characters.",
     "messageMin": "Message must be at least 10 characters.",
     "igTitle": "Follow us on Instagram",
-    "igLead": "Training moments, announcements and partner calls live at @masatenisicamiasi.",
+    "igLead": "Training moments, announcements and partner calls live at {'@'}masatenisicamiasi.",
     "igCta": "Open Instagram",
     "igFollow": "Follow · share · match",
     "topicAds": "Advertising",
