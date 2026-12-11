@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Application.Profiles;
 using WorldSportPartners.Domain;
 using WorldSportPartners.Domain.Entities;
+using WorldSportPartners.Domain.Enums;
 using WorldSportPartners.Infrastructure.Persistence;
 
 namespace WorldSportPartners.Api.Controllers;
@@ -149,6 +150,46 @@ public class ProfilesController : ControllerBase
         if (profile is null) return NotFound(new { message = "Profile not found. Complete onboarding." });
 
         return Ok(Map(profile));
+    }
+
+    /// <summary>
+    /// Lightweight counts for the authenticated nav: pending incoming requests + unread chat.
+    /// </summary>
+    [HttpGet("me/nav-badges")]
+    public async Task<ActionResult<object>> NavBadges(CancellationToken ct)
+    {
+        var uid = UserId;
+        if (string.IsNullOrEmpty(uid)) return Unauthorized();
+
+        var meId = await _db.UserProfiles.AsNoTracking()
+            .Where(p => p.IdentityUserId == uid)
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(ct);
+        if (meId is null) return NotFound(new { message = "Profile not found." });
+
+        var pendingRequests = await _db.PartnerRequests.AsNoTracking()
+            .CountAsync(r =>
+                r.ToUserProfileId == meId.Value &&
+                r.Status == PartnerRequestStatus.Pending, ct);
+
+        var acceptedIds = await _db.PartnerRequests.AsNoTracking()
+            .Where(r =>
+                r.Status == PartnerRequestStatus.Accepted &&
+                (r.FromUserProfileId == meId.Value || r.ToUserProfileId == meId.Value))
+            .Select(r => r.Id)
+            .ToListAsync(ct);
+
+        var unreadMessages = 0;
+        if (acceptedIds.Count > 0)
+        {
+            unreadMessages = await _db.ChatMessages.AsNoTracking()
+                .CountAsync(m =>
+                    acceptedIds.Contains(m.PartnerRequestId) &&
+                    m.SenderProfileId != meId.Value &&
+                    !m.IsRead, ct);
+        }
+
+        return Ok(new { pendingRequests, unreadMessages });
     }
 
     /// <summary>

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api/client'
 import { useAuthStore } from '../stores/auth'
 import NotificationBell from './NotificationBell.vue'
 
@@ -12,16 +13,42 @@ const route = useRoute()
 
 const menuOpen = ref(false)
 const menuRoot = ref<HTMLElement | null>(null)
+const pendingRequests = ref(0)
+const unreadMessages = ref(0)
+let badgeTimer: number | undefined
 
 const fullBleed = computed(() => ['home', 'login', 'register', 'forgot', 'reset'].includes(String(route.name)))
 
+const menuHasActivity = computed(() => pendingRequests.value > 0 || unreadMessages.value > 0)
+
 const menuItems = computed(() => [
-  { to: '/coaches', label: t('nav.coaches') },
-  { to: '/requests', label: t('nav.requests') },
-  { to: '/sessions', label: t('nav.sessions') },
-  { to: '/messages', label: t('nav.messages') },
-  { to: '/profile', label: t('nav.profile') },
+  { to: '/coaches', label: t('nav.coaches'), badge: 0 },
+  { to: '/requests', label: t('nav.requests'), badge: pendingRequests.value },
+  { to: '/sessions', label: t('nav.sessions'), badge: 0 },
+  { to: '/messages', label: t('nav.messages'), badge: unreadMessages.value },
+  { to: '/profile', label: t('nav.profile'), badge: 0 },
 ])
+
+function formatBadge(n: number) {
+  return n > 99 ? '99+' : String(n)
+}
+
+async function refreshBadges() {
+  if (!auth.isAuthenticated) {
+    pendingRequests.value = 0
+    unreadMessages.value = 0
+    return
+  }
+  try {
+    const data = await api<{ pendingRequests: number; unreadMessages: number }>(
+      '/api/profiles/me/nav-badges',
+    )
+    pendingRequests.value = data.pendingRequests || 0
+    unreadMessages.value = data.unreadMessages || 0
+  } catch {
+    /* keep last known */
+  }
+}
 
 function setLang(lang: string) {
   locale.value = lang
@@ -40,17 +67,33 @@ watch(
   () => route.fullPath,
   () => {
     menuOpen.value = false
+    if (auth.isAuthenticated) refreshBadges()
+  },
+)
+
+watch(
+  () => auth.isAuthenticated,
+  (ok) => {
+    if (ok) refreshBadges()
+    else {
+      pendingRequests.value = 0
+      unreadMessages.value = 0
+      menuOpen.value = false
+    }
   },
 )
 
 function logout() {
   menuOpen.value = false
+  pendingRequests.value = 0
+  unreadMessages.value = 0
   auth.logout()
   router.push({ name: 'home' })
 }
 
 function toggleMenu() {
   menuOpen.value = !menuOpen.value
+  if (menuOpen.value) refreshBadges()
 }
 
 function onDocPointer(ev: PointerEvent) {
@@ -66,11 +109,14 @@ function onKey(ev: KeyboardEvent) {
 onMounted(() => {
   document.addEventListener('pointerdown', onDocPointer)
   document.addEventListener('keydown', onKey)
+  refreshBadges()
+  badgeTimer = window.setInterval(refreshBadges, 25000)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onDocPointer)
   document.removeEventListener('keydown', onKey)
+  if (badgeTimer) window.clearInterval(badgeTimer)
 })
 </script>
 
@@ -97,7 +143,14 @@ onBeforeUnmount(() => {
               :aria-label="t('nav.menu')"
               @click="toggleMenu"
             >
-              <span class="menu-label">{{ t('nav.menu') }}</span>
+              <span class="menu-label-wrap">
+                <span class="menu-label">{{ t('nav.menu') }}</span>
+                <span
+                  v-if="menuHasActivity"
+                  class="menu-dot"
+                  aria-hidden="true"
+                />
+              </span>
               <span class="chev" :class="{ open: menuOpen }" aria-hidden="true" />
             </button>
             <div v-if="menuOpen" class="menu-panel" role="menu">
@@ -105,9 +158,13 @@ onBeforeUnmount(() => {
                 v-for="item in menuItems"
                 :key="item.to"
                 role="menuitem"
+                class="menu-item"
                 :to="item.to"
                 @click="menuOpen = false"
-              >{{ item.label }}</router-link>
+              >
+                <span>{{ item.label }}</span>
+                <span v-if="item.badge > 0" class="count-badge">{{ formatBadge(item.badge) }}</span>
+              </router-link>
               <button type="button" role="menuitem" class="danger" @click="logout">{{ t('nav.logout') }}</button>
             </div>
           </div>
@@ -227,6 +284,20 @@ nav a.router-link-active {
   gap: .4rem;
   color: var(--wsp-ink);
   font-weight: 600;
+  position: relative;
+}
+.menu-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+.menu-dot {
+  width: .45rem;
+  height: .45rem;
+  border-radius: 50%;
+  background: #c45b5b;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.7);
+  flex-shrink: 0;
 }
 .chev {
   width: .45rem;
@@ -242,7 +313,7 @@ nav a.router-link-active {
   position: absolute;
   right: 0;
   top: calc(100% + .4rem);
-  min-width: 11.5rem;
+  min-width: 12.5rem;
   padding: .35rem;
   display: grid;
   gap: .1rem;
@@ -255,8 +326,11 @@ nav a.router-link-active {
 }
 .menu-panel a,
 .menu-panel button {
-  display: block;
+  display: flex;
   width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
   text-align: left;
   padding: .55rem .7rem;
   border: 0;
@@ -276,11 +350,25 @@ nav a.router-link-active {
   background: rgba(215,239,232,.9);
   color: var(--wsp-accent-ink);
 }
+.count-badge {
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 .35rem;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: #c45b5b;
+}
 .menu-panel .danger {
   color: #9a4050;
   margin-top: .15rem;
   border-top: 1px solid rgba(45, 78, 72, .08);
   border-radius: 0 0 8px 8px;
+  justify-content: flex-start;
 }
 @keyframes menuIn {
   from { opacity: 0; transform: translateY(-4px); }
@@ -328,6 +416,15 @@ nav a.router-link-active {
     height: 2.35rem;
     justify-content: center;
     padding: 0;
+  }
+  .menu-label-wrap {
+    position: absolute;
+    top: .35rem;
+    right: .35rem;
+  }
+  .menu-dot {
+    width: .4rem;
+    height: .4rem;
   }
   .chev { margin: 0; }
   nav { font-size: .88rem; }
