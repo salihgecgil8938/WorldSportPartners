@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -8,10 +9,12 @@ public class ApplicationUser : IdentityUser
 {
 }
 
-public class IdentityDbContext : IdentityDbContext<ApplicationUser>
+public class IdentityDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
 {
     public IdentityDbContext(DbContextOptions<IdentityDbContext> options)
         : base(options)
     {
     }
+
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 }

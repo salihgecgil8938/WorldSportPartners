@@ -20,6 +20,7 @@ public class AppDbContext : DbContext
     public DbSet<TrainingSession> TrainingSessions => Set<TrainingSession>();
     public DbSet<PartnerRating> PartnerRatings => Set<PartnerRating>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<ContactInquiry> ContactInquiries => Set<ContactInquiry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

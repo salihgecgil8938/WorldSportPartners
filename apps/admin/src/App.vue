@@ -22,6 +22,14 @@ function setLang(lang: string) {
   localStorage.setItem('admin_locale', lang)
 }
 
+watch(
+  locale,
+  () => {
+    document.title = t('brand')
+  },
+  { immediate: true },
+)
+
 function doLogout() {
   logout()
   token.value = null
@@ -33,7 +41,7 @@ function doLogout() {
   <div class="shell">
     <header v-if="authed" class="top">
       <div class="brand">
-        <span class="mark">ADM</span>
+        <img class="mark" src="/favicon.svg" width="36" height="36" alt="" aria-hidden="true" />
         <div>
           <strong>{{ t('brand') }}</strong>
           <span class="sub">Admin</span>
@@ -43,6 +51,7 @@ function doLogout() {
         <router-link to="/sports">{{ t('nav.sports') }}</router-link>
         <router-link to="/locations">{{ t('nav.locations') }}</router-link>
         <router-link to="/users">{{ t('nav.users') }}</router-link>
+        <router-link to="/contact">{{ t('nav.contact') }}</router-link>
         <router-link to="/notifications">{{ t('nav.notifications') }}</router-link>
         <button type="button" class="ghost" @click="doLogout">{{ t('nav.logout') }}</button>
         <span class="langs">
@@ -88,10 +97,12 @@ function doLogout() {
   text-transform: uppercase;
 }
 .mark {
-  width: 2.15rem; height: 2.15rem; border-radius: 11px; display: grid; place-items: center;
-  font-size: .68rem; font-weight: 800;
-  background: linear-gradient(145deg, #c5dcea, #6a9eb8); color: #1e3a4a;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.5);
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 11px;
+  display: block;
+  flex-shrink: 0;
+  box-shadow: 0 1px 2px rgba(30, 58, 74, .12);
 }
 nav { display: flex; gap: .25rem; align-items: center; flex-wrap: wrap; }
 nav a {

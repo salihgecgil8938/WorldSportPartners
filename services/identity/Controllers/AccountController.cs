@@ -152,19 +152,9 @@ public class AccountController : ControllerBase
             return StatusCode(502, new { message = "Could not create athlete profile. Registration rolled back.", detail = ex.Message });
         }
 
-        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-        var webBase = _configuration["Web:PublicBaseUrl"] ?? "http://localhost:5173";
-        var link = $"{webBase}/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={encoded}";
-
-        var html = $"""
-            <p>Welcome to Table Tennis Community / Table Tennis Community'e hoş geldiniz.</p>
-            <p><a href="{HtmlEncoder.Default.Encode(link)}">Confirm email / E-postayı doğrula</a></p>
-            """;
-
         try
         {
-            await _emailSender.SendAsync(user.Email!, "Confirm your email / E-posta onayı", html, ct);
+            await SendConfirmationEmailAsync(user, ct);
         }
         catch (Exception ex)
         {
@@ -172,6 +162,98 @@ public class AccountController : ControllerBase
         }
 
         return Ok(new { message = "Registered. Check email to confirm.", userId = user.Id });
+    }
+
+    private string IdentityPublicBase()
+    {
+        var issuer = (_configuration["Auth:Issuer"] ?? "").Trim().TrimEnd('/');
+        if (!string.IsNullOrWhiteSpace(issuer)) return issuer;
+        return $"{Request.Scheme}://{Request.Host}";
+    }
+
+    private string WebPublicBase() =>
+        (_configuration["Web:PublicBaseUrl"] ?? "http://localhost:5173").Trim().TrimEnd('/');
+
+    private async Task SendConfirmationEmailAsync(ApplicationUser user, CancellationToken ct)
+    {
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        // Point at Identity (server-side GET) so Hotmail/Outlook Safe Links and clients
+        // that strip SPA JS still confirm without relying on ephemeral browser CORS.
+        var link =
+            $"{IdentityPublicBase()}/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(encoded)}";
+
+        var html = $"""
+            <p>Welcome to Table Tennis Community / Masa Tenisi Camiası'na hoş geldiniz.</p>
+            <p><a href="{HtmlEncoder.Default.Encode(link)}">Confirm email / E-postayı doğrula</a></p>
+            <p style="word-break:break-all;font-size:12px;color:#666">{HtmlEncoder.Default.Encode(link)}</p>
+            """;
+
+        await _emailSender.SendAsync(user.Email!, "Confirm your email / E-posta onayı", html, ct);
+    }
+
+    private static string NormalizeToken(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        // Hotmail/Outlook sometimes inject whitespace or turn '+' into space in query values.
+        return new string(raw.Where(c => !char.IsWhiteSpace(c)).ToArray());
+    }
+
+    private static bool TryDecodeToken(string encoded, out string token, out string? error)
+    {
+        token = string.Empty;
+        error = null;
+        var cleaned = NormalizeToken(encoded);
+        if (cleaned.Length == 0)
+        {
+            error = "Missing token.";
+            return false;
+        }
+
+        try
+        {
+            token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(cleaned));
+            return true;
+        }
+        catch (Exception)
+        {
+            try
+            {
+                var unescaped = Uri.UnescapeDataString(cleaned);
+                token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(NormalizeToken(unescaped)));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                error = $"Invalid token encoding: {ex.Message}";
+                return false;
+            }
+        }
+    }
+
+    private async Task<(bool ok, string message)> ConfirmEmailCoreAsync(string? userId, string? encodedToken)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(encodedToken))
+            return (false, "User id and token are required.");
+
+        var user = await _userManager.FindByIdAsync(userId.Trim());
+        if (user is null) return (false, "User not found.");
+
+        if (await _userManager.IsEmailConfirmedAsync(user))
+            return (true, "Email already confirmed.");
+
+        if (!TryDecodeToken(encodedToken, out var token, out var decodeError))
+            return (false, decodeError ?? "Invalid token.");
+
+        var result = await _userManager.ConfirmEmailAsync(user, token);
+        if (result.Succeeded) return (true, "Email confirmed.");
+
+        // Token may already have been consumed by a Safe Links prefetch — re-check.
+        if (await _userManager.IsEmailConfirmedAsync(user))
+            return (true, "Email already confirmed.");
+
+        var detail = string.Join(" ", result.Errors.Select(e => e.Description));
+        return (false, string.IsNullOrWhiteSpace(detail) ? "Confirmation failed." : detail);
     }
 
     private async Task BootstrapProfileAsync(ApplicationUser user, RegisterDto dto, string about, CancellationToken ct)
@@ -219,21 +301,67 @@ public class AccountController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Email clients / Safe Links hit this GET. Confirms server-side then redirects to the SPA.
+    /// </summary>
+    [HttpGet("confirm-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ConfirmEmailGet([FromQuery] string? userId, [FromQuery] string? token)
+    {
+        var (ok, message) = await ConfirmEmailCoreAsync(userId, token);
+        var web = WebPublicBase();
+        var status = ok ? "ok" : "fail";
+        var url =
+            $"{web}/confirm-email?status={Uri.EscapeDataString(status)}&message={Uri.EscapeDataString(message)}";
+        if (!ok)
+            _logger.LogWarning("Email confirmation GET failed for {UserId}: {Message}", userId, message);
+        return Redirect(url);
+    }
+
     [HttpPost("confirm-email")]
     [AllowAnonymous]
     public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailDto dto)
     {
-        var user = await _userManager.FindByIdAsync(dto.UserId);
-        if (user is null) return NotFound();
-
-        var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(dto.Token));
-        var result = await _userManager.ConfirmEmailAsync(user, token);
-        if (!result.Succeeded)
+        var (ok, message) = await ConfirmEmailCoreAsync(dto.UserId, dto.Token);
+        if (!ok)
         {
-            return BadRequest(new { message = "Confirmation failed.", errors = result.Errors.Select(e => e.Description) });
+            _logger.LogWarning("Email confirmation POST failed for {UserId}: {Message}", dto.UserId, message);
+            return BadRequest(new { message });
         }
 
-        return Ok(new { message = "Email confirmed." });
+        return Ok(new { message });
+    }
+
+    /// <summary>
+    /// Resend confirmation mail (captcha required). Always returns a generic message.
+    /// </summary>
+    [HttpPost("resend-confirmation")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResendConfirmation([FromBody] ResendConfirmationDto dto, CancellationToken ct)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
+            return BadRequest(new { message = "Captcha validation failed." });
+
+        var email = (dto.Email ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(email))
+            return BadRequest(new { message = "Email required." });
+
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is not null && !await _userManager.IsEmailConfirmedAsync(user))
+        {
+            try
+            {
+                await SendConfirmationEmailAsync(user, ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Resend confirmation failed for {Email}", email);
+                return StatusCode(502, new { message = "Could not send confirmation email." });
+            }
+        }
+
+        return Ok(new { message = "If an unconfirmed account exists for that email, a new link was sent." });
     }
 
     /// <summary>
@@ -484,6 +612,7 @@ public record RegisterDto(
     string? CoachHourlyCurrency = null);
 
 public record ConfirmEmailDto(string UserId, string Token);
+public record ResendConfirmationDto(string Email, string? CaptchaToken);
 public record ForgotPasswordDto(string Email, string? CaptchaToken);
 public record ResetPasswordDto(string UserId, string Token, string NewPassword);
 public record AdminSetPasswordDto(string UserId, string NewPassword);

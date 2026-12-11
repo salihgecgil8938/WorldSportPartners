@@ -3,13 +3,15 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import SearchableSelect from '../components/SearchableSelect.vue'
+import SearchableMultiSelect from '../components/SearchableMultiSelect.vue'
 
 const { t, locale } = useI18n()
 const title = ref('')
 const body = ref('')
 const href = ref('/requests')
-const targetMode = ref<'user' | 'sport' | 'location'>('sport')
-const userProfileId = ref('')
+const targetMode = ref<'user' | 'type' | 'sport' | 'location'>('type')
+const userProfileIds = ref<string[]>([])
+const userType = ref<'all' | 'athlete' | 'coach' | 'both'>('all')
 const sportId = ref('')
 const countryId = ref('')
 const cityId = ref('')
@@ -20,15 +22,35 @@ const cities = ref<any[]>([])
 const message = ref('')
 const error = ref('')
 const sending = ref(false)
+const loadingUsers = ref(false)
 
 const locName = (l: any) => (locale.value === 'tr' ? l.nameTr : l.nameEn)
+
+async function loadAllUsers() {
+  loadingUsers.value = true
+  try {
+    const pageSize = 100
+    let page = 1
+    let totalPages = 1
+    const all: any[] = []
+    while (page <= totalPages) {
+      const data = await api<any>(`/api/admin/users?page=${page}&pageSize=${pageSize}&active=true`)
+      all.push(...(data.items || []))
+      totalPages = data.totalPages || 1
+      page++
+      if (page > 50) break
+    }
+    users.value = all
+  } finally {
+    loadingUsers.value = false
+  }
+}
 
 onMounted(async () => {
   sports.value = await api('/api/sports')
   countries.value = await api('/api/locations?level=0')
   if (sports.value[0]) sportId.value = sports.value[0].id
-  const userPage = await api<any>('/api/admin/users?page=1&pageSize=100')
-  users.value = userPage.items || []
+  await loadAllUsers()
 })
 
 watch(countryId, async (id) => {
@@ -39,6 +61,14 @@ watch(countryId, async (id) => {
 async function send() {
   error.value = ''
   message.value = ''
+  if (targetMode.value === 'user' && userProfileIds.value.length === 0) {
+    error.value = t('notifications.pickUsersRequired')
+    return
+  }
+  if (targetMode.value === 'location' && !countryId.value && !cityId.value) {
+    error.value = t('notifications.pickCountry')
+    return
+  }
   sending.value = true
   try {
     const payload: Record<string, unknown> = {
@@ -46,10 +76,13 @@ async function send() {
       body: body.value,
       href: href.value || null,
       userProfileId: null,
+      userProfileIds: null,
+      userType: null,
       sportId: null,
       locationId: null,
     }
-    if (targetMode.value === 'user') payload.userProfileId = userProfileId.value || null
+    if (targetMode.value === 'user') payload.userProfileIds = userProfileIds.value
+    if (targetMode.value === 'type') payload.userType = userType.value
     if (targetMode.value === 'sport') payload.sportId = sportId.value || null
     if (targetMode.value === 'location') payload.locationId = cityId.value || countryId.value || null
 
@@ -60,6 +93,7 @@ async function send() {
     message.value = t('notifications.sent', { count: res.sent })
     title.value = ''
     body.value = ''
+    if (targetMode.value === 'user') userProfileIds.value = []
   } catch (e: any) {
     error.value = e.message
   } finally {
@@ -67,10 +101,16 @@ async function send() {
   }
 }
 
-const userOptions = computed(() => [
-  { label: t('notifications.pickUser'), value: '' },
-  ...users.value.map((u) => ({ label: `${u.displayName} · ${u.email}`, value: u.id })),
-])
+const userOptions = computed(() =>
+  users.value.map((u) => {
+    const bits = [u.displayName, u.email].filter(Boolean)
+    const roles: string[] = []
+    if (u.isCoach) roles.push(t('users.coach'))
+    if (u.isAthlete) roles.push(t('users.athlete'))
+    const roleBit = roles.length ? ` · ${roles.join('+')}` : ''
+    return { label: `${bits.join(' · ')}${roleBit}`, value: String(u.id) }
+  }),
+)
 const sportOptions = computed(() => sports.value.map((s) => ({ label: s.name, value: s.id })))
 const countryOptions = computed(() => [
   { label: t('notifications.pickCountry'), value: '' },
@@ -79,6 +119,12 @@ const countryOptions = computed(() => [
 const cityOptions = computed(() => [
   { label: t('notifications.allCities'), value: '' },
   ...cities.value.map((c) => ({ label: locName(c), value: c.id })),
+])
+const typeOptions = computed(() => [
+  { label: t('notifications.typeAll'), value: 'all' },
+  { label: t('users.athlete'), value: 'athlete' },
+  { label: t('users.coach'), value: 'coach' },
+  { label: t('users.both'), value: 'both' },
 ])
 </script>
 
@@ -106,12 +152,25 @@ const cityOptions = computed(() => [
         <legend>{{ t('notifications.target') }}</legend>
         <div class="modes">
           <label><input v-model="targetMode" type="radio" value="user" /> {{ t('notifications.byUser') }}</label>
+          <label><input v-model="targetMode" type="radio" value="type" /> {{ t('notifications.byType') }}</label>
           <label><input v-model="targetMode" type="radio" value="sport" /> {{ t('notifications.bySport') }}</label>
           <label><input v-model="targetMode" type="radio" value="location" /> {{ t('notifications.byLocation') }}</label>
         </div>
 
-        <label v-if="targetMode === 'user'" class="field">{{ t('nav.users') }}
-          <SearchableSelect v-model="userProfileId" :options="userOptions" :placeholder="t('notifications.pickUser')" />
+        <div v-if="targetMode === 'user'" class="field">
+          <span>{{ t('notifications.users') }}
+            <span v-if="userProfileIds.length" class="hint">· {{ t('notifications.usersSelected', { n: userProfileIds.length }) }}</span>
+          </span>
+          <SearchableMultiSelect
+            v-model="userProfileIds"
+            :options="userOptions"
+            :placeholder="loadingUsers ? t('common.loading') : t('notifications.pickUsers')"
+            :disabled="loadingUsers"
+          />
+        </div>
+
+        <label v-if="targetMode === 'type'" class="field">{{ t('notifications.userType') }}
+          <SearchableSelect v-model="userType" :options="typeOptions" :filter="false" />
         </label>
 
         <label v-if="targetMode === 'sport'" class="field">{{ t('nav.sports') }}
@@ -156,6 +215,7 @@ h1 { margin: 0 0 .35rem; font-family: var(--font-display); font-size: 1.7rem; }
   background: #fff;
   color: var(--adm-ink);
 }
+.hint { font-weight: 400; opacity: .85; }
 .target {
   border: 1px solid rgba(106,158,184,.16);
   border-radius: 12px;
