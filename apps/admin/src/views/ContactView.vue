@@ -72,6 +72,21 @@ function toggleOne(id: string, ev: Event) {
   else selected.value = selected.value.filter((x) => x !== id)
 }
 
+function applyLocalRead(ids: string[]) {
+  const idSet = new Set(ids)
+  let newlyRead = 0
+  for (const row of items.value) {
+    if (!idSet.has(row.id) || row.isRead) continue
+    row.isRead = true
+    row.readAt = new Date().toISOString()
+    newlyRead++
+  }
+  if (newlyRead > 0) unread.value = Math.max(0, unread.value - newlyRead)
+  if (detail.value && idSet.has(detail.value.id) && !detail.value.isRead) {
+    detail.value = { ...detail.value, isRead: true, readAt: new Date().toISOString() }
+  }
+}
+
 async function markSelected() {
   if (!selected.value.length) return
   error.value = ''
@@ -96,6 +111,32 @@ async function markAll() {
     await load()
   } catch (e: any) {
     error.value = e.message
+  }
+}
+
+async function openDetail(row: any) {
+  detail.value = row
+  if (row.isRead) return
+  error.value = ''
+  try {
+    await api('/api/admin/contact/mark-read', {
+      method: 'POST',
+      body: JSON.stringify({ ids: [row.id] }),
+    })
+    applyLocalRead([row.id])
+    // Unread filter: leave row visible while detail is open; refresh on close.
+  } catch (e: any) {
+    error.value = e.message
+  }
+}
+
+function closeDetail() {
+  const wasUnreadFilter = status.value === 'unread'
+  const id = detail.value?.id
+  detail.value = null
+  if (wasUnreadFilter && id) {
+    // Drop just-read rows from the unread list after closing.
+    load()
   }
 }
 
@@ -186,7 +227,7 @@ function formatWhen(iso: string) {
               </span>
             </td>
             <td>
-              <button class="adm-btn ghost" type="button" @click="detail = row">{{ t('contact.view') }}</button>
+              <button class="adm-btn ghost" type="button" @click="openDetail(row)">{{ t('contact.view') }}</button>
             </td>
           </tr>
           <tr v-if="!items.length && !loading">
@@ -196,13 +237,16 @@ function formatWhen(iso: string) {
       </table>
     </div>
 
-    <div v-if="detail" class="modal-backdrop" @click.self="detail = null">
+    <div v-if="detail" class="modal-backdrop" @click.self="closeDetail">
       <div class="modal" role="dialog" aria-modal="true">
         <header class="modal-head">
           <h2>{{ detail.subject }}</h2>
-          <button class="adm-btn ghost" type="button" @click="detail = null">×</button>
+          <button class="adm-btn ghost" type="button" @click="closeDetail">×</button>
         </header>
-        <p class="adm-muted">{{ kindLabel(detail.kind) }} · {{ formatWhen(detail.createdAt) }}</p>
+        <p class="adm-muted">
+          {{ kindLabel(detail.kind) }} · {{ formatWhen(detail.createdAt) }}
+          · {{ detail.isRead ? t('contact.read') : t('contact.unread') }}
+        </p>
         <p><strong>{{ detail.fullName }}</strong> · {{ detail.email }}</p>
         <p v-if="detail.phone" class="adm-muted">{{ detail.phone }}</p>
         <p class="body">{{ detail.message }}</p>
