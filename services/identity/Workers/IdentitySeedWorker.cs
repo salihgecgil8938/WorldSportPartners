@@ -146,6 +146,17 @@ public class IdentitySeedWorker : IHostedService
                 };
                 await userManager.CreateAsync(admin, adminPassword);
             }
+            else
+            {
+                // Keep bootstrap password in sync with Seed:AdminPassword (Fly secret).
+                var reset = await userManager.GeneratePasswordResetTokenAsync(admin);
+                await userManager.ResetPasswordAsync(admin, reset, adminPassword);
+                if (!admin.EmailConfirmed)
+                {
+                    admin.EmailConfirmed = true;
+                    await userManager.UpdateAsync(admin);
+                }
+            }
 
             if (!await userManager.IsInRoleAsync(admin, "Admin"))
                 await userManager.AddToRoleAsync(admin, "Admin");
