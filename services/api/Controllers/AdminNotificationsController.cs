@@ -8,7 +8,7 @@ using WorldSportPartners.Infrastructure.Services;
 namespace WorldSportPartners.Api.Controllers;
 
 /// <summary>
-/// Admin broadcast notifications — target a user, sport, or location tree (country/city).
+/// Admin broadcast notifications — target users (one or many), user type, sport, or location tree.
 /// </summary>
 [ApiController]
 [Authorize(Roles = "Admin")]
@@ -48,30 +48,64 @@ public class AdminNotificationsController : ControllerBase
 
     private async Task<List<Guid>> ResolveTargetsAsync(AdminNotificationDto dto, CancellationToken ct)
     {
-        if (dto.UserProfileId.HasValue)
+        var explicitIds = new HashSet<Guid>();
+        if (dto.UserProfileIds is { Count: > 0 })
         {
-            var exists = await _db.UserProfiles.AsNoTracking()
-                .AnyAsync(u => u.Id == dto.UserProfileId.Value && u.IsActive, ct);
-            return exists ? [dto.UserProfileId.Value] : [];
+            foreach (var id in dto.UserProfileIds)
+                explicitIds.Add(id);
         }
+        if (dto.UserProfileId.HasValue)
+            explicitIds.Add(dto.UserProfileId.Value);
+
+        if (explicitIds.Count > 0)
+        {
+            return await _db.UserProfiles.AsNoTracking()
+                .Where(u => explicitIds.Contains(u.Id) && u.IsActive)
+                .Select(u => u.Id)
+                .ToListAsync(ct);
+        }
+
+        var hasUserType = !string.IsNullOrWhiteSpace(dto.UserType);
+        var hasSport = dto.SportId.HasValue;
+        var hasLocation = dto.LocationId.HasValue;
+        if (!hasUserType && !hasSport && !hasLocation)
+            return [];
 
         var q = _db.UserProfiles.AsNoTracking().Where(u => u.IsActive);
 
-        if (dto.SportId.HasValue)
+        if (hasUserType)
         {
-            q = q.Where(u => u.SportProfiles.Any(sp => sp.SportId == dto.SportId.Value));
+            switch (dto.UserType!.Trim().ToLowerInvariant())
+            {
+                case "coach":
+                    q = q.Where(u => u.IsCoach && !u.IsAthlete);
+                    break;
+                case "athlete":
+                    q = q.Where(u => u.IsAthlete && !u.IsCoach);
+                    break;
+                case "both":
+                    q = q.Where(u => u.IsCoach && u.IsAthlete);
+                    break;
+                case "all":
+                    // every active profile
+                    break;
+                default:
+                    return [];
+            }
         }
 
-        if (dto.LocationId.HasValue)
+        if (hasSport)
         {
-            var locationIds = await ExpandLocationTree(dto.LocationId.Value, ct);
+            q = q.Where(u => u.SportProfiles.Any(sp => sp.SportId == dto.SportId!.Value));
+        }
+
+        if (hasLocation)
+        {
+            var locationIds = await ExpandLocationTree(dto.LocationId!.Value, ct);
             q = q.Where(u =>
                 (u.LocationId != null && locationIds.Contains(u.LocationId.Value))
                 || u.Availabilities.Any(a => locationIds.Contains(a.LocationId)));
         }
-
-        if (!dto.SportId.HasValue && !dto.LocationId.HasValue && !dto.UserProfileId.HasValue)
-            return [];
 
         return await q.Select(u => u.Id).Distinct().ToListAsync(ct);
     }
@@ -93,5 +127,7 @@ public record AdminNotificationDto(
     string Body,
     string? Href,
     Guid? UserProfileId,
+    List<Guid>? UserProfileIds,
+    string? UserType,
     Guid? SportId,
     Guid? LocationId);
