@@ -139,9 +139,107 @@ public class FeedController : ControllerBase
 
         return Ok(unique);
     }
+
+    /// <summary>
+    /// Home highlights: latest athletes/coaches and top-rated athletes/coaches (default take=5).
+    /// </summary>
+    [HttpGet("highlights")]
+    [AllowAnonymous]
+    public async Task<ActionResult<object>> Highlights(
+        [FromQuery] int take = 5,
+        CancellationToken ct = default)
+    {
+        if (take < 1) take = 5;
+        if (take > 20) take = 20;
+
+        var baseQuery = _db.UserProfiles.AsNoTracking()
+            .Where(u => u.IsActive && !u.IsAdmin && u.DeletedAt == null);
+
+        var latestAthletes = await ProjectMembers(
+            baseQuery.Where(u => u.IsAthlete)
+                .OrderByDescending(u => u.CreatedAt)
+                .Take(take),
+            ct);
+
+        var latestCoaches = await ProjectMembers(
+            baseQuery.Where(u => u.IsCoach)
+                .OrderByDescending(u => u.CreatedAt)
+                .Take(take),
+            ct);
+
+        var topAthletes = await ProjectMembers(
+            baseQuery.Where(u => u.IsAthlete && u.RatingCount > 0)
+                .OrderByDescending(u => u.OverallRating)
+                .ThenByDescending(u => u.RatingCount)
+                .ThenBy(u => u.DisplayName)
+                .Take(take),
+            ct);
+
+        var topCoaches = await ProjectMembers(
+            baseQuery.Where(u => u.IsCoach && u.RatingCount > 0)
+                .OrderByDescending(u => u.OverallRating)
+                .ThenByDescending(u => u.RatingCount)
+                .ThenBy(u => u.DisplayName)
+                .Take(take),
+            ct);
+
+        return Ok(new
+        {
+            latestAthletes,
+            latestCoaches,
+            topAthletes,
+            topCoaches,
+        });
+    }
+
+    private static async Task<List<HomeMemberDto>> ProjectMembers(
+        IQueryable<Domain.Entities.UserProfile> query,
+        CancellationToken ct)
+    {
+        return await query
+            .Select(u => new HomeMemberDto(
+                u.Id,
+                u.DisplayName,
+                u.IsAthlete,
+                u.IsCoach,
+                u.OverallRating,
+                u.RatingCount,
+                u.CoachHourlyRate,
+                u.CoachHourlyCurrency,
+                u.CreatedAt,
+                u.Location == null
+                    ? null
+                    : new FeedLocationDto(
+                        u.Location.Id,
+                        u.Location.NameEn,
+                        u.Location.NameTr,
+                        u.Location.Code,
+                        u.Location.Level),
+                u.SportProfiles
+                    .Select(sp => sp.Sport!.Name)
+                    .FirstOrDefault(),
+                u.SportProfiles
+                    .Select(sp => sp.Level)
+                    .FirstOrDefault()))
+            .ToListAsync(ct);
+    }
 }
 
 public record FeedLocationDto(Guid Id, string NameEn, string NameTr, string Code, int Level);
+
+public record HomeMemberDto(
+    Guid Id,
+    string DisplayName,
+    bool IsAthlete,
+    bool IsCoach,
+    double OverallRating,
+    int RatingCount,
+    decimal? CoachHourlyRate,
+    string? CoachHourlyCurrency,
+    DateTimeOffset CreatedAt,
+    FeedLocationDto? Location,
+    string? SportName,
+    string? Level);
 
 public record RecentSeekerDto(
     Guid Id,

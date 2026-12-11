@@ -8,7 +8,12 @@ import ContactFormModal from '../components/ContactFormModal.vue'
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const stats = ref({ athletes: 0, countries: 0, cities: 0, sports: 0, partnerships: 0 })
-const feed = ref<any[]>([])
+const highlights = ref({
+  latestAthletes: [] as any[],
+  latestCoaches: [] as any[],
+  topAthletes: [] as any[],
+  topCoaches: [] as any[],
+})
 const contactOpen = ref(false)
 
 const locName = (l: any) => {
@@ -18,13 +23,20 @@ const locName = (l: any) => {
 
 const formatWhen = (iso: string) => {
   try {
-    return new Date(iso).toLocaleString(locale.value === 'tr' ? 'tr-TR' : 'en-GB', {
+    return new Date(iso).toLocaleDateString(locale.value === 'tr' ? 'tr-TR' : 'en-GB', {
       dateStyle: 'medium',
-      timeStyle: 'short',
     })
   } catch {
     return iso
   }
+}
+
+const formatRating = (n: number) => {
+  const v = Number(n) || 0
+  return v.toLocaleString(locale.value === 'tr' ? 'tr-TR' : 'en-GB', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
 }
 
 onMounted(async () => {
@@ -34,9 +46,15 @@ onMounted(async () => {
     /* keep zeros */
   }
   try {
-    feed.value = await api('/api/feed/recent-seekers?take=8')
+    const data = await api<any>('/api/feed/highlights?take=5')
+    highlights.value = {
+      latestAthletes: data.latestAthletes || [],
+      latestCoaches: data.latestCoaches || [],
+      topAthletes: data.topAthletes || [],
+      topCoaches: data.topCoaches || [],
+    }
   } catch {
-    feed.value = []
+    /* keep empty */
   }
 })
 </script>
@@ -94,30 +112,84 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section class="feed-wrap" :aria-label="t('home.feedTitle')">
-      <div class="feed-inner wsp-rise">
+    <section class="highlights" :aria-label="t('home.highlightsTitle')">
+      <div class="highlights-inner wsp-rise">
         <header class="section-head">
           <div>
-            <h2>{{ t('home.feedTitle') }}</h2>
-            <p>{{ t('home.feedSub') }}</p>
+            <h2>{{ t('home.highlightsTitle') }}</h2>
+            <p>{{ t('home.highlightsSub') }}</p>
           </div>
           <router-link v-if="auth.isAuthenticated" class="text-link" to="/search">{{ t('home.ctaSearch') }}</router-link>
+          <router-link v-else class="text-link" to="/register">{{ t('nav.register') }}</router-link>
         </header>
-        <ul v-if="feed.length" class="feed-list">
-          <li v-for="item in feed" :key="`${item.kind}-${item.id}`">
-            <div class="feed-main">
-              <strong>{{ item.displayName }}</strong>
-              <span class="kind">{{ item.kind === 'availability' ? t('home.feedAvailability') : t('home.feedRequest') }}</span>
-            </div>
-            <p class="feed-meta">
-              <span>{{ item.sportName }}</span>
-              <span v-if="item.level">· {{ t('home.feedLevel') }} {{ item.level }}</span>
-              <span v-if="locName(item.location)">· {{ locName(item.location) }}</span>
-            </p>
-            <time :datetime="item.createdAt">{{ formatWhen(item.createdAt) }}</time>
-          </li>
-        </ul>
-        <p v-else class="empty">{{ t('home.feedEmpty') }}</p>
+
+        <div class="boards">
+          <article class="board">
+            <h3>{{ t('home.latestAthletes') }}</h3>
+            <ol v-if="highlights.latestAthletes.length">
+              <li v-for="(m, i) in highlights.latestAthletes" :key="`la-${m.id}`">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="who">
+                  <strong>{{ m.displayName }}</strong>
+                  <p>
+                    <span v-if="locName(m.location)">{{ locName(m.location) }}</span>
+                    <span v-if="m.level"> · {{ t('home.feedLevel') }} {{ m.level }}</span>
+                  </p>
+                </div>
+                <time :datetime="m.createdAt">{{ formatWhen(m.createdAt) }}</time>
+              </li>
+            </ol>
+            <p v-else class="empty">{{ t('home.listEmpty') }}</p>
+          </article>
+
+          <article class="board">
+            <h3>{{ t('home.latestCoaches') }}</h3>
+            <ol v-if="highlights.latestCoaches.length">
+              <li v-for="(m, i) in highlights.latestCoaches" :key="`lc-${m.id}`">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="who">
+                  <strong>{{ m.displayName }}</strong>
+                  <p>
+                    <span v-if="locName(m.location)">{{ locName(m.location) }}</span>
+                    <span v-if="m.level"> · {{ t('home.feedLevel') }} {{ m.level }}</span>
+                  </p>
+                </div>
+                <time :datetime="m.createdAt">{{ formatWhen(m.createdAt) }}</time>
+              </li>
+            </ol>
+            <p v-else class="empty">{{ t('home.listEmpty') }}</p>
+          </article>
+
+          <article class="board">
+            <h3>{{ t('home.topAthletes') }}</h3>
+            <ol v-if="highlights.topAthletes.length">
+              <li v-for="(m, i) in highlights.topAthletes" :key="`ta-${m.id}`">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="who">
+                  <strong>{{ m.displayName }}</strong>
+                  <p>{{ t('home.ratingsCount', { n: m.ratingCount }) }}</p>
+                </div>
+                <span class="score" :title="t('home.rating')">{{ formatRating(m.overallRating) }}</span>
+              </li>
+            </ol>
+            <p v-else class="empty">{{ t('home.listEmpty') }}</p>
+          </article>
+
+          <article class="board">
+            <h3>{{ t('home.topCoaches') }}</h3>
+            <ol v-if="highlights.topCoaches.length">
+              <li v-for="(m, i) in highlights.topCoaches" :key="`tc-${m.id}`">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="who">
+                  <strong>{{ m.displayName }}</strong>
+                  <p>{{ t('home.ratingsCount', { n: m.ratingCount }) }}</p>
+                </div>
+                <span class="score" :title="t('home.rating')">{{ formatRating(m.overallRating) }}</span>
+              </li>
+            </ol>
+            <p v-else class="empty">{{ t('home.listEmpty') }}</p>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -318,14 +390,14 @@ h1 {
   line-height: 1.1;
 }
 
-.feed-wrap {
+.highlights {
   padding: clamp(1.8rem, 4vw, 2.8rem) clamp(1.15rem, 3vw, 1.7rem);
 }
-.feed-inner {
+.highlights-inner {
   max-width: 1120px;
   margin: 0 auto;
   display: grid;
-  gap: 1.1rem;
+  gap: 1.25rem;
 }
 .section-head {
   display: flex;
@@ -352,65 +424,67 @@ h1 {
   white-space: nowrap;
 }
 .text-link:hover { text-decoration: underline; }
-.feed-list {
+.boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem 1.4rem;
+}
+.board h3 {
+  margin: 0 0 .65rem;
+  font-size: .95rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--wsp-accent-ink);
+}
+.board ol {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 0;
   border-top: 1px solid rgba(45, 78, 72, .1);
 }
-.feed-list li {
+.board li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: .35rem 1rem;
-  padding: .95rem 0;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  gap: .55rem .7rem;
+  align-items: center;
+  padding: .7rem 0;
   border-bottom: 1px solid rgba(45, 78, 72, .1);
-  align-items: start;
-  animation: rowIn .45s var(--ease-out) both;
 }
-.feed-list li:nth-child(2) { animation-delay: .04s; }
-.feed-list li:nth-child(3) { animation-delay: .08s; }
-.feed-list li:nth-child(4) { animation-delay: .12s; }
-@keyframes rowIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-.feed-main {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .45rem .65rem;
-  align-items: baseline;
-}
-.feed-main strong { font-size: 1.02rem; }
-.kind {
-  font-size: .78rem;
-  font-weight: 650;
-  letter-spacing: .03em;
-  text-transform: uppercase;
+.rank {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
   color: var(--wsp-accent-strong);
 }
-.feed-meta {
-  grid-column: 1;
-  margin: 0;
-  color: var(--wsp-muted);
-  font-size: .92rem;
+.who strong {
+  display: block;
+  font-size: .98rem;
+  line-height: 1.25;
 }
-.feed-list time {
-  grid-column: 2;
-  grid-row: 1 / span 2;
+.who p {
+  margin: .2rem 0 0;
   color: var(--wsp-muted);
   font-size: .84rem;
-  font-weight: 500;
+  line-height: 1.35;
+}
+.board time,
+.score {
+  color: var(--wsp-muted);
+  font-size: .86rem;
+  font-weight: 600;
   white-space: nowrap;
-  padding-top: .15rem;
+}
+.score {
+  color: var(--wsp-accent-strong);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
 }
 .empty {
   margin: 0;
   color: var(--wsp-muted);
-  padding: 1rem 0;
+  padding: .85rem 0;
+  font-size: .92rem;
 }
-
 .moment {
   position: relative;
   min-height: clamp(280px, 46vw, 400px);
@@ -531,22 +605,15 @@ h1 {
   .hero { min-height: clamp(500px, 90vh, 680px); }
   .network-inner { grid-template-columns: 1fr; }
   .contact-inner { grid-template-columns: 1fr; }
+  .boards { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .brand-line { flex-wrap: wrap; }
   .brand-name { white-space: normal; }
   .stat-strip { gap: .75rem; }
-  .feed-list li {
-    grid-template-columns: 1fr;
-  }
-  .feed-list time {
-    grid-column: 1;
-    grid-row: auto;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-media { animation: none; }
-  .feed-list li { animation: none; }
   .ig { transition: none; }
 }
 </style>
