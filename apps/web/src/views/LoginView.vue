@@ -67,6 +67,9 @@ async function submit() {
         </p>
         <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" :data-callback="callbackName" />
         <p v-if="error" class="wsp-err">{{ error }}</p>
+        <p v-if="error === t('auth.emailNotConfirmed')" class="forgot">
+          <router-link to="/confirm-email?status=fail">{{ t('auth.resendConfirm') }}</router-link>
+        </p>
         <button class="wsp-btn wide" type="submit" :disabled="loading">{{ t('auth.loginCta') }}</button>
         <p class="switch wsp-muted">
           <router-link to="/register">{{ t('nav.register') }}</router-link>

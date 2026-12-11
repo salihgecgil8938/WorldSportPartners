@@ -1,3 +1,6 @@
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Identity.Data;
@@ -6,6 +9,14 @@ using WorldSportPartners.Identity.Workers;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Fly / reverse proxies terminate TLS; OpenIddict discovery must advertise https:// endpoints.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Port=5432;Database=worldsportpartners_identity;Username=postgres;Password=postgres";
@@ -21,6 +32,11 @@ builder.Services.AddDbContext<IdentityDbContext>(options =>
     options.UseNpgsql(connectionString);
     options.UseOpenIddict();
 });
+
+// Persist Identity email/password tokens across Fly auto-stop restarts.
+builder.Services.AddDataProtection()
+    .PersistKeysToDbContext<IdentityDbContext>()
+    .SetApplicationName("TableTennisCommunity.Identity");
 
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -63,8 +79,21 @@ builder.Services.AddOpenIddict()
 
         options.RegisterScopes(Scopes.Email, Scopes.Profile, Scopes.Roles, "api");
 
-        options.AddDevelopmentEncryptionCertificate()
-               .AddDevelopmentSigningCertificate();
+        // Prefer persisted PFX from secrets (Fly auto-stop otherwise regenerates development certs
+        // and access tokens stop validating with "The signature key was not found").
+        var signingPfx = builder.Configuration["Auth:SigningCertificate"];
+        var encryptionPfx = builder.Configuration["Auth:EncryptionCertificate"];
+        var certPassword = builder.Configuration["Auth:CertificatePassword"] ?? "";
+        if (!string.IsNullOrWhiteSpace(signingPfx) && !string.IsNullOrWhiteSpace(encryptionPfx))
+        {
+            options.AddSigningCertificate(LoadCertificate(signingPfx, certPassword));
+            options.AddEncryptionCertificate(LoadCertificate(encryptionPfx, certPassword));
+        }
+        else
+        {
+            options.AddDevelopmentEncryptionCertificate()
+                   .AddDevelopmentSigningCertificate();
+        }
 
         options.DisableAccessTokenEncryption();
 
@@ -100,6 +129,8 @@ if (corsOrigins.Length == 0)
         "http://127.0.0.1:5173",
         "http://localhost:5174",
         "http://127.0.0.1:5174",
+        "https://tabletenniscommunity.pages.dev",
+        "https://adm-tabletenniscommunity.pages.dev",
         "https://world-sport-partners.apps.grok.bot",
         "https://table-tennis-community.apps.grok.bot",
         "https://adm-rallymate.apps.grok.bot",
@@ -118,6 +149,7 @@ builder.Services.AddHostedService<IdentitySeedWorker>();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -126,3 +158,17 @@ app.MapGet("/health", () => Results.Ok(new { status = "healthy", service = "iden
 app.MapControllers();
 
 app.Run();
+
+static X509Certificate2 LoadCertificate(string base64OrPath, string password)
+{
+    byte[] bytes;
+    if (File.Exists(base64OrPath))
+        bytes = File.ReadAllBytes(base64OrPath);
+    else
+        bytes = Convert.FromBase64String(base64OrPath.Trim());
+
+    return new X509Certificate2(
+        bytes,
+        password,
+        X509KeyStorageFlags.EphemeralKeySet | X509KeyStorageFlags.Exportable);
+}
