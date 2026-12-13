@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<PartnerRating> PartnerRatings => Set<PartnerRating>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ContactInquiry> ContactInquiries => Set<ContactInquiry>();
+    public DbSet<UrgentPartnerPost> UrgentPartnerPosts => Set<UrgentPartnerPost>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

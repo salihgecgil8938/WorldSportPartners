@@ -397,6 +397,49 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.ToTable("training_sessions", (string)null);
                 });
 
+            modelBuilder.Entity("WorldSportPartners.Domain.Entities.UrgentPartnerPost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CityLocationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("HiddenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("PlayAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("SportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserProfileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CityLocationId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("SportId");
+
+                    b.HasIndex("UserProfileId", "CreatedAt");
+
+                    b.ToTable("urgent_partner_posts", (string)null);
+                });
+
             modelBuilder.Entity("WorldSportPartners.Domain.Entities.UserLocationAvailability", b =>
                 {
                     b.Property<Guid>("Id")
@@ -698,6 +741,33 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.Navigation("Location");
 
                     b.Navigation("PartnerRequest");
+                });
+
+            modelBuilder.Entity("WorldSportPartners.Domain.Entities.UrgentPartnerPost", b =>
+                {
+                    b.HasOne("WorldSportPartners.Domain.Entities.Location", "CityLocation")
+                        .WithMany()
+                        .HasForeignKey("CityLocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WorldSportPartners.Domain.Entities.Sport", "Sport")
+                        .WithMany()
+                        .HasForeignKey("SportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WorldSportPartners.Domain.Entities.UserProfile", "UserProfile")
+                        .WithMany()
+                        .HasForeignKey("UserProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CityLocation");
+
+                    b.Navigation("Sport");
+
+                    b.Navigation("UserProfile");
                 });
 
             modelBuilder.Entity("WorldSportPartners.Domain.Entities.UserLocationAvailability", b =>
