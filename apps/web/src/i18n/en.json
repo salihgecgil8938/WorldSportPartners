@@ -2,6 +2,63 @@
   "brand": "Table Tennis Community",
   "brandSub": "Partner / Coach",
   "tagline": "Find the right partner or coach and get on the table together",
+  "seo": {
+    "defaultTitle": "Table Tennis Community | Find a table tennis partner worldwide",
+    "pages": {
+      "home": {
+        "title": "Home",
+        "description": "Find table tennis partners and coaches worldwide with Table Tennis Community. Match by level and location, then plan training and matches together."
+      },
+      "contact": {
+        "title": "Contact",
+        "description": "Contact Table Tennis Community about advertising, partnerships, partner or coach requests."
+      },
+      "login": {
+        "title": "Sign in",
+        "description": "Sign in to Table Tennis Community and keep searching for partners and coaches."
+      },
+      "register": {
+        "title": "Join",
+        "description": "Join Table Tennis Community for free. Create your profile to find a table tennis partner or coach."
+      },
+      "forgot": {
+        "title": "Forgot password",
+        "description": "Reset your Table Tennis Community password."
+      },
+      "reset": {
+        "title": "Reset password",
+        "description": "Choose a new password for your Table Tennis Community account."
+      },
+      "confirm": {
+        "title": "Confirm email",
+        "description": "Confirm your Table Tennis Community email address."
+      },
+      "profile": {
+        "title": "Profile",
+        "description": "Manage your table tennis profile."
+      },
+      "search": {
+        "title": "Find a partner",
+        "description": "Search for table tennis partners by location and level."
+      },
+      "coaches": {
+        "title": "Coaches",
+        "description": "Discover table tennis coaches."
+      },
+      "requests": {
+        "title": "Requests",
+        "description": "Manage partner requests."
+      },
+      "sessions": {
+        "title": "Sessions",
+        "description": "View your training and matches."
+      },
+      "messages": {
+        "title": "Messages",
+        "description": "Read partner messages."
+      }
+    }
+  },
   "common": {
     "filterSelect": "Search…",
     "noFilterResults": "No matching options."

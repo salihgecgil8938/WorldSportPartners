@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /profile
+Disallow: /search
+Disallow: /coaches
+Disallow: /requests
+Disallow: /sessions
+Disallow: /messages
+Disallow: /confirm-email
+Disallow: /reset-password
+
+Sitemap: https://tabletenniscommunity.fly.dev/sitemap.xml

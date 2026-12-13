@@ -2,6 +2,63 @@
   "brand": "Masa Tenisi Camiası",
   "brandSub": "Partner / Antrenör",
   "tagline": "Doğru partneri veya antrenörü bul, birlikte masaya çık",
+  "seo": {
+    "defaultTitle": "Masa Tenisi Camiası | Dünya çapında masa tenisi partneri bul",
+    "pages": {
+      "home": {
+        "title": "Ana sayfa",
+        "description": "Masa Tenisi Camiası ile dünya çapında masa tenisi partneri ve antrenör bul. Seviye ve konuma göre eşleş, birlikte antrenman ve maç ayarla."
+      },
+      "contact": {
+        "title": "İletişim",
+        "description": "Reklam, iş birliği, partner veya antrenör talepleri için Masa Tenisi Camiası ile iletişime geç."
+      },
+      "login": {
+        "title": "Giriş",
+        "description": "Masa Tenisi Camiası hesabına giriş yap; partner ve antrenör aramaya devam et."
+      },
+      "register": {
+        "title": "Kayıt ol",
+        "description": "Masa Tenisi Camiası’na ücretsiz katıl. Masa tenisi partneri veya antrenör bulmak için profilini oluştur."
+      },
+      "forgot": {
+        "title": "Şifremi unuttum",
+        "description": "Masa Tenisi Camiası hesabın için şifre sıfırlama."
+      },
+      "reset": {
+        "title": "Şifre sıfırla",
+        "description": "Masa Tenisi Camiası hesabın için yeni şifre belirle."
+      },
+      "confirm": {
+        "title": "E-posta onayı",
+        "description": "Masa Tenisi Camiası e-posta adresini onayla."
+      },
+      "profile": {
+        "title": "Profil",
+        "description": "Masa tenisi profilini yönet."
+      },
+      "search": {
+        "title": "Partner ara",
+        "description": "Konum ve seviyeye göre masa tenisi partneri ara."
+      },
+      "coaches": {
+        "title": "Antrenörler",
+        "description": "Masa tenisi antrenörlerini keşfet."
+      },
+      "requests": {
+        "title": "İstekler",
+        "description": "Partner isteklerini yönet."
+      },
+      "sessions": {
+        "title": "Antrenmanlar",
+        "description": "Antrenman ve maçlarını gör."
+      },
+      "messages": {
+        "title": "Mesajlar",
+        "description": "Partner mesajlarını oku."
+      }
+    }
+  },
   "common": {
     "filterSelect": "Ara…",
     "noFilterResults": "Eşleşen seçenek yok."
