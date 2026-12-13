@@ -112,6 +112,17 @@ onMounted(async () => {
       </div>
     </section>
 
+    <section class="advertise" :aria-label="t('home.advertiseTitle')">
+      <div class="advertise-inner wsp-rise">
+        <div class="advertise-copy">
+          <p class="advertise-kicker">{{ t('home.advertiseKicker') }}</p>
+          <h2>{{ t('home.advertiseTitle') }}</h2>
+          <p>{{ t('home.advertiseLead') }}</p>
+        </div>
+        <router-link class="wsp-btn advertise-cta" to="/contact">{{ t('home.advertiseCta') }}</router-link>
+      </div>
+    </section>
+
     <section class="highlights" :aria-label="t('home.highlightsTitle')">
       <div class="highlights-inner wsp-rise">
         <header class="section-head">
@@ -390,6 +401,81 @@ h1 {
   line-height: 1.1;
 }
 
+.advertise {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(118deg, #1a3d38 0%, #2f6b62 42%, #3f756c 68%, #4a8a7e 100%);
+  color: #f4faf8;
+}
+.advertise::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 55% 80% at 92% 50%, rgba(142, 182, 201, .28), transparent 58%),
+    radial-gradient(ellipse 40% 70% at 8% 80%, rgba(95, 158, 148, .35), transparent 50%);
+  pointer-events: none;
+}
+.advertise-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(1.55rem, 3.6vw, 2.35rem) clamp(1.15rem, 3vw, 1.7rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.1rem 1.6rem;
+}
+.advertise-copy {
+  display: grid;
+  gap: .4rem;
+  max-width: 40rem;
+}
+.advertise-kicker {
+  margin: 0;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(214, 236, 230, .88);
+}
+.advertise-copy h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.8vw, 1.95rem);
+  letter-spacing: -.015em;
+  color: #fff;
+  line-height: 1.15;
+}
+.advertise-copy p {
+  margin: 0;
+  color: rgba(244, 250, 248, .86);
+  line-height: 1.55;
+  font-size: clamp(.95rem, 1.4vw, 1.05rem);
+  max-width: 36rem;
+}
+.advertise-cta {
+  flex: 0 0 auto;
+  background: #fff;
+  color: var(--wsp-accent-ink);
+  min-width: 9.5rem;
+  box-shadow: 0 8px 24px rgba(12, 28, 26, .18);
+  animation: advertisePulse 2.8s ease-in-out infinite;
+}
+.advertise-cta:hover {
+  background: #f0faf7;
+  color: #122824;
+}
+@keyframes advertisePulse {
+  0%, 100% { box-shadow: 0 8px 24px rgba(12, 28, 26, .18); transform: translateY(0); }
+  50% { box-shadow: 0 12px 28px rgba(12, 28, 26, .28); transform: translateY(-2px); }
+}
+
 .highlights {
   padding: clamp(1.8rem, 4vw, 2.8rem) clamp(1.15rem, 3vw, 1.7rem);
 }
@@ -606,14 +692,17 @@ h1 {
   .network-inner { grid-template-columns: 1fr; }
   .contact-inner { grid-template-columns: 1fr; }
   .boards { grid-template-columns: 1fr; }
+  .advertise-inner { align-items: flex-start; }
 }
 @media (max-width: 640px) {
   .brand-line { flex-wrap: wrap; }
   .brand-name { white-space: normal; }
   .stat-strip { gap: .75rem; }
+  .advertise-cta { width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-media { animation: none; }
   .ig { transition: none; }
+  .advertise-cta { animation: none; }
 }
 </style>

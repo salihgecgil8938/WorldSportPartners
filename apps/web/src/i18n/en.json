@@ -91,7 +91,11 @@
     "rating": "Rating",
     "ratingsCount": "{n} reviews",
     "joined": "Joined",
-    "feedLevel": "Level"
+    "feedLevel": "Level",
+    "advertiseKicker": "Ads & sponsorship",
+    "advertiseTitle": "Advertise here",
+    "advertiseLead": "Reach table tennis players and coaches worldwide — partner with our community.",
+    "advertiseCta": "Contact us"
   },
   "contact": {
     "title": "Contact & requests",
