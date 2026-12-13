@@ -131,6 +131,7 @@ if (corsOrigins.Length == 0)
         "http://127.0.0.1:5174",
         "https://tabletenniscommunity.pages.dev",
         "https://adm-tabletenniscommunity.pages.dev",
+        "https://tabletenniscommunity.fly.dev",
         "https://world-sport-partners.apps.grok.bot",
         "https://table-tennis-community.apps.grok.bot",
         "https://adm-rallymate.apps.grok.bot",
