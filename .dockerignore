@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/dist
+**/.vite
+**/bin
+**/obj
+cursor
+docs
+*.md
+apps/web/public/images/*.mp4
