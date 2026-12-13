@@ -103,8 +103,7 @@ public class AdminNotificationsController : ControllerBase
         {
             var locationIds = await ExpandLocationTree(dto.LocationId!.Value, ct);
             q = q.Where(u =>
-                (u.LocationId != null && locationIds.Contains(u.LocationId.Value))
-                || u.Availabilities.Any(a => locationIds.Contains(a.LocationId)));
+                u.LocationId != null && locationIds.Contains(u.LocationId.Value));
         }
 
         return await q.Select(u => u.Id).Distinct().ToListAsync(ct);

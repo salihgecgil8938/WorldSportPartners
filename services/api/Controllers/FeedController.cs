@@ -18,7 +18,7 @@ public class FeedController : ControllerBase
     public FeedController(AppDbContext db) => _db = db;
 
     /// <summary>
-    /// Newest partner-seeking activity first: location availabilities + outgoing partner requests.
+    /// Newest partner-seeking activity first (outgoing partner requests).
     /// At most one entry per user (the most recent activity).
     /// </summary>
     [HttpGet("recent-seekers")]
@@ -32,37 +32,6 @@ public class FeedController : ControllerBase
 
         // Pull extra rows so per-user dedupe still fills the page.
         var candidateTake = Math.Clamp(take * 6, take, 120);
-
-        var availRows = await _db.UserLocationAvailabilities.AsNoTracking()
-            .Where(a => a.UserProfile!.IsActive && !a.UserProfile.IsAdmin)
-            .OrderByDescending(a => a.CreatedAt)
-            .Take(candidateTake)
-            .Select(a => new
-            {
-                a.Id,
-                a.UserProfileId,
-                DisplayName = a.UserProfile!.DisplayName,
-                a.VenueName,
-                PreferredVenue = a.UserProfile.PreferredVenue,
-                a.FromDate,
-                a.ToDate,
-                a.Note,
-                a.CreatedAt,
-                OverallRating = a.UserProfile.OverallRating,
-                RatingCount = a.UserProfile.RatingCount,
-                LocId = a.Location!.Id,
-                LocNameEn = a.Location.NameEn,
-                LocNameTr = a.Location.NameTr,
-                LocCode = a.Location.Code,
-                LocLevel = a.Location.Level,
-                SportName = a.UserProfile.SportProfiles
-                    .Select(sp => sp.Sport!.Name)
-                    .FirstOrDefault(),
-                Level = a.UserProfile.SportProfiles
-                    .Select(sp => sp.Level)
-                    .FirstOrDefault()
-            })
-            .ToListAsync(ct);
 
         // Public feed: never expose private partner-request messages (phone/WhatsApp/etc.).
         var requestRows = await _db.PartnerRequests.AsNoTracking()
@@ -90,45 +59,19 @@ public class FeedController : ControllerBase
             })
             .ToListAsync(ct);
 
-        var feed = new List<RecentSeekerDto>(availRows.Count + requestRows.Count);
-
-        foreach (var a in availRows)
-        {
-            feed.Add(new RecentSeekerDto(
-                a.Id,
-                "availability",
-                a.UserProfileId,
-                a.DisplayName,
-                a.SportName ?? "Table Tennis",
-                a.Level,
-                a.VenueName ?? a.PreferredVenue,
-                a.FromDate,
-                a.ToDate,
-                a.Note,
-                a.LocId == default ? null : new FeedLocationDto(a.LocId, a.LocNameEn, a.LocNameTr, a.LocCode, a.LocLevel),
-                a.CreatedAt,
-                a.OverallRating,
-                a.RatingCount));
-        }
-
-        foreach (var r in requestRows)
-        {
-            feed.Add(new RecentSeekerDto(
-                r.Id,
-                "request",
-                r.ProfileId,
-                r.DisplayName,
-                r.SportName ?? "Table Tennis",
-                null,
-                r.PreferredVenue,
-                null,
-                null,
-                null, // do not publish private request notes
-                r.LocId is null ? null : new FeedLocationDto(r.LocId.Value, r.LocNameEn!, r.LocNameTr!, r.LocCode!, r.LocLevel ?? 0),
-                r.CreatedAt,
-                r.OverallRating,
-                r.RatingCount));
-        }
+        var feed = requestRows.Select(r => new RecentSeekerDto(
+            r.Id,
+            "request",
+            r.ProfileId,
+            r.DisplayName,
+            r.SportName ?? "Table Tennis",
+            null,
+            r.PreferredVenue,
+            null, // do not publish private request notes
+            r.LocId is null ? null : new FeedLocationDto(r.LocId.Value, r.LocNameEn!, r.LocNameTr!, r.LocCode!, r.LocLevel ?? 0),
+            r.CreatedAt,
+            r.OverallRating,
+            r.RatingCount)).ToList();
 
         // One row per user — keep the newest activity only.
         var unique = feed
@@ -249,8 +192,6 @@ public record RecentSeekerDto(
     string SportName,
     string? Level,
     string? PreferredVenue,
-    DateOnly? FromDate,
-    DateOnly? ToDate,
     string? Note,
     FeedLocationDto? Location,
     DateTimeOffset CreatedAt,

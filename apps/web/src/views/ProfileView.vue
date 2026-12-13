@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import RoleFields from '../components/RoleFields.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
-import { addDaysIso, todayIso } from '../utils/dates'
 
 const { t, locale } = useI18n()
 const displayName = ref('')
@@ -25,19 +24,11 @@ const coachHourlyCurrency = ref('')
 const countries = ref<any[]>([])
 const cities = ref<any[]>([])
 const sports = ref<any[]>([])
-const availabilities = ref<any[]>([])
 const ratings = ref<any>(null)
 const message = ref('')
 const error = ref('')
 const isNewProfile = ref(true)
 
-const avCountryId = ref('')
-const avCityId = ref('')
-const avCities = ref<any[]>([])
-const avFrom = ref(todayIso())
-const avTo = ref(addDaysIso(7))
-const avVenue = ref('')
-const avNote = ref('')
 /** Avoid clearing city while loading profile location. */
 const applyingLocation = ref(false)
 
@@ -54,7 +45,6 @@ onMounted(async () => {
     preferredVenue.value = me.preferredVenue || ''
     aboutText.value = me.aboutText || ''
     ratings.value = me.ratings || null
-    availabilities.value = me.availabilities || []
     if (me.sportProfiles?.[0]) {
       const sp = me.sportProfiles[0]
       sportId.value = sp.sportId
@@ -98,11 +88,6 @@ watch(countryId, async (id) => {
   if (applyingLocation.value) return
   cities.value = id ? await api(`/api/locations?parentId=${id}`) : []
   cityId.value = ''
-})
-
-watch(avCountryId, async (id) => {
-  avCities.value = id ? await api(`/api/locations?parentId=${id}`) : []
-  avCityId.value = ''
 })
 
 async function save() {
@@ -152,7 +137,6 @@ async function save() {
     isNewProfile.value = false
     aboutText.value = me.aboutText || about
     ratings.value = me.ratings || ratings.value
-    availabilities.value = me.availabilities || availabilities.value
     if (me.roles) {
       isCoach.value = !!me.roles.isCoach
       isAthlete.value = !!me.roles.isAthlete
@@ -178,45 +162,6 @@ const aboutPh = computed(() => {
   return t('profile.aboutPh')
 })
 
-async function addAvailability() {
-  error.value = ''
-  message.value = ''
-  const locationId = avCityId.value || avCountryId.value
-  if (!locationId || !avFrom.value || !avTo.value) {
-    error.value = t('profile.availabilityRequired')
-    return
-  }
-  try {
-    await api('/api/profiles/me/availabilities', {
-      method: 'POST',
-      body: JSON.stringify({
-        locationId,
-        fromDate: avFrom.value,
-        toDate: avTo.value,
-        venueName: avVenue.value || null,
-        note: avNote.value || null,
-      }),
-    })
-    const me = await api<any>('/api/profiles/me')
-    availabilities.value = me.availabilities || []
-    avFrom.value = todayIso()
-    avTo.value = addDaysIso(7)
-    avVenue.value = ''
-    avNote.value = ''
-    message.value = t('profile.availabilityAdded')
-  } catch (e: any) {
-    error.value = e.message
-  }
-}
-
-async function removeAvailability(id: string) {
-  try {
-    await api(`/api/profiles/me/availabilities/${id}`, { method: 'DELETE' })
-    availabilities.value = availabilities.value.filter((a) => a.id !== id)
-  } catch (e: any) {
-    error.value = e.message
-  }
-}
 
 const countryOptions = computed(() =>
   countries.value.map((c) => ({ label: locName(c), value: c.id })),
@@ -229,11 +174,6 @@ const levelOptions = computed(() => [
   { label: t('levels.beginner'), value: 'beginner' },
   { label: t('levels.intermediate'), value: 'intermediate' },
   { label: t('levels.advanced'), value: 'advanced' },
-])
-const avCountryOptions = countryOptions
-const avCityOptions = computed(() => [
-  { label: '—', value: '' },
-  ...avCities.value.map((c) => ({ label: locName(c), value: c.id })),
 ])
 </script>
 
@@ -314,43 +254,6 @@ const avCityOptions = computed(() => [
       <button class="wsp-btn" type="submit">{{ t('profile.save') }}</button>
     </form>
 
-    <section class="wsp-panel wsp-stack">
-      <h2>{{ t('profile.presenceTitle') }}</h2>
-      <p class="wsp-muted">{{ t('profile.presenceHint') }}</p>
-      <ul class="av-list">
-        <li v-for="a in availabilities" :key="a.id">
-          <div>
-            <strong>{{ locName(a.location) }}</strong>
-            <span class="wsp-muted"> · {{ a.fromDate }} → {{ a.toDate }}</span>
-            <p v-if="a.venueName" class="wsp-muted">{{ a.venueName }}</p>
-          </div>
-          <button type="button" class="wsp-btn danger" @click="removeAvailability(a.id)">{{ t('profile.remove') }}</button>
-        </li>
-      </ul>
-      <div class="loc-grid">
-        <label class="wsp-label">{{ t('profile.country') }}
-          <SearchableSelect v-model="avCountryId" :options="avCountryOptions" show-clear />
-        </label>
-        <label v-if="avCities.length" class="wsp-label">{{ t('profile.city') }}
-          <SearchableSelect v-model="avCityId" :options="avCityOptions" show-clear />
-        </label>
-      </div>
-      <div class="loc-grid">
-        <label class="wsp-label">{{ t('profile.fromDate') }}
-          <input v-model="avFrom" class="wsp-input" type="date" />
-        </label>
-        <label class="wsp-label">{{ t('profile.toDate') }}
-          <input v-model="avTo" class="wsp-input" type="date" />
-        </label>
-        <label class="wsp-label">{{ t('profile.venueThere') }}
-          <input v-model="avVenue" class="wsp-input" />
-        </label>
-      </div>
-      <label class="wsp-label">{{ t('profile.note') }}
-        <input v-model="avNote" class="wsp-input" />
-      </label>
-      <button type="button" class="wsp-btn" @click="addAvailability">{{ t('profile.addPresence') }}</button>
-    </section>
 
     <p v-if="error" class="wsp-err">{{ error }}</p>
     <p v-if="message" class="wsp-ok">{{ message }}</p>
@@ -397,10 +300,4 @@ h2 { margin: 0 0 .4rem; font-size: 1.22rem; }
 .ratings .overall { font-family: var(--font-display); font-size: 1.9rem; margin: .25rem 0 .7rem; }
 .ratings .overall span { font-family: var(--font-body); font-size: .95rem; color: var(--wsp-muted); font-weight: 500; }
 .dims { display: flex; flex-wrap: wrap; gap: .45rem; }
-.av-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .35rem; }
-.av-list li {
-  display: flex; justify-content: space-between; gap: .75rem; align-items: center; flex-wrap: wrap;
-  padding: .75rem 0; border-bottom: 1px solid rgba(95,158,148,.12);
-}
-.av-list p { margin: .2rem 0 0; }
 </style>
