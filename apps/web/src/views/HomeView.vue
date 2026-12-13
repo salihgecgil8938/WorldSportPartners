@@ -465,15 +465,15 @@ h1 {
   color: var(--wsp-accent-ink);
   min-width: 9.5rem;
   box-shadow: 0 8px 24px rgba(12, 28, 26, .18);
-  animation: advertisePulse 2.8s ease-in-out infinite;
+  animation: advertiseGlow 2.8s ease-in-out infinite;
 }
 .advertise-cta:hover {
   background: #f0faf7;
   color: #122824;
 }
-@keyframes advertisePulse {
-  0%, 100% { box-shadow: 0 8px 24px rgba(12, 28, 26, .18); transform: translateY(0); }
-  50% { box-shadow: 0 12px 28px rgba(12, 28, 26, .28); transform: translateY(-2px); }
+@keyframes advertiseGlow {
+  0%, 100% { box-shadow: 0 8px 24px rgba(12, 28, 26, .18); }
+  50% { box-shadow: 0 10px 32px rgba(214, 236, 230, .45), 0 8px 24px rgba(12, 28, 26, .22); }
 }
 
 .highlights {
