@@ -30,10 +30,15 @@ public class SportsController : ControllerBase
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<object>> Create([FromBody] SportCreateDto dto, CancellationToken ct)
     {
+        var code = dto.Code.Trim().ToLowerInvariant();
+        var exists = await _db.Sports.AnyAsync(s => s.Code == code, ct);
+        if (exists)
+            return BadRequest(new { message = "A sport with this code already exists." });
+
         var sport = new Sport
         {
             Id = Guid.NewGuid(),
-            Code = dto.Code.Trim().ToLowerInvariant(),
+            Code = code,
             Name = dto.Name.Trim(),
             IsActive = true,
             CreatedAt = DateTimeOffset.UtcNow
@@ -49,6 +54,12 @@ public class SportsController : ControllerBase
     {
         var sport = await _db.Sports.FindAsync([id], ct);
         if (sport is null) return NotFound();
+        if (!dto.IsActive && SportRules.IsProtected(sport))
+        {
+            return Conflict(SportRules.ProtectedPayload(
+                "Table tennis cannot be deactivated (search defaults to it)."));
+        }
+
         sport.Name = dto.Name.Trim();
         sport.IsActive = dto.IsActive;
         await _db.SaveChangesAsync(ct);

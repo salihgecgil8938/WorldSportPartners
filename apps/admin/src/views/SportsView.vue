@@ -17,6 +17,20 @@ const loading = ref(false)
 const error = ref('')
 let searchTimer: number | undefined
 
+function mapSportError(e: any) {
+  const code = String(e?.body?.code || '')
+  if (code === 'sport_protected' || String(e?.message || '').includes('cannot be deleted'))
+    return t(String(e?.message || '').includes('deactivated') ? 'sports.protectedDeactivate' : 'sports.protectedDelete')
+  if (code === 'sport_in_use' || String(e?.message || '').includes('in use')) {
+    return t('sports.inUse', {
+      profiles: e?.body?.profileCount ?? 0,
+      requests: e?.body?.requestCount ?? 0,
+    })
+  }
+  if (String(e?.message || '').includes('cannot be deactivated')) return t('sports.protectedDeactivate')
+  return String(e?.message || '')
+}
+
 async function load() {
   loading.value = true
   error.value = ''
@@ -33,7 +47,7 @@ async function load() {
     page.value = data.page || page.value
     if (data.pageSize) pageSize.value = data.pageSize
   } catch (e: any) {
-    error.value = e.message
+    error.value = mapSportError(e)
   } finally {
     loading.value = false
   }
@@ -63,11 +77,49 @@ function setPageSize(size: number) {
 }
 
 async function add() {
-  await api('/api/sports', { method: 'POST', body: JSON.stringify({ code: code.value, name: name.value }) })
-  code.value = ''
-  name.value = ''
-  page.value = 1
-  await load()
+  error.value = ''
+  try {
+    await api('/api/sports', { method: 'POST', body: JSON.stringify({ code: code.value, name: name.value }) })
+    code.value = ''
+    name.value = ''
+    page.value = 1
+    await load()
+  } catch (e: any) {
+    error.value = mapSportError(e)
+  }
+}
+
+async function toggle(s: any) {
+  if (s.isProtected) return
+  error.value = ''
+  try {
+    await api(`/api/admin/sports/${s.id}/active`, {
+      method: 'POST',
+      body: JSON.stringify({ isActive: !s.isActive }),
+    })
+    await load()
+  } catch (e: any) {
+    error.value = mapSportError(e)
+  }
+}
+
+async function hardDelete(s: any) {
+  if (s.isProtected || !s.canDelete) return
+  if (!confirm(t('sports.confirmDelete'))) return
+  error.value = ''
+  try {
+    await api(`/api/admin/sports/${s.id}`, { method: 'DELETE' })
+    await load()
+  } catch (e: any) {
+    error.value = mapSportError(e)
+  }
+}
+
+function inUseTitle(s: any) {
+  return t('sports.inUse', {
+    profiles: s.profileCount ?? 0,
+    requests: s.requestCount ?? 0,
+  })
 }
 </script>
 
@@ -103,6 +155,7 @@ async function add() {
             <th>{{ t('sports.code') }}</th>
             <th>{{ t('sports.name') }}</th>
             <th>{{ t('sports.active') }}</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -112,9 +165,26 @@ async function add() {
             <td>
               <span class="adm-chip" :class="{ off: !s.isActive }">{{ s.isActive ? 'ON' : 'OFF' }}</span>
             </td>
+            <td class="actions">
+              <button
+                class="adm-btn ghost"
+                type="button"
+                :disabled="s.isProtected"
+                :title="s.isProtected ? t('sports.protectedDeactivate') : undefined"
+                @click="toggle(s)"
+              >{{ t('sports.toggle') }}</button>
+              <button
+                v-if="!s.isProtected"
+                class="adm-btn ghost danger"
+                type="button"
+                :disabled="!s.canDelete"
+                :title="s.canDelete ? undefined : inUseTitle(s)"
+                @click="hardDelete(s)"
+              >{{ t('sports.delete') }}</button>
+            </td>
           </tr>
           <tr v-if="!sports.length && !loading">
-            <td colspan="3" class="adm-muted">{{ t('common.empty') }}</td>
+            <td colspan="4" class="adm-muted">{{ t('common.empty') }}</td>
           </tr>
         </tbody>
       </table>
@@ -139,4 +209,12 @@ code {
 }
 .grow { flex: 1 1 180px; }
 .err { color: #b84d5c; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.danger { color: #b84d5c !important; }
+.adm-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
 </style>

@@ -12,13 +12,19 @@
   },
   "sports": {
     "title": "Sports",
-    "sub": "Table-tennis-first catalog for now. Search by code or name.",
+    "sub": "Activate, deactivate, or delete unused sports. Table tennis is locked as the default.",
     "search": "Search code or sport name…",
     "code": "Code",
     "name": "Name",
     "active": "Active",
     "add": "Add sport",
-    "save": "Save"
+    "save": "Save",
+    "toggle": "Active/Inactive",
+    "delete": "Delete",
+    "confirmDelete": "Permanently delete this sport? Only if unused. Cannot be undone.",
+    "inUse": "In use ({profiles} profiles, {requests} requests). Deactivate instead of deleting.",
+    "protectedDelete": "Table tennis is the default sport and cannot be deleted.",
+    "protectedDeactivate": "Table tennis cannot be deactivated (search defaults to it)."
   },
   "locations": {
     "title": "Locations",

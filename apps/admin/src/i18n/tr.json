@@ -12,13 +12,19 @@
   },
   "sports": {
     "title": "Sporlar",
-    "sub": "Şimdilik masa tenisi odaklı katalog. Kod veya ada göre ara.",
+    "sub": "Sporları aktif/pasif yapın veya kullanılmayanları silin. Masa tenisi varsayılan olarak kilitlidir.",
     "search": "Kod veya spor adı ara…",
     "code": "Kod",
     "name": "Ad",
     "active": "Aktif",
     "add": "Spor ekle",
-    "save": "Kaydet"
+    "save": "Kaydet",
+    "toggle": "Aktif/Pasif",
+    "delete": "Sil",
+    "confirmDelete": "Bu spor kalıcı silinsin mi? Yalnız kullanılmıyorsa. Geri alınamaz.",
+    "inUse": "Kullanımda ({profiles} profil, {requests} istek). Silmek yerine pasifleştirin.",
+    "protectedDelete": "Masa tenisi varsayılan spordur, silinemez.",
+    "protectedDeactivate": "Masa tenisi pasifleştirilemez (arama buna kilitli)."
   },
   "locations": {
     "title": "Konumlar",

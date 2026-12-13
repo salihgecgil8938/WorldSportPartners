@@ -32,13 +32,78 @@ public class AdminSportsController : ControllerBase
         }
 
         var total = await query.CountAsync(ct);
-        var items = await query
+        var rows = await query
             .OrderBy(s => s.Name)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(s => new { s.Id, s.Code, s.Name, s.IsActive, s.CreatedAt })
+            .Select(s => new
+            {
+                s.Id,
+                s.Code,
+                s.Name,
+                s.IsActive,
+                s.CreatedAt,
+                ProfileCount = _db.SportProfiles.Count(sp => sp.SportId == s.Id),
+                RequestCount = _db.PartnerRequests.Count(r => r.SportId == s.Id)
+            })
             .ToListAsync(ct);
 
+        var items = rows.Select(s =>
+        {
+            var isProtected = SportRules.IsProtected(s.Id, s.Code);
+            return new
+            {
+                s.Id,
+                s.Code,
+                s.Name,
+                s.IsActive,
+                s.CreatedAt,
+                s.ProfileCount,
+                s.RequestCount,
+                IsProtected = isProtected,
+                CanDelete = !isProtected && s.ProfileCount == 0 && s.RequestCount == 0
+            };
+        }).ToList();
+
         return Ok(Paging.Result(items, total, page, pageSize));
+    }
+
+    [HttpPost("{id:guid}/active")]
+    public async Task<IActionResult> SetActive(Guid id, [FromBody] SetActiveDto dto, CancellationToken ct)
+    {
+        var sport = await _db.Sports.FirstOrDefaultAsync(s => s.Id == id, ct);
+        if (sport is null) return NotFound();
+
+        if (!dto.IsActive && SportRules.IsProtected(sport))
+        {
+            return Conflict(SportRules.ProtectedPayload(
+                "Table tennis cannot be deactivated (search defaults to it)."));
+        }
+
+        sport.IsActive = dto.IsActive;
+        await _db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        var sport = await _db.Sports.FirstOrDefaultAsync(s => s.Id == id, ct);
+        if (sport is null) return NotFound();
+
+        if (SportRules.IsProtected(sport))
+        {
+            return Conflict(SportRules.ProtectedPayload(
+                "Table tennis is the default sport and cannot be deleted."));
+        }
+
+        var profileCount = await _db.SportProfiles.CountAsync(sp => sp.SportId == id, ct);
+        var requestCount = await _db.PartnerRequests.CountAsync(r => r.SportId == id, ct);
+        if (profileCount > 0 || requestCount > 0)
+            return Conflict(SportRules.InUsePayload(profileCount, requestCount));
+
+        _db.Sports.Remove(sport);
+        await _db.SaveChangesAsync(ct);
+        return NoContent();
     }
 }

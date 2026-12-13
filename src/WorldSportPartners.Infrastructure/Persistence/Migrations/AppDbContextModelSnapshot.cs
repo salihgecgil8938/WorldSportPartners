@@ -639,7 +639,7 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.HasOne("WorldSportPartners.Domain.Entities.Sport", "Sport")
                         .WithMany()
                         .HasForeignKey("SportId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WorldSportPartners.Domain.Entities.UserProfile", "ToUserProfile")
@@ -660,7 +660,7 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.HasOne("WorldSportPartners.Domain.Entities.Sport", "Sport")
                         .WithMany()
                         .HasForeignKey("SportId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("WorldSportPartners.Domain.Entities.UserProfile", "UserProfile")
