@@ -3,9 +3,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 const SITE_ORIGIN = 'https://tabletenniscommunity.fly.dev'
-const OG_IMAGE = `${SITE_ORIGIN}/images/hero-table-tennis.jpg`
+const OG_IMAGE = `${SITE_ORIGIN}/images/og-share.jpg`
 
-function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
+function upsertMeta(attr: 'name' | 'property' | 'itemprop', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
   if (!el) {
     el = document.createElement('meta')
@@ -58,6 +58,11 @@ export function useSeo() {
     upsertMeta('property', 'og:url', url)
     upsertMeta('property', 'og:locale', ogLocale)
     upsertMeta('property', 'og:image', OG_IMAGE)
+    upsertMeta('property', 'og:image:secure_url', OG_IMAGE)
+    upsertMeta('property', 'og:image:type', 'image/jpeg')
+    upsertMeta('property', 'og:image:width', '1200')
+    upsertMeta('property', 'og:image:height', '630')
+    upsertMeta('property', 'og:image:alt', title)
     upsertMeta('property', 'og:type', 'website')
     upsertMeta('property', 'og:site_name', brand)
 
@@ -65,6 +70,10 @@ export function useSeo() {
     upsertMeta('name', 'twitter:title', title)
     upsertMeta('name', 'twitter:description', description)
     upsertMeta('name', 'twitter:image', OG_IMAGE)
+
+    upsertMeta('itemprop', 'name', title)
+    upsertMeta('itemprop', 'description', description)
+    upsertMeta('itemprop', 'image', OG_IMAGE)
 
     upsertLink('canonical', url)
     upsertLink('alternate', url, { hreflang: 'en' })
