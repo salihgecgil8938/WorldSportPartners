@@ -15,6 +15,6 @@ public class PartnerRequestConfiguration : IEntityTypeConfiguration<PartnerReque
         builder.HasIndex(x => new { x.FromUserProfileId, x.ToUserProfileId, x.SportId, x.Status });
         builder.HasOne(x => x.FromUserProfile).WithMany().HasForeignKey(x => x.FromUserProfileId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.ToUserProfile).WithMany().HasForeignKey(x => x.ToUserProfileId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(x => x.Sport).WithMany().HasForeignKey(x => x.SportId);
+        builder.HasOne(x => x.Sport).WithMany().HasForeignKey(x => x.SportId).OnDelete(DeleteBehavior.Restrict);
     }
 }

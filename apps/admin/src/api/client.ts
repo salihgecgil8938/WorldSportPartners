@@ -38,7 +38,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     const body = (await parseJsonOrThrow(res, 'api').catch(() => ({}))) as any
-    throw new Error(body.message || res.statusText)
+    const err = new Error(body.message || res.statusText) as Error & { body?: any }
+    err.body = body
+    throw err
   }
   if (res.status === 204) return undefined as T
   return (await parseJsonOrThrow(res, 'api')) as T

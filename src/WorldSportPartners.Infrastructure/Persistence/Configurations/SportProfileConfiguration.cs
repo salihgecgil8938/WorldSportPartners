@@ -15,6 +15,6 @@ public class SportProfileConfiguration : IEntityTypeConfiguration<SportProfile>
         builder.Property(x => x.Availability).HasMaxLength(512);
         builder.HasIndex(x => new { x.UserProfileId, x.SportId }).IsUnique();
         builder.HasOne(x => x.UserProfile).WithMany(x => x.SportProfiles).HasForeignKey(x => x.UserProfileId);
-        builder.HasOne(x => x.Sport).WithMany().HasForeignKey(x => x.SportId);
+        builder.HasOne(x => x.Sport).WithMany().HasForeignKey(x => x.SportId).OnDelete(DeleteBehavior.Restrict);
     }
 }
