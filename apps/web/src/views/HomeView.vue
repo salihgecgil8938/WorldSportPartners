@@ -16,6 +16,10 @@ const highlights = ref({
 })
 const contactOpen = ref(false)
 
+function openUrgentWidget() {
+  window.dispatchEvent(new CustomEvent('wsp-open-urgent-widget'))
+}
+
 const locName = (l: any) => {
   if (!l) return ''
   return locale.value === 'tr' ? l.nameTr : l.nameEn
@@ -61,6 +65,27 @@ onMounted(async () => {
 
 <template>
   <div class="home">
+    <section class="urgent-promo" :aria-label="t('urgent.promoTitle')">
+      <div class="urgent-promo-inner wsp-rise">
+        <div class="urgent-promo-copy">
+          <p class="urgent-promo-kicker">{{ t('urgent.promoKicker') }}</p>
+          <h2>{{ t('urgent.promoTitle') }}</h2>
+          <p>{{ t('urgent.promoLead') }}</p>
+        </div>
+        <div class="urgent-promo-actions">
+          <button class="wsp-btn urgent-promo-cta" type="button" @click="openUrgentWidget">
+            {{ t('urgent.openWidget') }}
+          </button>
+          <router-link v-if="!auth.isAuthenticated" class="wsp-btn ghost" to="/register">
+            {{ t('urgent.join') }}
+          </router-link>
+          <router-link v-else class="wsp-btn ghost" to="/search">
+            {{ t('urgent.searchNow') }}
+          </router-link>
+        </div>
+      </div>
+    </section>
+
     <section class="hero" aria-label="hero">
       <img
         class="hero-media"
@@ -254,6 +279,56 @@ onMounted(async () => {
 
 <style scoped>
 .home { display: grid; gap: 0; }
+
+.urgent-promo {
+  background: linear-gradient(90deg, #12352f 0%, #1f5a51 55%, #2a6e63 100%);
+  color: #f4faf8;
+}
+.urgent-promo-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: .85rem clamp(1.15rem, 3vw, 1.7rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .85rem 1.2rem;
+}
+.urgent-promo-copy {
+  display: grid;
+  gap: .2rem;
+  max-width: 40rem;
+}
+.urgent-promo-kicker {
+  margin: 0;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(214, 236, 230, .9);
+}
+.urgent-promo-copy h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  color: #fff;
+  letter-spacing: -.01em;
+}
+.urgent-promo-copy p {
+  margin: 0;
+  color: rgba(244, 250, 248, .86);
+  font-size: .92rem;
+  line-height: 1.45;
+}
+.urgent-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.urgent-promo-cta {
+  background: #fff;
+  color: var(--wsp-accent-ink);
+}
 
 .hero {
   position: relative;
@@ -699,6 +774,7 @@ h1 {
   .brand-name { white-space: normal; }
   .stat-strip { gap: .75rem; }
   .advertise-cta { width: 100%; text-align: center; }
+  .urgent-promo-cta, .urgent-promo-actions .wsp-btn { width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-media { animation: none; }
