@@ -5,10 +5,8 @@ import { api, identity } from '../api/client'
 import ConsentChecks from '../components/ConsentChecks.vue'
 import RoleFields from '../components/RoleFields.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
-import { useTurnstile } from '../composables/useTurnstile'
 
 const { t, locale } = useI18n()
-const { siteKey, captchaToken, callbackName } = useTurnstile('onRegisterCaptcha')
 
 const email = ref('')
 const password = ref('')
@@ -102,10 +100,6 @@ async function submit() {
     error.value = t('consent.required')
     return
   }
-  if (!captchaToken.value) {
-    error.value = t('auth.captchaRequired')
-    return
-  }
   loading.value = true
   try {
     await identity('/account/register', {
@@ -129,7 +123,6 @@ async function submit() {
         coachHourlyCurrency: isCoach.value ? (coachHourlyCurrency.value || null) : null,
         acceptPrivacy: acceptPrivacy.value,
         acceptMessagingRules: acceptMessaging.value,
-        captchaToken: captchaToken.value,
       }),
     })
     message.value = t('auth.registerSuccess')
@@ -247,7 +240,6 @@ const aboutPh = computed(() => {
           @update:messaging="acceptMessaging = $event"
         />
 
-        <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" :data-callback="callbackName" />
         <p v-if="error" class="wsp-err">{{ error }}</p>
         <p v-if="message" class="wsp-ok">{{ message }}</p>
         <button class="wsp-btn wide" type="submit" :disabled="loading">{{ t('auth.registerCta') }}</button>
