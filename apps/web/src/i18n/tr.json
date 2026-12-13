@@ -91,7 +91,11 @@
     "rating": "Puan",
     "ratingsCount": "{n} değerlendirme",
     "joined": "Kayıt",
-    "feedLevel": "Seviye"
+    "feedLevel": "Seviye",
+    "advertiseKicker": "Reklam & sponsorluk",
+    "advertiseTitle": "Buraya reklam verebilirsiniz",
+    "advertiseLead": "Dünya çapında masa tenisi oyuncularına ve antrenörlere ulaşın — camiamızla iş birliği yapın.",
+    "advertiseCta": "Bize ulaşın"
   },
   "contact": {
     "title": "İletişim & talepler",
