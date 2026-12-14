@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Domain.Entities;
+using WorldSportPartners.Api.Services;
 using WorldSportPartners.Infrastructure.Persistence;
 
 namespace WorldSportPartners.Api.Controllers;
@@ -20,8 +21,13 @@ public class UrgentPostsController : ControllerBase
     public const int MaxPostsPerDay = 8;
 
     private readonly AppDbContext _db;
+    private readonly HomeSnapshotCache _homeCache;
 
-    public UrgentPostsController(AppDbContext db) => _db = db;
+    public UrgentPostsController(AppDbContext db, HomeSnapshotCache homeCache)
+    {
+        _db = db;
+        _homeCache = homeCache;
+    }
 
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
@@ -45,9 +51,8 @@ public class UrgentPostsController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<object>> Teaser(CancellationToken ct)
     {
-        var now = DateTimeOffset.UtcNow;
-        var activeCount = await Active(_db.UrgentPartnerPosts.AsNoTracking(), now).CountAsync(ct);
-        return Ok(new { activeCount });
+        Response.Headers.CacheControl = "public, max-age=15";
+        return Ok(await _homeCache.GetUrgentTeaserAsync(ct));
     }
 
     [HttpGet]
@@ -132,6 +137,7 @@ public class UrgentPostsController : ControllerBase
         };
         _db.UrgentPartnerPosts.Add(post);
         await _db.SaveChangesAsync(ct);
+        _homeCache.InvalidateUrgent();
 
         var loaded = await _db.UrgentPartnerPosts.AsNoTracking()
             .Include(p => p.UserProfile)
@@ -154,6 +160,7 @@ public class UrgentPostsController : ControllerBase
 
         post.CancelledAt = DateTimeOffset.UtcNow;
         await _db.SaveChangesAsync(ct);
+        _homeCache.InvalidateUrgent();
         return NoContent();
     }
 

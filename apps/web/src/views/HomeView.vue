@@ -45,20 +45,17 @@ const formatRating = (n: number) => {
 
 onMounted(async () => {
   try {
-    stats.value = await api('/api/stats')
-  } catch {
-    /* keep zeros */
-  }
-  try {
-    const data = await api<any>('/api/feed/highlights?take=5')
+    const data = await api<any>('/api/home?take=5')
+    if (data.stats) stats.value = data.stats
+    const h = data.highlights || data
     highlights.value = {
-      latestAthletes: data.latestAthletes || [],
-      latestCoaches: data.latestCoaches || [],
-      topAthletes: data.topAthletes || [],
-      topCoaches: data.topCoaches || [],
+      latestAthletes: h.latestAthletes || [],
+      latestCoaches: h.latestCoaches || [],
+      topAthletes: h.topAthletes || [],
+      topCoaches: h.topCoaches || [],
     }
   } catch {
-    /* keep empty */
+    /* keep empty / zeros */
   }
 })
 </script>

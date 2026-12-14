@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using WorldSportPartners.Api.Services;
 using WorldSportPartners.Infrastructure.Persistence;
 
 namespace WorldSportPartners.Api.Controllers;
@@ -11,8 +12,13 @@ namespace WorldSportPartners.Api.Controllers;
 public class AdminSportsController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly HomeSnapshotCache _homeCache;
 
-    public AdminSportsController(AppDbContext db) => _db = db;
+    public AdminSportsController(AppDbContext db, HomeSnapshotCache homeCache)
+    {
+        _db = db;
+        _homeCache = homeCache;
+    }
 
     [HttpGet]
     public async Task<ActionResult<object>> List(
@@ -82,6 +88,7 @@ public class AdminSportsController : ControllerBase
 
         sport.IsActive = dto.IsActive;
         await _db.SaveChangesAsync(ct);
+        _homeCache.InvalidateHome();
         return NoContent();
     }
 
@@ -104,6 +111,7 @@ public class AdminSportsController : ControllerBase
 
         _db.Sports.Remove(sport);
         await _db.SaveChangesAsync(ct);
+        _homeCache.InvalidateHome();
         return NoContent();
     }
 }

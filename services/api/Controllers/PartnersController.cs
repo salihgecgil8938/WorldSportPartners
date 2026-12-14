@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Domain.Entities;
 using WorldSportPartners.Domain.Enums;
 using WorldSportPartners.Infrastructure.Persistence;
+using WorldSportPartners.Api.Services;
 using WorldSportPartners.Infrastructure.Services;
 
 namespace WorldSportPartners.Api.Controllers;
@@ -15,8 +16,13 @@ namespace WorldSportPartners.Api.Controllers;
 public class PartnersController : ControllerBase
 {
     private readonly AppDbContext _db;
+    private readonly HomeSnapshotCache _homeCache;
 
-    public PartnersController(AppDbContext db) => _db = db;
+    public PartnersController(AppDbContext db, HomeSnapshotCache homeCache)
+    {
+        _db = db;
+        _homeCache = homeCache;
+    }
 
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
@@ -721,6 +727,7 @@ public class PartnersController : ControllerBase
             req.Id));
 
         await _db.SaveChangesAsync(ct);
+        if (dto.Accept) _homeCache.InvalidateHome();
         return Ok(new { req.Id, req.Status });
     }
 
