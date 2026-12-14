@@ -1,6 +1,14 @@
 {
   "brand": "Table Tennis Community Admin",
-  "nav": { "sports": "Sports", "locations": "Locations", "users": "Users", "contact": "Contact", "notifications": "Notifications", "login": "Log in", "logout": "Log out" },
+  "nav": {
+    "sports": "Sports",
+    "locations": "Locations",
+    "users": "Users",
+    "contact": "Contact",
+    "notifications": "Notifications",
+    "login": "Log in",
+    "logout": "Log out"
+  },
   "common": {
     "empty": "No results.",
     "prev": "Previous",
@@ -78,7 +86,11 @@
     "needType": "Select at least one type (coach and/or athlete).",
     "aboutMin": "About text must be at least 20 characters.",
     "confirmDelete": "Permanently delete this user and all related data? This cannot be undone.",
-    "identityDeletePartial": "Profile deleted, but Identity account delete failed: {detail}"
+    "identityDeletePartial": "Profile deleted, but Identity account delete failed: {detail}",
+    "bot": "Bot",
+    "purgeBots": "Delete all bots",
+    "confirmPurgeBots": "Permanently delete all bot/seed profiles? This cannot be undone.",
+    "purgeDone": "Deleted {n} bot profile(s)."
   },
   "auth": {
     "email": "Email",
