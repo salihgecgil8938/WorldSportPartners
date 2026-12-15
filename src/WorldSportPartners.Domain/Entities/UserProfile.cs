@@ -28,6 +28,9 @@ public class UserProfile
     /// <summary>Staff/admin account — excluded from partner search &amp; feed; admin panel only.</summary>
     public bool IsAdmin { get; set; }
 
+    /// <summary>Seed/demo bot account. Visible in search like a real user, flagged only for admins / cleanup.</summary>
+    public bool IsBot { get; set; }
+
     /// <summary>Offers coaching / lessons. At least one of IsCoach / IsAthlete must be true.</summary>
     public bool IsCoach { get; set; }
     /// <summary>Looks for practice partners. Existing users default to athlete.</summary>

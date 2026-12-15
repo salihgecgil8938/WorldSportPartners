@@ -545,6 +545,11 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsAdmin")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsBot")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsAthlete")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -580,6 +585,8 @@ namespace WorldSportPartners.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DeletedAt");
+
+                    b.HasIndex("IsBot");
 
                     b.HasIndex("Email")
                         .IsUnique();

@@ -17,6 +17,7 @@ const pageSize = ref(50)
 const total = ref(0)
 const totalPages = ref(0)
 const loading = ref(false)
+const purging = ref(false)
 const error = ref('')
 const modalOpen = ref(false)
 const modalError = ref('')
@@ -239,6 +240,21 @@ async function toggle(u: any) {
   }
 }
 
+async function purgeBots() {
+  if (!confirm(t('users.confirmPurgeBots'))) return
+  error.value = ''
+  purging.value = true
+  try {
+    const res = await api<any>('/api/admin/users/bots', { method: 'DELETE' })
+    alert(res?.message || t('users.purgeDone', { n: res?.deleted ?? 0 }))
+    await load()
+  } catch (e: any) {
+    error.value = e.message
+  } finally {
+    purging.value = false
+  }
+}
+
 async function hardDelete(u: any) {
   if (!confirm(t('users.confirmDelete'))) return
   error.value = ''
@@ -284,6 +300,7 @@ const yearNow = new Date().getFullYear()
           <option value="athlete">{{ t('users.athlete') }}</option>
           <option value="both">{{ t('users.both') }}</option>
           <option value="admin">{{ t('users.admin') }}</option>
+          <option value="bot">{{ t('users.bot') }}</option>
         </select>
         <select v-model="active" class="adm-input filter">
           <option value="">{{ t('users.filterActiveAll') }}</option>
@@ -299,6 +316,7 @@ const yearNow = new Date().getFullYear()
         />
       </div>
       <div class="toolbar">
+        <button class="adm-btn ghost danger" type="button" :disabled="purging" @click="purgeBots">{{ t('users.purgeBots') }}</button>
         <Pager
           :page="page"
           :page-size="pageSize"
@@ -328,6 +346,7 @@ const yearNow = new Date().getFullYear()
             <td class="adm-muted">{{ u.email }}</td>
             <td>
               <span v-if="u.isAdmin" class="adm-chip">{{ t('users.admin') }}</span>
+              <span v-if="u.isBot" class="adm-chip bot">{{ t('users.bot') }}</span>
               <span v-if="u.isCoach" class="adm-chip">{{ t('users.coach') }}</span>
               <span v-if="u.isAthlete" class="adm-chip">{{ t('users.athlete') }}</span>
             </td>
@@ -472,4 +491,6 @@ h3 { margin: 0 0 .75rem; font-size: 1rem; }
 @media (max-width: 640px) {
   .modal-grid { grid-template-columns: 1fr; }
 }
+.adm-chip.bot { background: rgba(180,90,40,.15); color: #9a4b1a; }
+.toolbar { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
 </style>

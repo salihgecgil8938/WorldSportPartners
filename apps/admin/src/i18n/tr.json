@@ -1,6 +1,14 @@
 {
   "brand": "Masa Tenisi Camiası Admin",
-  "nav": { "sports": "Sporlar", "locations": "Konumlar", "users": "Kullanıcılar", "contact": "İletişim", "notifications": "Bildirimler", "login": "Giriş", "logout": "Çıkış" },
+  "nav": {
+    "sports": "Sporlar",
+    "locations": "Konumlar",
+    "users": "Kullanıcılar",
+    "contact": "İletişim",
+    "notifications": "Bildirimler",
+    "login": "Giriş",
+    "logout": "Çıkış"
+  },
   "common": {
     "empty": "Sonuç yok.",
     "prev": "Önceki",
@@ -78,7 +86,11 @@
     "needType": "En az bir tip seç (antrenör ve/veya sporcu).",
     "aboutMin": "Hakkında metni en az 20 karakter olmalı.",
     "confirmDelete": "Bu kullanıcı ve ilişkili tüm veriler kalıcı silinsin mi? Geri alınamaz.",
-    "identityDeletePartial": "Profil silindi, ancak Identity hesabı silinemedi: {detail}"
+    "identityDeletePartial": "Profil silindi, ancak Identity hesabı silinemedi: {detail}",
+    "bot": "Bot",
+    "purgeBots": "Tüm botları sil",
+    "confirmPurgeBots": "Tüm bot/seed profilleri kalıcı silinsin mi? Geri alınamaz.",
+    "purgeDone": "{n} bot profili silindi."
   },
   "auth": {
     "email": "E-posta",

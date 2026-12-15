@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Domain.Entities;
+using WorldSportPartners.Api.Services;
 using WorldSportPartners.Infrastructure.Persistence;
 
 namespace WorldSportPartners.Api.Controllers;
@@ -15,11 +16,13 @@ public class AdminUsersController : ControllerBase
     private const int AboutMinLength = 20;
     private readonly AppDbContext _db;
     private readonly ILogger<AdminUsersController> _logger;
+    private readonly HomeSnapshotCache _homeCache;
 
-    public AdminUsersController(AppDbContext db, ILogger<AdminUsersController> logger)
+    public AdminUsersController(AppDbContext db, ILogger<AdminUsersController> logger, HomeSnapshotCache homeCache)
     {
         _db = db;
         _logger = logger;
+        _homeCache = homeCache;
     }
 
     [HttpGet]
@@ -63,6 +66,9 @@ public class AdminUsersController : ControllerBase
                 case "admin":
                     query = query.Where(u => u.IsAdmin);
                     break;
+                case "bot":
+                    query = query.Where(u => u.IsBot);
+                    break;
                 case "none":
                     query = query.Where(u => !u.IsCoach && !u.IsAthlete && !u.IsAdmin);
                     break;
@@ -102,6 +108,7 @@ public class AdminUsersController : ControllerBase
                 u.Email,
                 u.IsActive,
                 u.IsAdmin,
+                u.IsBot,
                 u.IsCoach,
                 u.IsAthlete,
                 u.CoachStartYear,
@@ -268,6 +275,9 @@ public class AdminUsersController : ControllerBase
                     .ExecuteDeleteAsync(ct);
             }
 
+            await _db.UrgentPartnerPosts.Where(p => p.UserProfileId == id).ExecuteDeleteAsync(ct);
+            await _db.ContactInquiries.Where(c => c.UserProfileId == id).ExecuteDeleteAsync(ct);
+
             // Cascades: sport_profiles, notifications, user_location_availabilities
             await _db.UserProfiles.Where(u => u.Id == id).ExecuteDeleteAsync(ct);
 
@@ -281,8 +291,83 @@ public class AdminUsersController : ControllerBase
                 new { message = "Hard delete failed. No changes were committed." });
         }
 
+        _homeCache.InvalidateHome();
         _logger.LogInformation("Hard-deleted profile {ProfileId} (identity {IdentityUserId})", id, identityUserId);
         return Ok(new { identityUserId, message = "Profile deleted. Delete the Identity user next." });
+    }
+
+
+    /// <summary>
+    /// Hard-delete every IsBot profile (seed/demo). No Identity users exist for these.
+    /// </summary>
+    [HttpDelete("bots")]
+    public async Task<ActionResult<object>> PurgeBots(CancellationToken ct)
+    {
+        var botIds = await _db.UserProfiles.AsNoTracking()
+            .Where(u => u.IsBot)
+            .Select(u => u.Id)
+            .ToListAsync(ct);
+        if (botIds.Count == 0)
+            return Ok(new { deleted = 0, message = "No bot profiles found." });
+
+        var requestIds = await _db.PartnerRequests
+            .Where(r => botIds.Contains(r.FromUserProfileId) || botIds.Contains(r.ToUserProfileId))
+            .Select(r => r.Id)
+            .ToListAsync(ct);
+
+        await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            await _db.PartnerRatings
+                .Where(r => botIds.Contains(r.FromUserProfileId) || botIds.Contains(r.ToUserProfileId))
+                .ExecuteDeleteAsync(ct);
+
+            var sessionIds = await _db.TrainingSessions
+                .Where(s => botIds.Contains(s.CreatedByProfileId) || requestIds.Contains(s.PartnerRequestId))
+                .Select(s => s.Id)
+                .ToListAsync(ct);
+
+            if (sessionIds.Count > 0)
+            {
+                await _db.PartnerRatings
+                    .Where(r => sessionIds.Contains(r.TrainingSessionId))
+                    .ExecuteDeleteAsync(ct);
+                await _db.TrainingSessions
+                    .Where(s => sessionIds.Contains(s.Id))
+                    .ExecuteDeleteAsync(ct);
+            }
+
+            await _db.ChatMessages
+                .Where(m => botIds.Contains(m.SenderProfileId) || requestIds.Contains(m.PartnerRequestId))
+                .ExecuteDeleteAsync(ct);
+
+            if (requestIds.Count > 0)
+            {
+                await _db.PartnerRequests
+                    .Where(r => requestIds.Contains(r.Id))
+                    .ExecuteDeleteAsync(ct);
+            }
+
+            await _db.UrgentPartnerPosts.Where(p => botIds.Contains(p.UserProfileId)).ExecuteDeleteAsync(ct);
+            await _db.ContactInquiries.Where(c => c.UserProfileId != null && botIds.Contains(c.UserProfileId.Value)).ExecuteDeleteAsync(ct);
+            await _db.Notifications.Where(n => botIds.Contains(n.UserProfileId)).ExecuteDeleteAsync(ct);
+            await _db.UserLocationAvailabilities.Where(a => botIds.Contains(a.UserProfileId)).ExecuteDeleteAsync(ct);
+            await _db.SportProfiles.Where(s => botIds.Contains(s.UserProfileId)).ExecuteDeleteAsync(ct);
+            await _db.UserProfiles.Where(u => botIds.Contains(u.Id)).ExecuteDeleteAsync(ct);
+
+            await tx.CommitAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync(ct);
+            _logger.LogError(ex, "Bot purge failed");
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = "Bot purge failed. No changes were committed." });
+        }
+
+        _homeCache.InvalidateAll();
+        _logger.LogInformation("Purged {Count} bot profile(s).", botIds.Count);
+        return Ok(new { deleted = botIds.Count, message = $"Deleted {botIds.Count} bot profile(s)." });
     }
 
     private bool IsSelf(UserProfile user)
@@ -302,6 +387,7 @@ public class AdminUsersController : ControllerBase
         Club = club,
         u.IsActive,
         u.IsAdmin,
+        u.IsBot,
         u.IsCoach,
         u.IsAthlete,
         u.CoachStartYear,
