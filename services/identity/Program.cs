@@ -22,10 +22,8 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? "Host=localhost;Port=5432;Database=worldsportpartners_identity;Username=postgres;Password=postgres";
 
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
-builder.Services.Configure<TurnstileOptions>(builder.Configuration.GetSection("Turnstile"));
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<IAppEmailSender, SmtpEmailSender>();
-builder.Services.AddScoped<ITurnstileValidator, TurnstileValidator>();
 
 builder.Services.AddDbContext<IdentityDbContext>(options =>
 {
@@ -130,12 +128,7 @@ if (corsOrigins.Length == 0)
         "http://localhost:5174",
         "http://127.0.0.1:5174",
         "https://tabletenniscommunity.pages.dev",
-        "https://adm-tabletenniscommunity.pages.dev",
-        "https://tabletenniscommunity.fly.dev",
-        "https://world-sport-partners.apps.grok.bot",
-        "https://table-tennis-community.apps.grok.bot",
-        "https://adm-rallymate.apps.grok.bot",
-        "https://adm-table-tennis-community.apps.grok.bot"
+        "https://tabletenniscommunity.fly.dev"
     ];
 }
 
