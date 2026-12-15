@@ -44,3 +44,7 @@ TestResults/
 *.swp
 *.tmp
 .cache/
+
+# Accidental local artifact dirs
+HomeView-*/
+.fly/
