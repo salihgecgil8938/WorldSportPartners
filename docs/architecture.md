@@ -9,7 +9,7 @@ Kaynak: onaylı mimari taslak (2026-11-30). Ürün markası: **Table Tennis Comm
 | Web (kullanıcı) | Vue + PrimeVue — ayrı SPA (`apps/web`) → Cursor Apps `table-tennis-community` |
 | Admin | Vue + PrimeVue — ayrı SPA (`apps/admin`) → Cursor Apps `adm-table-tennis-community` |
 | Backend | .NET 8, clean architecture (`services/api` + `src/*`) |
-| Auth | OpenIddict (`services/identity`) — e-posta onayı + captcha |
+| Auth | OpenIddict (`services/identity`) — e-posta onayı |
 | Gateway | YARP (`services/gateway`) |
 | DB | PostgreSQL + EF Core / LINQ |
 | Repo | GitHub monorepo |
@@ -41,5 +41,5 @@ Kaynak: onaylı mimari taslak (2026-11-30). Ürün markası: **Table Tennis Comm
 ## Güvenlik / KVKK
 
 - Rıza, gizlilik, veri silme
-- HTTPS, rate limit, captcha, e-posta doğrulama
+- HTTPS, rate limit, e-posta doğrulama
 - Roller: User / Admin

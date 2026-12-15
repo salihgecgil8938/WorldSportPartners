@@ -14,11 +14,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.Configure<TurnstileOptions>(builder.Configuration.GetSection("Turnstile"));
 builder.Services.AddHttpClient();
-builder.Services.AddMemoryCache();
-builder.Services.AddSingleton<HomeSnapshotCache>();
-builder.Services.AddScoped<ITurnstileValidator, TurnstileValidator>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<HomeSnapshotCache>();
 

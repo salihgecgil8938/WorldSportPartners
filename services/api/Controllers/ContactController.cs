@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WorldSportPartners.Domain.Entities;
 using WorldSportPartners.Domain.Enums;
-using WorldSportPartners.Api.Services;
 using WorldSportPartners.Infrastructure.Persistence;
 
 namespace WorldSportPartners.Api.Controllers;
@@ -14,17 +13,11 @@ namespace WorldSportPartners.Api.Controllers;
 public class ContactController : ControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly ITurnstileValidator _turnstile;
 
-    public ContactController(AppDbContext db, ITurnstileValidator turnstile)
+    public ContactController(AppDbContext db)
     {
         _db = db;
-        _turnstile = turnstile;
     }
-
-    [HttpGet("captcha-sitekey")]
-    [AllowAnonymous]
-    public IActionResult CaptchaSiteKey() => Ok(new { siteKey = _turnstile.SiteKey });
 
     [HttpPost]
     [AllowAnonymous]
@@ -95,5 +88,4 @@ public record ContactSubmitDto(
     string Email,
     string? Phone,
     string Subject,
-    string Message,
-    string? CaptchaToken);
+    string Message);

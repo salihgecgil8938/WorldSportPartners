@@ -19,7 +19,6 @@ public class AccountController : ControllerBase
     private const int AboutMinLength = 20;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IAppEmailSender _emailSender;
-    private readonly ITurnstileValidator _turnstile;
     private readonly IConfiguration _configuration;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<AccountController> _logger;
@@ -27,22 +26,16 @@ public class AccountController : ControllerBase
     public AccountController(
         UserManager<ApplicationUser> userManager,
         IAppEmailSender emailSender,
-        ITurnstileValidator turnstile,
         IConfiguration configuration,
         IHttpClientFactory httpClientFactory,
         ILogger<AccountController> logger)
     {
         _userManager = userManager;
         _emailSender = emailSender;
-        _turnstile = turnstile;
         _configuration = configuration;
         _httpClientFactory = httpClientFactory;
         _logger = logger;
     }
-
-    [HttpGet("captcha-sitekey")]
-    [AllowAnonymous]
-    public IActionResult CaptchaSiteKey() => Ok(new { siteKey = _turnstile.SiteKey });
 
     [HttpPost("register")]
     [AllowAnonymous]
@@ -586,7 +579,6 @@ public record RegisterDto(
     string? Club,
     bool AcceptPrivacy,
     bool AcceptMessagingRules,
-    string? CaptchaToken,
     bool IsCoach = false,
     bool IsAthlete = true,
     int? CoachStartYear = null,
@@ -595,8 +587,8 @@ public record RegisterDto(
     string? CoachHourlyCurrency = null);
 
 public record ConfirmEmailDto(string UserId, string Token);
-public record ResendConfirmationDto(string Email, string? CaptchaToken);
-public record ForgotPasswordDto(string Email, string? CaptchaToken);
+public record ResendConfirmationDto(string Email);
+public record ForgotPasswordDto(string Email);
 public record ResetPasswordDto(string UserId, string Token, string NewPassword);
 public record AdminSetPasswordDto(string UserId, string NewPassword);
 public record AdminSetEmailConfirmedDto(string UserId, bool EmailConfirmed);
