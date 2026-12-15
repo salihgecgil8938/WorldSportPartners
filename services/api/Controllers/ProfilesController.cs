@@ -6,6 +6,7 @@ using WorldSportPartners.Application.Profiles;
 using WorldSportPartners.Domain;
 using WorldSportPartners.Domain.Entities;
 using WorldSportPartners.Domain.Enums;
+using WorldSportPartners.Api.Services;
 using WorldSportPartners.Infrastructure.Persistence;
 
 namespace WorldSportPartners.Api.Controllers;
@@ -19,11 +20,13 @@ public class ProfilesController : ControllerBase
     public const string CurrentConsentVersion = "2026-12-02";
     private readonly AppDbContext _db;
     private readonly IConfiguration _configuration;
+    private readonly HomeSnapshotCache _homeCache;
 
-    public ProfilesController(AppDbContext db, IConfiguration configuration)
+    public ProfilesController(AppDbContext db, IConfiguration configuration, HomeSnapshotCache homeCache)
     {
         _db = db;
         _configuration = configuration;
+        _homeCache = homeCache;
     }
 
     private string? UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -132,6 +135,7 @@ public class ProfilesController : ControllerBase
         sp.Club = string.IsNullOrWhiteSpace(dto.Club) ? null : dto.Club.Trim();
 
         await _db.SaveChangesAsync(ct);
+        _homeCache.InvalidateHome();
         return Ok(new { existing.Id, existing.IdentityUserId });
     }
 
@@ -317,6 +321,7 @@ public class ProfilesController : ControllerBase
         }
 
         await _db.SaveChangesAsync(ct);
+        _homeCache.InvalidateHome();
 
         await _db.Entry(profile).Reference(p => p.Location).LoadAsync(ct);
         return Ok(Map(profile));

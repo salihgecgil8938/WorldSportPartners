@@ -19,6 +19,8 @@ builder.Services.AddHttpClient();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<HomeSnapshotCache>();
 builder.Services.AddScoped<ITurnstileValidator, TurnstileValidator>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<HomeSnapshotCache>();
 
 var identityAuthority = builder.Configuration["Auth:Authority"] ?? "http://localhost:5200";
 
@@ -72,6 +74,21 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 await DbSeeder.SeedAsync(app.Services);
+
+// Warm homepage cache so the first visitor is not blocked on Neon COUNTs.
+_ = Task.Run(async () =>
+{
+    try
+    {
+        var cache = app.Services.GetRequiredService<HomeSnapshotCache>();
+        await cache.WarmAsync();
+    }
+    catch (Exception ex)
+    {
+        var logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("HomeSnapshotCache");
+        logger.LogWarning(ex, "Homepage cache warm-up failed");
+    }
+});
 
 if (app.Environment.IsDevelopment())
 {

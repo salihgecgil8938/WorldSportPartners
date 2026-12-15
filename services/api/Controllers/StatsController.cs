@@ -15,5 +15,8 @@ public class StatsController : ControllerBase
     [HttpGet]
     [AllowAnonymous]
     public async Task<ActionResult<object>> Get(CancellationToken ct)
-        => Ok(await _homeCache.GetStatsAsync(ct));
+    {
+        Response.Headers.CacheControl = "public, max-age=30";
+        return Ok(await _homeCache.GetStatsAsync(ct));
+    }
 }
