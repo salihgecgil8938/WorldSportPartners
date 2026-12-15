@@ -7,17 +7,19 @@ using WorldSportPartners.Infrastructure.Persistence;
 namespace WorldSportPartners.Api.Services;
 
 /// <summary>
-/// Serves anonymous homepage payloads from memory. Reads never hit the DB when warm;
-/// rebuild happens on explicit invalidation (profile/partnership changes) or safety TTL.
+/// Serves anonymous homepage payloads from memory. Catalog counts (countries/cities/sports)
+/// stay cached for hours; member stats/highlights refresh on write invalidation.
 /// </summary>
 public sealed class HomeSnapshotCache
 {
-    private const string HomeKey = "home:bundle";
+    private const string CatalogKey = "home:catalog";
+    private const string MembersKey = "home:members";
     private const string UrgentKey = "home:urgent-teaser";
 
     private readonly IMemoryCache _cache;
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly SemaphoreSlim _homeGate = new(1, 1);
+    private readonly SemaphoreSlim _catalogGate = new(1, 1);
+    private readonly SemaphoreSlim _membersGate = new(1, 1);
     private readonly SemaphoreSlim _urgentGate = new(1, 1);
 
     public HomeSnapshotCache(IMemoryCache cache, IServiceScopeFactory scopeFactory)
@@ -28,25 +30,30 @@ public sealed class HomeSnapshotCache
 
     public async Task<object> GetStatsAsync(CancellationToken ct)
     {
-        var bundle = await GetBundleAsync(ct);
-        return bundle.Stats;
+        var catalog = await GetCatalogAsync(ct);
+        var members = await GetMembersAsync(ct);
+        return BuildStats(catalog, members);
     }
 
     public async Task<object> GetHighlightsAsync(int take, CancellationToken ct)
     {
         take = Math.Clamp(take, 1, 25);
-        var bundle = await GetBundleAsync(ct);
-        return bundle.TrimHighlights(take);
+        var members = await GetMembersAsync(ct);
+        return members.TrimHighlights(take);
     }
 
     public async Task<object> GetHomeAsync(int take, CancellationToken ct)
     {
         take = Math.Clamp(take, 1, 25);
-        var bundle = await GetBundleAsync(ct);
+        var catalogTask = GetCatalogAsync(ct);
+        var membersTask = GetMembersAsync(ct);
+        await Task.WhenAll(catalogTask, membersTask);
+        var catalog = await catalogTask;
+        var members = await membersTask;
         return new
         {
-            stats = bundle.Stats,
-            highlights = bundle.TrimHighlights(take),
+            stats = BuildStats(catalog, members),
+            highlights = members.TrimHighlights(take),
         };
     }
 
@@ -74,7 +81,6 @@ public sealed class HomeSnapshotCache
                     !p.UserProfile.IsAdmin, ct);
 
             var payload = (object)new { activeCount };
-            // Posts expire by clock — keep teaser briefly fresh without DB on every page load.
             _cache.Set(UrgentKey, payload, new MemoryCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(45),
@@ -87,7 +93,7 @@ public sealed class HomeSnapshotCache
         }
     }
 
-    public void InvalidateHome() => _cache.Remove(HomeKey);
+    public void InvalidateHome() => _cache.Remove(MembersKey);
 
     public void InvalidateUrgent() => _cache.Remove(UrgentKey);
 
@@ -95,80 +101,154 @@ public sealed class HomeSnapshotCache
     {
         InvalidateHome();
         InvalidateUrgent();
+        _cache.Remove(CatalogKey);
     }
 
-    public Task WarmAsync(CancellationToken ct = default) => GetBundleAsync(ct);
-
-    private async Task<HomeBundle> GetBundleAsync(CancellationToken ct)
+    public async Task WarmAsync(CancellationToken ct = default)
     {
-        if (_cache.TryGetValue(HomeKey, out HomeBundle? hit) && hit is not null)
+        await Task.WhenAll(GetCatalogAsync(ct), GetMembersAsync(ct));
+    }
+
+    private static object BuildStats(CatalogCounts catalog, MembersSnapshot members) => new
+    {
+        athletes = members.Athletes,
+        countries = catalog.Countries,
+        cities = catalog.Cities,
+        sports = catalog.Sports,
+        partnerships = members.Partnerships,
+        region = "world"
+    };
+
+    private async Task<CatalogCounts> GetCatalogAsync(CancellationToken ct)
+    {
+        if (_cache.TryGetValue(CatalogKey, out CatalogCounts? hit) && hit is not null)
             return hit;
 
-        await _homeGate.WaitAsync(ct);
+        await _catalogGate.WaitAsync(ct);
         try
         {
-            if (_cache.TryGetValue(HomeKey, out hit) && hit is not null)
+            if (_cache.TryGetValue(CatalogKey, out hit) && hit is not null)
                 return hit;
 
-            var rebuilt = await RebuildHomeAsync(ct);
-            _cache.Set(HomeKey, rebuilt, new MemoryCacheEntryOptions
+            // Parallel COUNT queries need separate contexts (DbContext is not thread-safe).
+            var countriesTask = CountLocationsAsync(0, ct);
+            var citiesTask = CountLocationsAsync(1, ct);
+            var sportsTask = CountSportsAsync(ct);
+            await Task.WhenAll(countriesTask, citiesTask, sportsTask);
+
+            var catalog = new CatalogCounts(
+                await countriesTask,
+                await citiesTask,
+                await sportsTask);
+
+            _cache.Set(CatalogKey, catalog, new MemoryCacheEntryOptions
             {
-                // Safety net if a write path forgets to invalidate.
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(12),
             });
-            return rebuilt;
+            return catalog;
         }
         finally
         {
-            _homeGate.Release();
+            _catalogGate.Release();
         }
     }
 
-    private async Task<HomeBundle> RebuildHomeAsync(CancellationToken ct)
+    private async Task<MembersSnapshot> GetMembersAsync(CancellationToken ct)
+    {
+        if (_cache.TryGetValue(MembersKey, out MembersSnapshot? hit) && hit is not null)
+            return hit;
+
+        await _membersGate.WaitAsync(ct);
+        try
+        {
+            if (_cache.TryGetValue(MembersKey, out hit) && hit is not null)
+                return hit;
+
+            var athletesTask = CountAthletesAsync(ct);
+            var partnershipsTask = CountPartnershipsAsync(ct);
+            var latestAthletesTask = LoadLatestAsync(athlete: true, ct);
+            var latestCoachesTask = LoadLatestAsync(athlete: false, ct);
+            var topAthletesTask = LoadTopAsync(athlete: true, ct);
+            var topCoachesTask = LoadTopAsync(athlete: false, ct);
+
+            await Task.WhenAll(
+                athletesTask, partnershipsTask,
+                latestAthletesTask, latestCoachesTask,
+                topAthletesTask, topCoachesTask);
+
+            var snapshot = new MembersSnapshot(
+                await athletesTask,
+                await partnershipsTask,
+                await latestAthletesTask,
+                await latestCoachesTask,
+                await topAthletesTask,
+                await topCoachesTask);
+
+            _cache.Set(MembersKey, snapshot, new MemoryCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+            });
+            return snapshot;
+        }
+        finally
+        {
+            _membersGate.Release();
+        }
+    }
+
+    private async Task<int> CountLocationsAsync(int level, CancellationToken ct)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == level, ct);
+    }
 
-        var athletes = await db.UserProfiles.AsNoTracking()
+    private async Task<int> CountSportsAsync(CancellationToken ct)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.Sports.AsNoTracking().CountAsync(s => s.IsActive, ct);
+    }
+
+    private async Task<int> CountAthletesAsync(CancellationToken ct)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.UserProfiles.AsNoTracking()
             .CountAsync(p => p.IsActive && !p.IsAdmin && p.DeletedAt == null, ct);
-        var countries = await db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == 0, ct);
-        var cities = await db.Locations.AsNoTracking().CountAsync(l => l.IsActive && l.Level == 1, ct);
-        var sports = await db.Sports.AsNoTracking().CountAsync(s => s.IsActive, ct);
-        var partnerships = await db.PartnerRequests.AsNoTracking()
+    }
+
+    private async Task<int> CountPartnershipsAsync(CancellationToken ct)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.PartnerRequests.AsNoTracking()
             .CountAsync(r => r.Status == PartnerRequestStatus.Accepted, ct);
+    }
 
-        var stats = (object)new
-        {
-            athletes,
-            countries,
-            cities,
-            sports,
-            partnerships,
-            region = "world"
-        };
-
-        var baseQuery = db.UserProfiles.AsNoTracking()
+    private async Task<List<HomeMemberDto>> LoadLatestAsync(bool athlete, CancellationToken ct)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var q = db.UserProfiles.AsNoTracking()
             .Where(u => u.IsActive && !u.IsAdmin && u.DeletedAt == null);
+        q = athlete ? q.Where(u => u.IsAthlete) : q.Where(u => u.IsCoach);
+        return await ProjectMembers(q.OrderByDescending(u => u.CreatedAt).Take(25), ct);
+    }
 
-        const int storeTake = 25;
-        var latestAthletes = await ProjectMembers(
-            baseQuery.Where(u => u.IsAthlete).OrderByDescending(u => u.CreatedAt).Take(storeTake), ct);
-        var latestCoaches = await ProjectMembers(
-            baseQuery.Where(u => u.IsCoach).OrderByDescending(u => u.CreatedAt).Take(storeTake), ct);
-        var topAthletes = await ProjectMembers(
-            baseQuery.Where(u => u.IsAthlete && u.RatingCount > 0)
-                .OrderByDescending(u => u.OverallRating)
+    private async Task<List<HomeMemberDto>> LoadTopAsync(bool athlete, CancellationToken ct)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var q = db.UserProfiles.AsNoTracking()
+            .Where(u => u.IsActive && !u.IsAdmin && u.DeletedAt == null && u.RatingCount > 0);
+        q = athlete ? q.Where(u => u.IsAthlete) : q.Where(u => u.IsCoach);
+        return await ProjectMembers(
+            q.OrderByDescending(u => u.OverallRating)
                 .ThenByDescending(u => u.RatingCount)
                 .ThenBy(u => u.DisplayName)
-                .Take(storeTake), ct);
-        var topCoaches = await ProjectMembers(
-            baseQuery.Where(u => u.IsCoach && u.RatingCount > 0)
-                .OrderByDescending(u => u.OverallRating)
-                .ThenByDescending(u => u.RatingCount)
-                .ThenBy(u => u.DisplayName)
-                .Take(storeTake), ct);
-
-        return new HomeBundle(stats, latestAthletes, latestCoaches, topAthletes, topCoaches);
+                .Take(25),
+            ct);
     }
 
     private static async Task<List<HomeMemberDto>> ProjectMembers(
@@ -199,8 +279,11 @@ public sealed class HomeSnapshotCache
             .ToListAsync(ct);
     }
 
-    private sealed record HomeBundle(
-        object Stats,
+    private sealed record CatalogCounts(int Countries, int Cities, int Sports);
+
+    private sealed record MembersSnapshot(
+        int Athletes,
+        int Partnerships,
         List<HomeMemberDto> LatestAthletes,
         List<HomeMemberDto> LatestCoaches,
         List<HomeMemberDto> TopAthletes,

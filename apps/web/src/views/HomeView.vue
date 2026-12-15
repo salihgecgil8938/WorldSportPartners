@@ -43,19 +43,55 @@ const formatRating = (n: number) => {
   })
 }
 
+const HOME_CACHE_KEY = 'wsp-home-snapshot-v1'
+
+function readLocalHome() {
+  try {
+    const raw = sessionStorage.getItem(HOME_CACHE_KEY)
+    if (!raw) return null
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
+}
+
+function writeLocalHome(payload: unknown) {
+  try {
+    sessionStorage.setItem(HOME_CACHE_KEY, JSON.stringify(payload))
+  } catch {
+    /* quota / private mode */
+  }
+}
+
+function applyHomePayload(data: any) {
+  if (data?.stats) stats.value = data.stats
+  const h = data?.highlights || data
+  if (!h) return
+  highlights.value = {
+    latestAthletes: h.latestAthletes || [],
+    latestCoaches: h.latestCoaches || [],
+    topAthletes: h.topAthletes || [],
+    topCoaches: h.topCoaches || [],
+  }
+}
+
 onMounted(async () => {
+  // Instant paint from last visit while network refreshes.
+  const cached = readLocalHome()
+  if (cached) applyHomePayload(cached)
+
   try {
     const data = await api<any>('/api/home?take=5')
-    if (data.stats) stats.value = data.stats
-    const h = data.highlights || data
-    highlights.value = {
-      latestAthletes: h.latestAthletes || [],
-      latestCoaches: h.latestCoaches || [],
-      topAthletes: h.topAthletes || [],
-      topCoaches: h.topCoaches || [],
-    }
+    applyHomePayload(data)
+    writeLocalHome(data)
   } catch {
-    /* keep empty / zeros */
+    if (!cached) {
+      try {
+        stats.value = await api('/api/stats')
+      } catch {
+        /* keep zeros */
+      }
+    }
   }
 })
 </script>
