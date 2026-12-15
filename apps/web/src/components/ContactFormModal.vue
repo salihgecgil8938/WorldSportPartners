@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
 import { useAuthStore } from '../stores/auth'
-import { useTurnstile } from '../composables/useTurnstile'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ 'update:open': [boolean] }>()
@@ -13,8 +12,6 @@ const auth = useAuthStore()
 const saving = ref(false)
 const error = ref('')
 const success = ref('')
-const captchaEl = ref<HTMLElement | null>(null)
-const { siteKey, captchaToken, renderInto, resetWidget } = useTurnstile('onContactTurnstile')
 
 const form = reactive({
   kind: 'Request',
@@ -59,20 +56,6 @@ function close() {
   emit('update:open', false)
 }
 
-async function mountCaptcha() {
-  captchaToken.value = ''
-  await nextTick()
-  // Wait a tick for siteKey if still loading.
-  if (!siteKey.value) {
-    for (let i = 0; i < 20 && !siteKey.value; i++) {
-      await new Promise((r) => setTimeout(r, 100))
-    }
-  }
-  if (!siteKey.value) return
-  await nextTick()
-  await renderInto(captchaEl.value)
-}
-
 watch(
   () => props.open,
   async (open) => {
@@ -80,13 +63,8 @@ watch(
     error.value = ''
     success.value = ''
     await prefillFromProfile()
-    await mountCaptcha()
   },
 )
-
-watch(siteKey, async (key) => {
-  if (props.open && key) await mountCaptcha()
-})
 
 async function submit() {
   error.value = ''
@@ -111,14 +89,6 @@ async function submit() {
     error.value = t('contact.messageMin')
     return
   }
-  if (!siteKey.value) {
-    error.value = t('auth.captchaUnavailable')
-    return
-  }
-  if (!captchaToken.value) {
-    error.value = t('auth.captchaRequired')
-    return
-  }
 
   saving.value = true
   try {
@@ -132,19 +102,15 @@ async function submit() {
         phone: form.phone.trim() || null,
         subject: form.subject.trim(),
         message: form.message.trim(),
-        captchaToken: captchaToken.value,
       }),
     })
     success.value = t('contact.sent')
     form.subject = ''
     form.message = ''
     form.phone = ''
-    captchaToken.value = ''
     setTimeout(() => close(), 1100)
   } catch (e: any) {
     error.value = e.message
-    resetWidget()
-    await mountCaptcha()
   } finally {
     saving.value = false
   }
@@ -187,10 +153,8 @@ async function submit() {
         <label class="full">{{ t('contact.message') }}
           <textarea v-model="form.message" class="wsp-input" rows="5" required />
         </label>
-        <div v-if="siteKey" ref="captchaEl" class="captcha-slot" />
-        <p v-else class="err">{{ t('auth.captchaUnavailable') }}</p>
         <div class="actions">
-          <button class="wsp-btn" type="submit" :disabled="saving || !siteKey">{{ t('contact.send') }}</button>
+          <button class="wsp-btn" type="submit" :disabled="saving">{{ t('contact.send') }}</button>
           <button class="wsp-btn ghost" type="button" @click="close">{{ t('contact.cancel') }}</button>
         </div>
       </form>
@@ -231,7 +195,6 @@ async function submit() {
   font: inherit;
   background: #fff;
 }
-.captcha-slot { min-height: 65px; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .35rem; }
 .err { color: #b84d5c; margin: 0; }
 .ok { color: #2f7a5d; margin: 0; }
