@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
-  history: createWebHistory(),
+  // Support both Pages root (/) and Fly embed (/admin/).
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/login', component: () => import('../views/LoginView.vue') },
     { path: '/', redirect: '/sports' },
