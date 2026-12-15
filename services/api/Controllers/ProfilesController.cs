@@ -144,7 +144,6 @@ public class ProfilesController : ControllerBase
         var profile = await _db.UserProfiles.AsNoTracking()
             .Include(p => p.SportProfiles)
             .Include(p => p.Location)
-            .Include(p => p.Availabilities).ThenInclude(a => a.Location)
             .FirstOrDefaultAsync(p => p.IdentityUserId == uid, ct);
 
         if (profile is null) return NotFound(new { message = "Profile not found. Complete onboarding." });
@@ -228,7 +227,6 @@ public class ProfilesController : ControllerBase
         var profile = await _db.UserProfiles.AsNoTracking()
             .Include(p => p.SportProfiles)
             .Include(p => p.Location)
-            .Include(p => p.Availabilities).ThenInclude(a => a.Location)
             .FirstOrDefaultAsync(p => p.Id == id && p.IsActive, ct);
         if (profile is null) return NotFound();
         return Ok(MapPublic(profile));
@@ -252,7 +250,6 @@ public class ProfilesController : ControllerBase
             .ToLowerInvariant();
         var profile = await _db.UserProfiles
             .Include(p => p.SportProfiles)
-            .Include(p => p.Availabilities).ThenInclude(a => a.Location)
             .FirstOrDefaultAsync(p => p.IdentityUserId == uid, ct);
 
         if (!string.IsNullOrWhiteSpace(email))
@@ -322,65 +319,9 @@ public class ProfilesController : ControllerBase
         await _db.SaveChangesAsync(ct);
 
         await _db.Entry(profile).Reference(p => p.Location).LoadAsync(ct);
-        await _db.Entry(profile).Collection(p => p.Availabilities).Query().Include(a => a.Location).LoadAsync(ct);
         return Ok(Map(profile));
     }
 
-    [HttpGet("me/availabilities")]
-    public async Task<ActionResult<IEnumerable<object>>> ListAvailabilities(CancellationToken ct)
-    {
-        var me = await RequireMe(ct);
-        if (me is null) return Unauthorized();
-
-        var items = await _db.UserLocationAvailabilities.AsNoTracking()
-            .Include(a => a.Location)
-            .Where(a => a.UserProfileId == me.Id)
-            .OrderBy(a => a.FromDate)
-            .Select(a => MapAvailability(a))
-            .ToListAsync(ct);
-        return Ok(items);
-    }
-
-    [HttpPost("me/availabilities")]
-    public async Task<ActionResult<object>> AddAvailability([FromBody] AvailabilityDto dto, CancellationToken ct)
-    {
-        var me = await RequireMe(ct);
-        if (me is null) return Unauthorized();
-
-        if (dto.ToDate < dto.FromDate)
-            return BadRequest(new { message = "toDate must be on or after fromDate." });
-        if (!await _db.Locations.AnyAsync(l => l.Id == dto.LocationId, ct))
-            return BadRequest(new { message = "Unknown location." });
-
-        var row = new UserLocationAvailability
-        {
-            Id = Guid.NewGuid(),
-            UserProfileId = me.Id,
-            LocationId = dto.LocationId,
-            VenueName = string.IsNullOrWhiteSpace(dto.VenueName) ? null : dto.VenueName.Trim(),
-            FromDate = dto.FromDate,
-            ToDate = dto.ToDate,
-            Note = string.IsNullOrWhiteSpace(dto.Note) ? null : dto.Note.Trim(),
-            CreatedAt = DateTimeOffset.UtcNow
-        };
-        _db.UserLocationAvailabilities.Add(row);
-        await _db.SaveChangesAsync(ct);
-        await _db.Entry(row).Reference(a => a.Location).LoadAsync(ct);
-        return Ok(MapAvailability(row));
-    }
-
-    [HttpDelete("me/availabilities/{id:guid}")]
-    public async Task<IActionResult> DeleteAvailability(Guid id, CancellationToken ct)
-    {
-        var me = await RequireMe(ct);
-        if (me is null) return Unauthorized();
-
-        var row = await _db.UserLocationAvailabilities.FirstOrDefaultAsync(a => a.Id == id && a.UserProfileId == me.Id, ct);
-        if (row is null) return NotFound();
-        _db.UserLocationAvailabilities.Remove(row);
-        await _db.SaveChangesAsync(ct);
-        return NoContent();
-    }
 
     private async Task<UserProfile?> RequireMe(CancellationToken ct)
     {
@@ -478,10 +419,7 @@ public class ProfilesController : ControllerBase
             p.AvgSportsmanship,
             p.AvgCommunication
         },
-        SportProfiles = p.SportProfiles.Select(s => new { s.Id, s.SportId, s.Level, s.Club, s.Availability }),
-        Availabilities = p.Availabilities
-            .OrderBy(a => a.FromDate)
-            .Select(MapAvailability)
+        SportProfiles = p.SportProfiles.Select(s => new { s.Id, s.SportId, s.Level, s.Club, s.Availability })
     };
 
     private static object Map(UserProfile p) => new
@@ -515,22 +453,9 @@ public class ProfilesController : ControllerBase
             p.AvgSportsmanship,
             p.AvgCommunication
         },
-        SportProfiles = p.SportProfiles.Select(s => new { s.Id, s.SportId, s.Level, s.Club, s.Availability }),
-        Availabilities = p.Availabilities
-            .OrderBy(a => a.FromDate)
-            .Select(MapAvailability)
+        SportProfiles = p.SportProfiles.Select(s => new { s.Id, s.SportId, s.Level, s.Club, s.Availability })
     };
 
-    private static object MapAvailability(UserLocationAvailability a) => new
-    {
-        a.Id,
-        a.LocationId,
-        a.VenueName,
-        a.FromDate,
-        a.ToDate,
-        a.Note,
-        Location = a.Location is null ? null : new { a.Location.Id, a.Location.Code, a.Location.NameEn, a.Location.NameTr, a.Location.Level }
-    };
 }
 
 public record ProfileUpsertDto(
@@ -571,9 +496,3 @@ public record ProfileBootstrapDto(
 
 public record ProfileConsentDto(bool AcceptPrivacy, bool AcceptMessagingRules);
 
-public record AvailabilityDto(
-    Guid LocationId,
-    DateOnly FromDate,
-    DateOnly ToDate,
-    string? VenueName,
-    string? Note);
