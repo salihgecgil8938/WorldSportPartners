@@ -74,8 +74,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function login(userEmail: string, password: string, captchaToken: string) {
-    await apiLogin(userEmail, password, captchaToken, 'spa')
+  async function login(userEmail: string, password: string) {
+    await apiLogin(userEmail, password, 'spa')
     syncTokenFromStorage()
     await refreshMe()
   }
