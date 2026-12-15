@@ -22,6 +22,8 @@ public class UserProfileConfiguration : IEntityTypeConfiguration<UserProfile>
         builder.Property(x => x.IsAthlete).HasDefaultValue(true);
         builder.Property(x => x.CoachHourlyRate).HasPrecision(10, 2);
         builder.Property(x => x.CoachHourlyCurrency).HasMaxLength(3);
+        builder.Property(x => x.IsBot).HasDefaultValue(false);
+        builder.HasIndex(x => x.IsBot);
         builder.HasIndex(x => x.IsCoach);
         builder.HasIndex(x => x.DeletedAt);
         builder.HasOne(x => x.Location).WithMany().HasForeignKey(x => x.LocationId).OnDelete(DeleteBehavior.SetNull);

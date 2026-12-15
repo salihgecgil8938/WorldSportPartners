@@ -1,45 +1,22 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { identity } from '../api/client'
 
 const { t } = useI18n()
 const email = ref('')
-const captchaToken = ref('')
-const siteKey = ref('')
 const message = ref('')
 const error = ref('')
 const loading = ref(false)
 
-onMounted(async () => {
-  try {
-    const data = await identity<{ siteKey: string }>('/account/captcha-sitekey')
-    siteKey.value = data.siteKey || ''
-    if (!siteKey.value) captchaToken.value = 'dev-bypass'
-    else {
-      const s = document.createElement('script')
-      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'
-      s.async = true
-      document.head.appendChild(s)
-      ;(window as any).onTurnstileSuccess = (token: string) => { captchaToken.value = token }
-    }
-  } catch {
-    captchaToken.value = 'dev-bypass'
-  }
-})
-
 async function submit() {
   error.value = ''
   message.value = ''
-  if (!captchaToken.value) {
-    error.value = t('auth.captchaRequired')
-    return
-  }
   loading.value = true
   try {
     await identity('/account/forgot-password', {
       method: 'POST',
-      body: JSON.stringify({ email: email.value, captchaToken: captchaToken.value }),
+      body: JSON.stringify({ email: email.value }),
     })
     message.value = t('auth.forgotSent')
   } catch (e: any) {
@@ -67,7 +44,6 @@ async function submit() {
         <label class="wsp-label">{{ t('auth.email') }}
           <input v-model="email" class="wsp-input" type="email" required autocomplete="username" />
         </label>
-        <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" data-callback="onTurnstileSuccess" />
         <p v-if="error" class="wsp-err">{{ error }}</p>
         <p v-if="message" class="wsp-ok">{{ message }}</p>
         <button class="wsp-btn wide" type="submit" :disabled="loading">{{ t('auth.forgotCta') }}</button>

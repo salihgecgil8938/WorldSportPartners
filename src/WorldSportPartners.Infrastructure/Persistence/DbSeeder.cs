@@ -16,6 +16,7 @@ public static class DbSeeder
         var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbSeeder");
 
         await db.Database.MigrateAsync(cancellationToken);
+        await EnsureIsBotColumnAsync(db, logger, cancellationToken);
 
         if (!await db.Sports.AnyAsync(cancellationToken))
         {
@@ -28,9 +29,28 @@ public static class DbSeeder
         await MarkAdminProfilesAsync(db, config, logger, cancellationToken);
         await EnsureExistingUsersAreAthletesAsync(db, logger, cancellationToken);
         await SeedDemoCoachesAsync(db, logger, cancellationToken);
+        await SeedBotWorldAsync(db, logger, cancellationToken);
     }
 
     /// <summary>Backfill: every non-admin profile without a role becomes athlete.</summary>
+
+    /// <summary>Idempotent column ensure for environments where the IsBot migration was applied via raw SQL.</summary>
+    private static async Task EnsureIsBotColumnAsync(AppDbContext db, ILogger logger, CancellationToken ct)
+    {
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS "IsBot" boolean NOT NULL DEFAULT FALSE;
+                CREATE INDEX IF NOT EXISTS "IX_user_profiles_IsBot" ON user_profiles ("IsBot");
+                """, ct);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "EnsureIsBotColumn skipped/failed");
+        }
+    }
+
     private static async Task EnsureExistingUsersAreAthletesAsync(AppDbContext db, ILogger logger, CancellationToken ct)
     {
         var updated = await db.UserProfiles
@@ -96,6 +116,7 @@ public static class DbSeeder
                 PreferredVenue = d.Club,
                 IsActive = true,
                 IsAdmin = false,
+                IsBot = true,
                 CreatedAt = DateTimeOffset.UtcNow,
                 PrivacyConsentAt = DateTimeOffset.UtcNow,
                 MessagingRulesConsentAt = DateTimeOffset.UtcNow,
@@ -118,6 +139,85 @@ public static class DbSeeder
         {
             await db.SaveChangesAsync(ct);
             logger.LogInformation("Seeded {Count} demo coach profile(s).", added);
+        }
+
+        var marked = await db.UserProfiles
+            .Where(p => demoIds.Contains(p.Id) && !p.IsBot)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsBot, true), ct);
+        if (marked > 0)
+            logger.LogInformation("Marked {Count} demo coach(es) as bot.", marked);
+    }
+
+
+    private static async Task SeedBotWorldAsync(AppDbContext db, ILogger logger, CancellationToken ct)
+    {
+        var sportId = SportSeed.TableTennisId;
+        if (!await db.Sports.AnyAsync(s => s.Id == sportId, ct))
+            return;
+
+        var bots = BotWorldSeed.All;
+        var ids = bots.Select(b => b.Id).ToList();
+        var existing = (await db.UserProfiles.AsNoTracking()
+            .Where(p => ids.Contains(p.Id) || p.IsBot || p.IdentityUserId.StartsWith(BotWorldSeed.IdentityPrefix))
+            .Select(p => p.Id)
+            .ToListAsync(ct)).ToHashSet();
+
+        var now = DateTimeOffset.UtcNow;
+        var added = 0;
+        foreach (var b in bots)
+        {
+            if (existing.Contains(b.Id)) continue;
+            if (!await db.Locations.AnyAsync(l => l.Id == b.LocationId, ct)) continue;
+
+            db.UserProfiles.Add(new UserProfile
+            {
+                Id = b.Id,
+                IdentityUserId = b.IdentityUserId,
+                Email = b.Email,
+                DisplayName = b.DisplayName,
+                LocationId = b.LocationId,
+                AboutText = b.AboutText,
+                PreferredVenue = b.PreferredVenue,
+                IsAthlete = b.IsAthlete,
+                IsCoach = b.IsCoach,
+                AthleteStartYear = b.AthleteStartYear,
+                CoachStartYear = b.CoachStartYear,
+                CoachHourlyRate = b.CoachHourlyRate,
+                CoachHourlyCurrency = b.CoachHourlyCurrency,
+                OverallRating = b.OverallRating,
+                RatingCount = b.RatingCount,
+                AvgReliability = b.RatingCount > 0 ? b.OverallRating : 0,
+                AvgSkillMatch = b.RatingCount > 0 ? b.OverallRating : 0,
+                AvgSportsmanship = b.RatingCount > 0 ? b.OverallRating : 0,
+                AvgCommunication = b.RatingCount > 0 ? b.OverallRating : 0,
+                IsActive = true,
+                IsAdmin = false,
+                IsBot = true,
+                CreatedAt = now.AddDays(-b.DaysAgoJoined),
+                PrivacyConsentAt = now.AddDays(-b.DaysAgoJoined),
+                MessagingRulesConsentAt = now.AddDays(-b.DaysAgoJoined),
+                ConsentVersion = "2026-12-02"
+            });
+            db.SportProfiles.Add(new SportProfile
+            {
+                Id = Guid.NewGuid(),
+                UserProfileId = b.Id,
+                SportId = sportId,
+                Level = b.Level,
+                Club = b.Club,
+                Availability = b.Availability
+            });
+            added++;
+        }
+
+        if (added > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("Seeded {Count} worldwide bot profile(s).", added);
+        }
+        else
+        {
+            logger.LogInformation("Worldwide bot profiles already present ({Total} defined).", bots.Count);
         }
     }
 

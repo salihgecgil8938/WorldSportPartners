@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace WorldSportPartners.Api.Services;
 
 public class TurnstileOptions
@@ -14,54 +12,13 @@ public interface ITurnstileValidator
     string SiteKey { get; }
 }
 
+/// <summary>
+/// Captcha disabled — always allows requests. Kept so DI and old clients stay compatible.
+/// </summary>
 public class TurnstileValidator : ITurnstileValidator
 {
-    private readonly TurnstileOptions _options;
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger<TurnstileValidator> _logger;
-    private readonly IHostEnvironment _env;
+    public string SiteKey => "";
 
-    public TurnstileValidator(
-        Microsoft.Extensions.Options.IOptions<TurnstileOptions> options,
-        IHttpClientFactory httpClientFactory,
-        ILogger<TurnstileValidator> logger,
-        IHostEnvironment env)
-    {
-        _options = options.Value;
-        _httpClientFactory = httpClientFactory;
-        _logger = logger;
-        _env = env;
-    }
-
-    public string SiteKey => _options.SiteKey;
-
-    public async Task<bool> ValidateAsync(string? token, string? remoteIp, CancellationToken ct = default)
-    {
-        if (string.IsNullOrWhiteSpace(_options.SecretKey))
-        {
-            if (_env.IsDevelopment() && token == "dev-bypass")
-            {
-                _logger.LogWarning("Turnstile secret missing — accepting dev-bypass token.");
-                return true;
-            }
-
-            _logger.LogError("Turnstile SecretKey is not configured.");
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(token)) return false;
-
-        var client = _httpClientFactory.CreateClient();
-        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["secret"] = _options.SecretKey,
-            ["response"] = token,
-            ["remoteip"] = remoteIp ?? ""
-        });
-
-        using var response = await client.PostAsync("https://challenges.cloudflare.com/turnstile/v0/siteverify", content, ct);
-        var json = await response.Content.ReadAsStringAsync(ct);
-        using var doc = JsonDocument.Parse(json);
-        return doc.RootElement.TryGetProperty("success", out var success) && success.GetBoolean();
-    }
+    public Task<bool> ValidateAsync(string? token, string? remoteIp, CancellationToken ct = default)
+        => Task.FromResult(true);
 }

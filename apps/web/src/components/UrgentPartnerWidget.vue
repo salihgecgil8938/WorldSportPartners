@@ -72,6 +72,17 @@ function formatPlayAt(iso: string) {
 
 function mapErr(raw: string) {
   const s = raw.toLowerCase()
+  if (
+    s.includes('401') ||
+    s.includes('403') ||
+    s.includes('unauthorized') ||
+    s.includes('session expired') ||
+    s.includes('oturum') ||
+    s.includes('yeniden giriş') ||
+    s.includes('sign in again')
+  ) {
+    return t('urgent.sessionExpired')
+  }
   if (s.includes('already')) return t('urgent.alreadyActive')
   if (s.includes('too many') || s.includes('wait')) return t('urgent.rateLimited')
   if (s.includes('city')) return t('urgent.cityRequired')
@@ -97,7 +108,12 @@ async function loadList() {
     items.value = data.items || []
     activeCount.value = typeof data.total === 'number' ? data.total : items.value.length
   } catch (e: any) {
-    error.value = mapErr(e.message || '')
+    const msg = mapErr(e.message || '')
+    error.value = msg
+    if (msg === t('urgent.sessionExpired')) {
+      auth.logout()
+      items.value = []
+    }
   } finally {
     loading.value = false
   }
@@ -211,7 +227,12 @@ async function share() {
     })
     await loadList()
   } catch (e: any) {
-    error.value = mapErr(e.message || '')
+    const msg = mapErr(e.message || '')
+    error.value = msg
+    if (msg === t('urgent.sessionExpired')) {
+      auth.logout()
+      items.value = []
+    }
   } finally {
     saving.value = false
   }

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { identity, login as apiLogin, logout as apiLogout } from '../api/client'
+import { AUTH_CHANGED, identity, login as apiLogin, logout as apiLogout } from '../api/client'
 
 function readJwtPayload(token: string): Record<string, unknown> | null {
   try {
@@ -13,12 +13,31 @@ function readJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
+function tokenStillValid(accessToken: string | null): boolean {
+  if (!accessToken) return false
+  const payload = readJwtPayload(accessToken)
+  if (!payload) return !!accessToken
+  const exp = Number(payload.exp)
+  if (!Number.isFinite(exp)) return true
+  // Treat as expired 30s early so refresh can run before API 401s.
+  return exp * 1000 > Date.now() + 30_000
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(localStorage.getItem('access_token'))
   const email = ref<string | null>(null)
   const roles = ref<string[]>([])
 
   const isAuthenticated = computed(() => !!token.value)
+
+  function syncTokenFromStorage() {
+    token.value = localStorage.getItem('access_token')
+    if (token.value) applyTokenClaims(token.value)
+    else {
+      email.value = null
+      roles.value = []
+    }
+  }
 
   function applyTokenClaims(accessToken: string) {
     const payload = readJwtPayload(accessToken)
@@ -31,25 +50,33 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function refreshMe() {
+    syncTokenFromStorage()
     if (!token.value) return
+    // Expired access token with refresh_token: identity()/api() will refresh on 401.
+    if (!tokenStillValid(token.value) && !localStorage.getItem('refresh_token')) {
+      logout()
+      return
+    }
     applyTokenClaims(token.value)
     try {
       const me = await identity<{ email: string; roles: string[] }>('/account/me')
       email.value = me.email
       roles.value = me.roles || []
+      syncTokenFromStorage()
     } catch {
       // Keep session from JWT claims if /account/me is temporarily unavailable.
-      if (!email.value) {
+      if (!email.value || !localStorage.getItem('access_token')) {
         apiLogout()
         token.value = null
+        email.value = null
+        roles.value = []
       }
     }
   }
 
-  async function login(userEmail: string, password: string, captchaToken: string) {
-    await apiLogin(userEmail, password, captchaToken, 'spa')
-    token.value = localStorage.getItem('access_token')
-    if (token.value) applyTokenClaims(token.value)
+  async function login(userEmail: string, password: string) {
+    await apiLogin(userEmail, password, 'spa')
+    syncTokenFromStorage()
     await refreshMe()
   }
 
@@ -60,5 +87,9 @@ export const useAuthStore = defineStore('auth', () => {
     roles.value = []
   }
 
-  return { token, email, roles, isAuthenticated, login, logout, refreshMe }
+  if (typeof window !== 'undefined') {
+    window.addEventListener(AUTH_CHANGED, () => syncTokenFromStorage())
+  }
+
+  return { token, email, roles, isAuthenticated, login, logout, refreshMe, syncTokenFromStorage }
 })

@@ -5,7 +5,6 @@ import { api } from '../api/client'
 import Pager from '../components/Pager.vue'
 import SearchableSelect from '../components/SearchableSelect.vue'
 import { TABLE_TENNIS_SPORT_ID } from '../constants/sports'
-import { addDaysIso, todayIso } from '../utils/dates'
 
 const { t, locale } = useI18n()
 const countries = ref<any[]>([])
@@ -15,10 +14,6 @@ const sportId = TABLE_TENNIS_SPORT_ID
 const countryId = ref('')
 const locationId = ref('')
 const level = ref('')
-/** Soft date window — on by default (today → +7). */
-const dateMatters = ref(true)
-const dateFrom = ref(todayIso())
-const dateTo = ref(addDaysIso(7))
 const results = ref<any[]>([])
 const page = ref(1)
 const pageSize = ref(25)
@@ -27,26 +22,10 @@ const totalPages = ref(0)
 const error = ref('')
 const note = ref('')
 const hint = ref('')
-const relaxedDate = ref(false)
-const dateMatchCount = ref(0)
 /** Skip location reset while applying profile defaults. */
 const applyingDefaults = ref(false)
 
 const locName = (l: any) => l ? (locale.value === 'tr' ? l.nameTr : l.nameEn) : ''
-
-function formatDayChip(iso: string) {
-  try {
-    const [y, m, d] = iso.split('-').map(Number)
-    const dt = new Date(y, m - 1, d)
-    return dt.toLocaleDateString(locale.value === 'tr' ? 'tr-TR' : 'en-GB', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-    })
-  } catch {
-    return iso
-  }
-}
 
 async function applyProfileDefaults() {
   applyingDefaults.value = true
@@ -91,19 +70,6 @@ watch(countryId, async (id) => {
   locationId.value = id || ''
 })
 
-watch(dateMatters, (on) => {
-  if (on && (!dateFrom.value || !dateTo.value)) {
-    dateFrom.value = todayIso()
-    dateTo.value = addDaysIso(7)
-  }
-})
-
-function clearDate() {
-  dateMatters.value = false
-  hint.value = ''
-  run()
-}
-
 function broadenToCountry() {
   if (countryId.value) {
     locationId.value = countryId.value
@@ -115,17 +81,6 @@ async function run(resetPage = true) {
   error.value = ''
   note.value = ''
   hint.value = ''
-  relaxedDate.value = false
-  if (dateMatters.value) {
-    if (!dateFrom.value || !dateTo.value) {
-      error.value = t('search.dateRangeRequired')
-      return
-    }
-    if (dateTo.value < dateFrom.value) {
-      error.value = t('search.dateRangeInvalid')
-      return
-    }
-  }
   if (resetPage) page.value = 1
   const params = new URLSearchParams({
     sportId,
@@ -134,10 +89,6 @@ async function run(resetPage = true) {
   })
   if (locationId.value) params.set('locationId', locationId.value)
   if (level.value) params.set('level', level.value)
-  if (dateMatters.value) {
-    params.set('dateFrom', dateFrom.value)
-    params.set('dateTo', dateTo.value)
-  }
   try {
     const data = await api<any>(`/api/partners/search?${params}`)
     results.value = data.items || []
@@ -145,17 +96,11 @@ async function run(resetPage = true) {
     totalPages.value = data.totalPages || 0
     if (data.page) page.value = data.page
     if (data.pageSize) pageSize.value = data.pageSize
-    relaxedDate.value = !!data.relaxedDate
-    dateMatchCount.value = data.dateMatchCount || 0
 
     if (!results.value.length) {
       hint.value = locationId.value
         ? t('search.emptyLocal')
         : t('search.empty')
-    } else if (relaxedDate.value) {
-      hint.value = t('search.relaxedDate')
-    } else if (dateMatters.value && dateMatchCount.value > 0) {
-      hint.value = t('search.dateSoftHint', { count: dateMatchCount.value })
     }
   } catch (e: any) {
     error.value = e.message
@@ -248,7 +193,7 @@ const levelOptions = computed(() => [
 ])
 
 const showBroaden = computed(() =>
-  !!countryId.value && locationId.value !== countryId.value && (!results.value.length || relaxedDate.value),
+  !!countryId.value && locationId.value !== countryId.value && !results.value.length,
 )
 </script>
 
@@ -280,30 +225,6 @@ const showBroaden = computed(() =>
         </label>
       </div>
 
-      <div class="date-block">
-        <div class="date-head">
-          <span class="date-title">{{ t('search.dateWindow') }}</span>
-          <label class="date-toggle">
-            <input v-model="dateMatters" type="checkbox" />
-            <span>{{ dateMatters ? t('search.dateSoftOn') : t('search.dateDoesNotMatter') }}</span>
-          </label>
-        </div>
-        <div v-if="dateMatters" class="date-row">
-          <label class="wsp-label">
-            <span>{{ t('search.dateFrom') }}</span>
-            <input v-model="dateFrom" class="wsp-input" type="date" />
-          </label>
-          <label class="wsp-label">
-            <span>{{ t('search.dateTo') }}</span>
-            <input v-model="dateTo" class="wsp-input" type="date" />
-          </label>
-          <button type="button" class="wsp-btn secondary soft-off" @click="clearDate">
-            {{ t('search.dateDoesNotMatter') }}
-          </button>
-        </div>
-        <p v-else class="date-off-hint wsp-muted">{{ t('search.dateOffHint') }}</p>
-      </div>
-
       <div class="run-wrap">
         <button type="button" class="wsp-btn run" @click="run()">{{ t('search.run') }}</button>
       </div>
@@ -315,14 +236,6 @@ const showBroaden = computed(() =>
     <div v-if="hint" class="hint-bar">
       <p>{{ hint }}</p>
       <div class="hint-actions">
-        <button
-          v-if="dateMatters && (relaxedDate || !results.length)"
-          type="button"
-          class="wsp-btn secondary"
-          @click="clearDate"
-        >
-          {{ t('search.dateDoesNotMatter') }}
-        </button>
         <button
           v-if="showBroaden"
           type="button"
@@ -350,7 +263,6 @@ const showBroaden = computed(() =>
           <div class="card-top">
             <strong>{{ r.displayName }}</strong>
             <span class="wsp-chip role">{{ roleLabel(r.roles) }}</span>
-            <span v-if="r.matchedDate" class="wsp-chip match">{{ t('search.matchedDate') }}</span>
           </div>
           <p class="wsp-muted">
             {{ locName(r.location) }} · {{ r.level }}
@@ -361,9 +273,7 @@ const showBroaden = computed(() =>
             <span class="wsp-chip rate">{{ formatRate(r.roles) }}</span>
           </p>
           <p v-if="r.aboutText" class="about">{{ r.aboutText }}</p>
-          <div v-if="r.availabilityDays?.length" class="chips" :aria-label="t('search.availabilityDays')">
-            <span v-for="d in r.availabilityDays" :key="d" class="day-chip">{{ formatDayChip(d) }}</span>
-          </div>
+          <p v-if="r.availability" class="wsp-muted avail-note">{{ r.availability }}</p>
           <p v-if="r.ratings?.ratingCount" class="rating">
             <span class="wsp-chip">★ {{ Number(r.ratings.overallRating).toFixed(1) }} · {{ r.ratings.ratingCount }}</span>
           </p>
@@ -449,38 +359,6 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
   gap: .85rem .7rem;
   align-items: end;
 }
-.date-block {
-  display: grid;
-  gap: .65rem;
-  padding: .85rem 1rem;
-  border-radius: calc(var(--wsp-radius) - 2px);
-  background: linear-gradient(180deg, rgba(234,243,241,.9), rgba(247,251,250,.7));
-  border: 1px solid rgba(95, 158, 148, 0.18);
-}
-.date-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .6rem;
-}
-.date-title { font-weight: 650; }
-.date-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: .45rem;
-  font-size: .92rem;
-  cursor: pointer;
-  user-select: none;
-}
-.date-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: .7rem;
-  align-items: end;
-}
-.date-off-hint { margin: 0; font-size: .9rem; }
-.soft-off { white-space: nowrap; }
 .run-wrap { display: flex; justify-content: flex-end; }
 .run { white-space: nowrap; min-width: 7.5rem; }
 .hint-bar {
@@ -515,27 +393,7 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .35rem;
-  margin-top: .55rem;
-}
-.day-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: .22rem .55rem;
-  border-radius: .45rem;
-  font-size: .78rem;
-  font-weight: 600;
-  color: #1f3d38;
-  background: rgba(95, 158, 148, 0.16);
-  border: 1px solid rgba(95, 158, 148, 0.28);
-}
-.match {
-  background: rgba(95, 158, 148, 0.2);
-  color: #1f3d38;
-}
+.avail-note { font-size: .9rem; }
 .rating { font-weight: 600; }
 .role { background: rgba(95, 158, 148, 0.18); color: #1f3d38; }
 .rate { font-weight: 650; }
@@ -543,11 +401,8 @@ h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 3vw, 1.85rem); }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 @media (max-width: 980px) {
   .filters-grid { grid-template-columns: 1fr 1fr; }
-  .date-row { grid-template-columns: 1fr 1fr; }
-  .soft-off { grid-column: 1 / -1; }
 }
 @media (max-width: 560px) {
   .filters-grid { grid-template-columns: 1fr; }
-  .date-row { grid-template-columns: 1fr; }
 }
 </style>

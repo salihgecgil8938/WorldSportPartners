@@ -43,22 +43,55 @@ const formatRating = (n: number) => {
   })
 }
 
-onMounted(async () => {
+const HOME_CACHE_KEY = 'wsp-home-snapshot-v1'
+
+function readLocalHome() {
   try {
-    stats.value = await api('/api/stats')
+    const raw = sessionStorage.getItem(HOME_CACHE_KEY)
+    if (!raw) return null
+    return JSON.parse(raw)
   } catch {
-    /* keep zeros */
+    return null
   }
+}
+
+function writeLocalHome(payload: unknown) {
   try {
-    const data = await api<any>('/api/feed/highlights?take=5')
-    highlights.value = {
-      latestAthletes: data.latestAthletes || [],
-      latestCoaches: data.latestCoaches || [],
-      topAthletes: data.topAthletes || [],
-      topCoaches: data.topCoaches || [],
-    }
+    sessionStorage.setItem(HOME_CACHE_KEY, JSON.stringify(payload))
   } catch {
-    /* keep empty */
+    /* quota / private mode */
+  }
+}
+
+function applyHomePayload(data: any) {
+  if (data?.stats) stats.value = data.stats
+  const h = data?.highlights || data
+  if (!h) return
+  highlights.value = {
+    latestAthletes: h.latestAthletes || [],
+    latestCoaches: h.latestCoaches || [],
+    topAthletes: h.topAthletes || [],
+    topCoaches: h.topCoaches || [],
+  }
+}
+
+onMounted(async () => {
+  // Instant paint from last visit while network refreshes.
+  const cached = readLocalHome()
+  if (cached) applyHomePayload(cached)
+
+  try {
+    const data = await api<any>('/api/home?take=5')
+    applyHomePayload(data)
+    writeLocalHome(data)
+  } catch {
+    if (!cached) {
+      try {
+        stats.value = await api('/api/stats')
+      } catch {
+        /* keep zeros */
+      }
+    }
   }
 })
 </script>

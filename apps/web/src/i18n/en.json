@@ -2,6 +2,63 @@
   "brand": "Table Tennis Community",
   "brandSub": "Partner / Coach",
   "tagline": "Find the right partner or coach and get on the table together",
+  "seo": {
+    "defaultTitle": "Table Tennis Community | Find a table tennis partner worldwide",
+    "pages": {
+      "home": {
+        "title": "Home",
+        "description": "Find table tennis partners and coaches worldwide with Table Tennis Community. Match by level and location, then plan training and matches together."
+      },
+      "contact": {
+        "title": "Contact",
+        "description": "Contact Table Tennis Community about advertising, partnerships, partner or coach requests."
+      },
+      "login": {
+        "title": "Sign in",
+        "description": "Sign in to Table Tennis Community and keep searching for partners and coaches."
+      },
+      "register": {
+        "title": "Join",
+        "description": "Join Table Tennis Community for free. Create your profile to find a table tennis partner or coach."
+      },
+      "forgot": {
+        "title": "Forgot password",
+        "description": "Reset your Table Tennis Community password."
+      },
+      "reset": {
+        "title": "Reset password",
+        "description": "Choose a new password for your Table Tennis Community account."
+      },
+      "confirm": {
+        "title": "Confirm email",
+        "description": "Confirm your Table Tennis Community email address."
+      },
+      "profile": {
+        "title": "Profile",
+        "description": "Manage your table tennis profile."
+      },
+      "search": {
+        "title": "Find a partner",
+        "description": "Search for table tennis partners by location and level."
+      },
+      "coaches": {
+        "title": "Coaches",
+        "description": "Discover table tennis coaches."
+      },
+      "requests": {
+        "title": "Requests",
+        "description": "Manage partner requests."
+      },
+      "sessions": {
+        "title": "Sessions",
+        "description": "View your training and matches."
+      },
+      "messages": {
+        "title": "Messages",
+        "description": "Read partner messages."
+      }
+    }
+  },
   "common": {
     "filterSelect": "Search…",
     "noFilterResults": "No matching options."
@@ -82,7 +139,7 @@
     "momentLead": "Meet new partners, take lessons from coaches, and keep your training rhythm alive.",
     "quickTitle": "What’s next?",
     "highlightsTitle": "Community highlights",
-    "highlightsSub": "Newest members and rating leaders — top five in each list.",
+    "highlightsSub": "Athlete and coach boards — up to five people each.",
     "latestAthletes": "Newest athletes",
     "latestCoaches": "Newest coaches",
     "topAthletes": "Top-rated athletes",
@@ -92,6 +149,21 @@
     "ratingsCount": "{n} reviews",
     "joined": "Joined",
     "feedLevel": "Level",
+    "recentKicker": "New faces",
+    "recentTitle": "Recently joined",
+    "recentSub": "25 newest members — browse by city, swipe sideways, send a partner request.",
+    "recentPrev": "Previous page",
+    "recentNext": "Next page",
+    "recentPages": "Pages",
+    "recentPageN": "Page {n}",
+    "cityUnknown": "No city",
+    "requestCta": "Send request",
+    "requestLogin": "Log in & request",
+    "requestSent": "Partner request sent.",
+    "requestSentShort": "Request sent",
+    "requestFailed": "Could not send the request.",
+    "requestSelf": "You cannot request yourself.",
+
     "advertiseKicker": "Ads & sponsorship",
     "advertiseTitle": "Advertise here",
     "advertiseLead": "Reach table tennis players and coaches worldwide — partner with our community.",
@@ -100,7 +172,7 @@
   "urgent": {
     "kicker": "Urgent",
     "title": "Find a partner now",
-    "lead": "Pick country, city, and time — no free text. Table tennis, right now.",
+    "lead": "Pick country, city, and time. Table tennis, right now.",
     "join": "Join now",
     "searchNow": "Search a partner",
     "lockLead": "Surprises inside. Join to post and see who is looking.",
@@ -123,7 +195,8 @@
     "playAtRequired": "Play time must be between 15 minutes and 24 hours from now.",
     "promoKicker": "Surprises inside",
     "promoTitle": "Join now, search a partner now",
-    "promoLead": "Tap the blinking chat icon at the bottom right — find a partner with country, city, and time."
+    "promoLead": "Tap the blinking chat icon at the bottom right — find a partner with country, city, and time.",
+    "sessionExpired": "Your session expired. Sign in again and retry."
   },
   "contact": {
     "title": "Contact & requests",
@@ -187,8 +260,6 @@
     "resendLead": "You can request a fresh confirmation email.",
     "resendConfirm": "Resend confirmation email",
     "resendSent": "If eligible, a new confirmation link was sent.",
-    "captchaRequired": "Please complete the verification.",
-    "captchaUnavailable": "Captcha is not configured; the form cannot be sent right now.",
     "backendUnavailable": "Cannot reach the identity server. Locally: is Identity (:5200) running? On publish: set identityBase / VITE_IDENTITY_BASE to your hosted API.",
     "emailNotConfirmed": "Email not confirmed yet. Use the confirmation link in your inbox.",
     "invalidCredentials": "Incorrect email or password.",
@@ -209,7 +280,7 @@
   },
   "profile": {
     "title": "Your table tennis profile",
-    "hint": "Add your level, club hall, and dated availability so partners can find you.",
+    "hint": "Add your level, club hall, and location so partners can find you.",
     "displayName": "Display name",
     "preferredVenue": "Preferred hall / table",
     "preferredVenuePh": "e.g. City Sports Club table tennis hall",
@@ -228,17 +299,7 @@
     "aboutRequired": "Sports history / about text must be at least 20 characters.",
     "createRequired": "Display name and sports history are required when creating your first profile.",
     "save": "Save",
-    "saved": "Your profile was updated.",
-    "presenceTitle": "Where and when do you play?",
-    "presenceHint": "Tournaments, holidays, work trips — be in multiple cities. Add a date range and the hall there.",
-    "fromDate": "From",
-    "toDate": "To",
-    "venueThere": "Hall / table there",
-    "note": "Note",
-    "addPresence": "Add availability",
-    "availabilityAdded": "Availability added.",
-    "availabilityRequired": "Location and date range are required.",
-    "remove": "Remove"
+    "saved": "Your profile was updated."
   },
   "levels": {
     "beginner": "Beginner",
@@ -247,26 +308,13 @@
   },
   "search": {
     "title": "Find a table tennis partner",
-    "sub": "Search by place and level — dates stay optional.",
+    "sub": "Search by location and level.",
     "primaryFilters": "Primary filters",
     "pickSport": "Pick a sport",
     "sportRequired": "Choose a sport to search.",
     "anyCity": "Any city in country",
-    "date": "Date",
-    "dateWindow": "When do you want to play?",
-    "dateFrom": "From",
-    "dateTo": "To",
-    "dateSoftOn": "Soft date window (default: today + 7 days)",
-    "dateDoesNotMatter": "Date doesn’t matter",
-    "dateOffHint": "Showing players by location and level — no date filter.",
-    "dateRangeRequired": "Pick a from/to date, or turn dates off.",
-    "dateRangeInvalid": "End date must be on or after the start date.",
-    "dateSoftHint": "{count} player(s) free in your date window — locals listed first.",
-    "relaxedDate": "Nobody marked free in that window — showing players near you instead.",
-    "emptyLocal": "No players in this place yet. Try the whole country, or turn dates off.",
+    "emptyLocal": "No players in this location yet. Try the whole country.",
     "broadenCountry": "Search whole country",
-    "availabilityDays": "Availability days",
-    "matchedDate": "Free in window",
     "run": "Search",
     "request": "Send request",
     "withdraw": "Withdraw request",

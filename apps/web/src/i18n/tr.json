@@ -2,6 +2,63 @@
   "brand": "Masa Tenisi Camiası",
   "brandSub": "Partner / Antrenör",
   "tagline": "Doğru partneri veya antrenörü bul, birlikte masaya çık",
+  "seo": {
+    "defaultTitle": "Masa Tenisi Camiası | Dünya çapında masa tenisi partneri bul",
+    "pages": {
+      "home": {
+        "title": "Ana sayfa",
+        "description": "Masa Tenisi Camiası ile dünya çapında masa tenisi partneri ve antrenör bul. Seviye ve konuma göre eşleş, birlikte antrenman ve maç ayarla."
+      },
+      "contact": {
+        "title": "İletişim",
+        "description": "Reklam, iş birliği, partner veya antrenör talepleri için Masa Tenisi Camiası ile iletişime geç."
+      },
+      "login": {
+        "title": "Giriş",
+        "description": "Masa Tenisi Camiası hesabına giriş yap; partner ve antrenör aramaya devam et."
+      },
+      "register": {
+        "title": "Kayıt ol",
+        "description": "Masa Tenisi Camiası’na ücretsiz katıl. Masa tenisi partneri veya antrenör bulmak için profilini oluştur."
+      },
+      "forgot": {
+        "title": "Şifremi unuttum",
+        "description": "Masa Tenisi Camiası hesabın için şifre sıfırlama."
+      },
+      "reset": {
+        "title": "Şifre sıfırla",
+        "description": "Masa Tenisi Camiası hesabın için yeni şifre belirle."
+      },
+      "confirm": {
+        "title": "E-posta onayı",
+        "description": "Masa Tenisi Camiası e-posta adresini onayla."
+      },
+      "profile": {
+        "title": "Profil",
+        "description": "Masa tenisi profilini yönet."
+      },
+      "search": {
+        "title": "Partner ara",
+        "description": "Konum ve seviyeye göre masa tenisi partneri ara."
+      },
+      "coaches": {
+        "title": "Antrenörler",
+        "description": "Masa tenisi antrenörlerini keşfet."
+      },
+      "requests": {
+        "title": "İstekler",
+        "description": "Partner isteklerini yönet."
+      },
+      "sessions": {
+        "title": "Antrenmanlar",
+        "description": "Antrenman ve maçlarını gör."
+      },
+      "messages": {
+        "title": "Mesajlar",
+        "description": "Partner mesajlarını oku."
+      }
+    }
+  },
   "common": {
     "filterSelect": "Ara…",
     "noFilterResults": "Eşleşen seçenek yok."
@@ -82,7 +139,7 @@
     "momentLead": "Yeni partnerlerle set çal, antrenörlerden ders al; ritmini camia ile paylaş.",
     "quickTitle": "Sıradaki adım",
     "highlightsTitle": "Camia öne çıkanlar",
-    "highlightsSub": "Son kayıtlar ve puan sıralaması — her listede en fazla beş kişi.",
+    "highlightsSub": "Sporcu ve antrenör listeleri — her kartta en fazla beş kişi.",
     "latestAthletes": "En son kayıt olan sporcular",
     "latestCoaches": "En son kayıt olan antrenörler",
     "topAthletes": "En yüksek puanlı sporcular",
@@ -92,6 +149,21 @@
     "ratingsCount": "{n} değerlendirme",
     "joined": "Kayıt",
     "feedLevel": "Seviye",
+    "recentKicker": "Yeni yüzler",
+    "recentTitle": "Son kaydolanlar",
+    "recentSub": "25 yeni üye — şehre göre keşfet, yana kaydır, doğrudan partner isteği gönder.",
+    "recentPrev": "Önceki sayfa",
+    "recentNext": "Sonraki sayfa",
+    "recentPages": "Sayfalar",
+    "recentPageN": "Sayfa {n}",
+    "cityUnknown": "Şehir yok",
+    "requestCta": "İstek gönder",
+    "requestLogin": "Giriş yap & iste",
+    "requestSent": "Partner isteği gönderildi.",
+    "requestSentShort": "İstek gönderildi",
+    "requestFailed": "İstek gönderilemedi.",
+    "requestSelf": "Kendine istek gönderemezsin.",
+
     "advertiseKicker": "Reklam & sponsorluk",
     "advertiseTitle": "Buraya reklam verebilirsiniz",
     "advertiseLead": "Dünya çapında masa tenisi oyuncularına ve antrenörlere ulaşın — camiamızla iş birliği yapın.",
@@ -100,7 +172,7 @@
   "urgent": {
     "kicker": "Acil",
     "title": "Şimdi partner ara",
-    "lead": "Ülke, şehir ve saati seç — serbest metin yok. Masa tenisi, hemen masaya.",
+    "lead": "Ülke, şehir ve saati seç. Masa tenisi, hemen masaya.",
     "join": "Üye ol",
     "searchNow": "Partner ara",
     "lockLead": "İçeride sürprizler var. İlan vermek ve kimlerin aradığını görmek için üye ol.",
@@ -123,7 +195,8 @@
     "playAtRequired": "Oyun saati 15 dakika ile 24 saat arasında olmalı.",
     "promoKicker": "İçeride sürprizler",
     "promoTitle": "Şimdi üye ol, şimdi partner ara",
-    "promoLead": "Sağ alttaki yanıp sönen sohbet ikonuna dokun — ülke, şehir ve saatle acil partner bul."
+    "promoLead": "Sağ alttaki yanıp sönen sohbet ikonuna dokun — ülke, şehir ve saatle acil partner bul.",
+    "sessionExpired": "Oturumun süresi doldu. Yeniden giriş yapıp tekrar dene."
   },
   "contact": {
     "title": "İletişim & talepler",
@@ -187,8 +260,6 @@
     "resendLead": "Yeni bir doğrulama maili gönderebilirsin.",
     "resendConfirm": "Doğrulama mailini yeniden gönder",
     "resendSent": "Uygunsa yeni doğrulama linki gönderildi.",
-    "captchaRequired": "Lütfen doğrulamayı tamamla.",
-    "captchaUnavailable": "Captcha yapılandırılmamış; form şu an gönderilemez.",
     "backendUnavailable": "Kimlik sunucusuna ulaşılamıyor. Yerelde Identity (:5200) çalışıyor mu? Canlıda API/Identity adresi (runtime-config / VITE_IDENTITY_BASE) gerekli.",
     "emailNotConfirmed": "E-posta henüz onaylanmamış. Gelen kutundaki onay bağlantısını kullan.",
     "invalidCredentials": "E-posta veya şifre hatalı.",
@@ -209,7 +280,7 @@
   },
   "profile": {
     "title": "Masa tenisi profilin",
-    "hint": "Seviyeni, salonunu ve tarihli müsaitliklerini ekle; partnerler seni daha kolay bulsun.",
+    "hint": "Seviyeni, salonunu ve konumunu ekle; partnerler seni daha kolay bulsun.",
     "displayName": "Görünen ad",
     "preferredVenue": "Tercih ettiğin salon / masa",
     "preferredVenuePh": "Örn. Beşiktaş Spor Kulübü masa tenisi salonu",
@@ -228,17 +299,7 @@
     "aboutRequired": "Spor geçmişi / hakkında metni en az 20 karakter olmalı.",
     "createRequired": "İlk profil oluşturmada görünen ad ve spor geçmişi zorunludur.",
     "save": "Kaydet",
-    "saved": "Profilin güncellendi.",
-    "presenceTitle": "Nerede ve ne zaman oynarsın?",
-    "presenceHint": "Turnuva, tatil veya iş gezisinde birden fazla şehirde olabilirsin. Tarih aralığı ve salonu ekle.",
-    "fromDate": "Başlangıç",
-    "toDate": "Bitiş",
-    "venueThere": "Oradaki salon / masa",
-    "note": "Not",
-    "addPresence": "Müsaitlik ekle",
-    "availabilityAdded": "Müsaitlik eklendi.",
-    "availabilityRequired": "Konum ve tarih aralığı gerekli.",
-    "remove": "Sil"
+    "saved": "Profilin güncellendi."
   },
   "levels": {
     "beginner": "Başlangıç",
@@ -247,26 +308,13 @@
   },
   "search": {
     "title": "Masa tenisi partneri bul",
-    "sub": "Konum ve seviye ile ara — tarih isteğe bağlı soft filtre.",
+    "sub": "Konum ve seviye ile ara.",
     "primaryFilters": "Birincil filtreler",
     "pickSport": "Spor seç",
     "sportRequired": "Araştırmak için bir spor seç.",
     "anyCity": "Ülkedeki tüm şehirler",
-    "date": "Tarih",
-    "dateWindow": "Ne zaman oynamak istersin?",
-    "dateFrom": "Başlangıç",
-    "dateTo": "Bitiş",
-    "dateSoftOn": "Soft tarih aralığı (varsayılan: bugün + 7 gün)",
-    "dateDoesNotMatter": "Tarih önemli değil",
-    "dateOffHint": "Oyuncular konum ve seviyeye göre listeleniyor — tarih filtresi kapalı.",
-    "dateRangeRequired": "Başlangıç/bitiş seç veya tarihi kapat.",
-    "dateRangeInvalid": "Bitiş, başlangıçtan önce olamaz.",
-    "dateSoftHint": "Tarih penceresinde {count} oyuncu müsait — önce yakınlar.",
-    "relaxedDate": "Bu tarihlerde müsaitlik yok — yakındaki oyuncuları gösteriyoruz.",
-    "emptyLocal": "Bu konumda henüz oyuncu yok. Tüm ülkeyi dene veya tarihi kapat.",
+    "emptyLocal": "Bu konumda henüz oyuncu yok. Tüm ülkeyi dene.",
     "broadenCountry": "Tüm ülkede ara",
-    "availabilityDays": "Müsaitlik günleri",
-    "matchedDate": "Pencerede müsait",
     "run": "Ara",
     "request": "İstek gönder",
     "withdraw": "İsteği geri çek",

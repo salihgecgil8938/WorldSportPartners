@@ -68,15 +68,13 @@ export async function identity<T>(path: string, init: RequestInit = {}): Promise
   return (await parseJsonOrThrow(res, 'identity')) as T
 }
 
-export async function login(email: string, password: string, captchaToken: string) {
-  if (!captchaToken) throw new Error('Captcha token required')
+export async function login(email: string, password: string) {
   const body = new URLSearchParams({
     grant_type: 'password',
     username: email,
     password,
     client_id: 'admin-spa',
     scope: 'openid email profile roles api offline_access',
-    captcha_token: captchaToken,
   })
   let res: Response
   try {

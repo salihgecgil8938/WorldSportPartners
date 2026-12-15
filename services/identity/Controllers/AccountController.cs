@@ -48,12 +48,6 @@ public class AccountController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto, CancellationToken ct)
     {
-        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
-        if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
-        {
-            return BadRequest(new { message = "Captcha validation failed." });
-        }
-
         if (string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
         {
             return BadRequest(new { message = "Email and password required." });
@@ -333,16 +327,12 @@ public class AccountController : ControllerBase
     }
 
     /// <summary>
-    /// Resend confirmation mail (captcha required). Always returns a generic message.
+    /// Resend confirmation mail. Always returns a generic message.
     /// </summary>
     [HttpPost("resend-confirmation")]
     [AllowAnonymous]
     public async Task<IActionResult> ResendConfirmation([FromBody] ResendConfirmationDto dto, CancellationToken ct)
     {
-        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
-        if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
-            return BadRequest(new { message = "Captcha validation failed." });
-
         var email = (dto.Email ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(email))
             return BadRequest(new { message = "Email required." });
@@ -366,18 +356,11 @@ public class AccountController : ControllerBase
 
     /// <summary>
     /// Always returns a generic success so callers cannot probe which emails exist.
-    /// Requires Turnstile when configured.
     /// </summary>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto, CancellationToken ct)
     {
-        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
-        if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
-        {
-            return BadRequest(new { message = "Captcha validation failed." });
-        }
-
         var email = (dto.Email ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(email))
         {

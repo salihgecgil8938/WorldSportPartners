@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import { useSeo } from '../composables/useSeo'
 import { useAuthStore } from '../stores/auth'
 import NotificationBell from './NotificationBell.vue'
 
@@ -10,6 +11,7 @@ const { t, locale } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
 const route = useRoute()
+useSeo()
 
 const menuOpen = ref(false)
 const menuRoot = ref<HTMLElement | null>(null)
@@ -54,14 +56,6 @@ function setLang(lang: string) {
   locale.value = lang
   localStorage.setItem('locale', lang)
 }
-
-watch(
-  locale,
-  () => {
-    document.title = t('brand')
-  },
-  { immediate: true },
-)
 
 watch(
   () => route.fullPath,
