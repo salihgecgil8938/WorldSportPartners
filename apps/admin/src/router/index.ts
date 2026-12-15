@@ -10,6 +10,7 @@ const router = createRouter({
     { path: '/locations', component: () => import('../views/LocationsView.vue'), meta: { auth: true } },
     { path: '/users', component: () => import('../views/UsersView.vue'), meta: { auth: true } },
     { path: '/contact', component: () => import('../views/ContactView.vue'), meta: { auth: true } },
+    { path: '/messages', component: () => import('../views/MessagesView.vue'), meta: { auth: true } },
     { path: '/notifications', component: () => import('../views/NotificationsView.vue'), meta: { auth: true } },
   ],
 })
