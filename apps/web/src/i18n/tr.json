@@ -195,7 +195,8 @@
     "playAtRequired": "Oyun saati 15 dakika ile 24 saat arasında olmalı.",
     "promoKicker": "İçeride sürprizler",
     "promoTitle": "Şimdi üye ol, şimdi partner ara",
-    "promoLead": "Sağ alttaki yanıp sönen sohbet ikonuna dokun — ülke, şehir ve saatle acil partner bul."
+    "promoLead": "Sağ alttaki yanıp sönen sohbet ikonuna dokun — ülke, şehir ve saatle acil partner bul.",
+    "sessionExpired": "Oturumun süresi doldu. Yeniden giriş yapıp tekrar dene."
   },
   "contact": {
     "title": "İletişim & talepler",
