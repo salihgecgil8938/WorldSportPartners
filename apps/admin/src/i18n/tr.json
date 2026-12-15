@@ -5,6 +5,7 @@
     "locations": "Konumlar",
     "users": "Kullanıcılar",
     "contact": "İletişim",
+    "messages": "Mesajlar",
     "notifications": "Bildirimler",
     "login": "Giriş",
     "logout": "Çıkış"
@@ -123,6 +124,24 @@
     "markSelected": "Seçilenleri okundu yap",
     "markAll": "Tümünü okundu yap",
     "confirmMarkAll": "Tüm okunmamış istekler okundu yapılsın mı?"
+  },
+  "messages": {
+    "title": "Partner mesajları",
+    "sub": "Kabul edilmiş ortaklık sohbetlerini salt okunur görüntüle. Kullanıcı okundu durumunu değiştirmez.",
+    "search": "İsim veya spor ara…",
+    "searchBtn": "Ara",
+    "count": "{n} mesaj",
+    "unread": "{n} okunmamış",
+    "unreadLabel": "Okunmadı",
+    "read": "Okundu",
+    "noPreview": "Önizleme yok",
+    "pick": "Soldan bir konuşma seç.",
+    "refresh": "Yenile",
+    "from": "Gönderen",
+    "to": "Alıcı",
+    "bot": "bot",
+    "hasBot": "Bot dahil",
+    "requestNote": "İstek notu"
   },
   "notifications": {
     "title": "Bildirim gönder",

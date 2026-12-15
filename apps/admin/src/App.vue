@@ -52,6 +52,7 @@ function doLogout() {
         <router-link to="/locations">{{ t('nav.locations') }}</router-link>
         <router-link to="/users">{{ t('nav.users') }}</router-link>
         <router-link to="/contact">{{ t('nav.contact') }}</router-link>
+        <router-link to="/messages">{{ t('nav.messages') }}</router-link>
         <router-link to="/notifications">{{ t('nav.notifications') }}</router-link>
         <button type="button" class="ghost" @click="doLogout">{{ t('nav.logout') }}</button>
         <span class="langs">

@@ -5,6 +5,7 @@
     "locations": "Locations",
     "users": "Users",
     "contact": "Contact",
+    "messages": "Messages",
     "notifications": "Notifications",
     "login": "Log in",
     "logout": "Log out"
@@ -123,6 +124,24 @@
     "markSelected": "Mark selected as read",
     "markAll": "Mark all as read",
     "confirmMarkAll": "Mark all unread inquiries as read?"
+  },
+  "messages": {
+    "title": "Partner messages",
+    "sub": "Read-only view of accepted partnership chats. Does not change user read state.",
+    "search": "Search name or sport…",
+    "searchBtn": "Search",
+    "count": "{n} messages",
+    "unread": "{n} unread",
+    "unreadLabel": "Unread",
+    "read": "Read",
+    "noPreview": "No preview",
+    "pick": "Pick a conversation on the left.",
+    "refresh": "Refresh",
+    "from": "From",
+    "to": "To",
+    "bot": "bot",
+    "hasBot": "Includes bot",
+    "requestNote": "Request note"
   },
   "notifications": {
     "title": "Send notification",
