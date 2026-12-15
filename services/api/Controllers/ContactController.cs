@@ -30,10 +30,6 @@ public class ContactController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Submit([FromBody] ContactSubmitDto dto, CancellationToken ct)
     {
-        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
-        if (!await _turnstile.ValidateAsync(dto.CaptchaToken, ip, ct))
-            return BadRequest(new { message = "Captcha validation failed." });
-
         var firstName = (dto.FirstName ?? "").Trim();
         var lastName = (dto.LastName ?? "").Trim();
         // Backward compatible with older fullName-only clients.
@@ -60,8 +56,6 @@ public class ContactController : ControllerBase
             return BadRequest(new { message = "Subject must be at least 3 characters." });
         if (message.Length < 10)
             return BadRequest(new { message = "Message must be at least 10 characters." });
-        if (string.IsNullOrWhiteSpace(dto.CaptchaToken))
-            return BadRequest(new { message = "Captcha is required." });
 
         if (!Enum.TryParse<ContactInquiryKind>(dto.Kind ?? "Request", ignoreCase: true, out var kind))
             kind = ContactInquiryKind.Request;

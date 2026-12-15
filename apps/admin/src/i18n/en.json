@@ -84,8 +84,6 @@
     "email": "Email",
     "password": "Password",
     "login": "Log in",
-    "captchaRequired": "Please complete the verification.",
-    "captchaUnavailable": "Captcha is not configured. Admin sign-in is unavailable.",
     "backendUnavailable": "Cannot reach the identity server. Locally check Identity (:5200) / Vite proxy.",
     "adminRequired": "Admin role required."
   },

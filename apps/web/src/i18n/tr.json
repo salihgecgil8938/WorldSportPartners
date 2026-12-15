@@ -244,8 +244,6 @@
     "resendLead": "Yeni bir doğrulama maili gönderebilirsin.",
     "resendConfirm": "Doğrulama mailini yeniden gönder",
     "resendSent": "Uygunsa yeni doğrulama linki gönderildi.",
-    "captchaRequired": "Lütfen doğrulamayı tamamla.",
-    "captchaUnavailable": "Captcha yapılandırılmamış; form şu an gönderilemez.",
     "backendUnavailable": "Kimlik sunucusuna ulaşılamıyor. Yerelde Identity (:5200) çalışıyor mu? Canlıda API/Identity adresi (runtime-config / VITE_IDENTITY_BASE) gerekli.",
     "emailNotConfirmed": "E-posta henüz onaylanmamış. Gelen kutundaki onay bağlantısını kullan.",
     "invalidCredentials": "E-posta veya şifre hatalı.",

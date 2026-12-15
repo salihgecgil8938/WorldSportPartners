@@ -244,8 +244,6 @@
     "resendLead": "You can request a fresh confirmation email.",
     "resendConfirm": "Resend confirmation email",
     "resendSent": "If eligible, a new confirmation link was sent.",
-    "captchaRequired": "Please complete the verification.",
-    "captchaUnavailable": "Captcha is not configured; the form cannot be sent right now.",
     "backendUnavailable": "Cannot reach the identity server. Locally: is Identity (:5200) running? On publish: set identityBase / VITE_IDENTITY_BASE to your hosted API.",
     "emailNotConfirmed": "Email not confirmed yet. Use the confirmation link in your inbox.",
     "invalidCredentials": "Incorrect email or password.",

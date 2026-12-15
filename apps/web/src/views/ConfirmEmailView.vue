@@ -3,7 +3,6 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { identity } from '../api/client'
-import { useTurnstile } from '../composables/useTurnstile'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -12,7 +11,6 @@ const error = ref('')
 const busy = ref(false)
 const showResend = ref(false)
 const resendNote = ref('')
-const { siteKey, captchaToken, callbackName } = useTurnstile('onConfirmResendCaptcha')
 
 const form = reactive({ email: '' })
 
@@ -61,23 +59,17 @@ onMounted(async () => {
   }
 })
 
-const canResend = computed(() => form.email.trim().includes('@') && !!captchaToken.value && !busy.value)
+const canResend = computed(() => form.email.trim().includes('@') && !busy.value)
 
 async function resend() {
   resendNote.value = ''
   error.value = ''
-  if (!canResend.value) {
-    error.value = t('auth.captchaRequired')
-    return
-  }
+  if (!canResend.value) return
   busy.value = true
   try {
     const data = await identity<{ message: string }>('/account/resend-confirmation', {
       method: 'POST',
-      body: JSON.stringify({
-        email: form.email.trim(),
-        captchaToken: captchaToken.value,
-      }),
+      body: JSON.stringify({ email: form.email.trim() }),
     })
     resendNote.value = data.message || t('auth.resendSent')
     message.value = ''
@@ -102,7 +94,6 @@ async function resend() {
       <label class="wsp-label">{{ t('auth.email') }}
         <input v-model="form.email" class="wsp-input" type="email" required autocomplete="email" />
       </label>
-      <div v-if="siteKey" class="cf-turnstile" :data-sitekey="siteKey" :data-callback="callbackName" />
       <button class="wsp-btn" type="submit" :disabled="!canResend">{{ t('auth.resendConfirm') }}</button>
     </form>
 
