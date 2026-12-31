@@ -11,8 +11,9 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("Default")
-            ?? "Host=localhost;Port=5432;Database=worldsportpartners;Username=postgres;Password=postgres";
+        var connectionString = PostgresConnection.Normalize(
+            configuration.GetConnectionString("Default"),
+            "Host=localhost;Port=5432;Database=worldsportpartners;Username=postgres;Password=postgres");
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));

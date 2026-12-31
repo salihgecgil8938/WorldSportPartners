@@ -18,7 +18,8 @@ let runtime: RuntimeConfig = { ...fromEnv }
 
 export async function loadRuntimeConfig(): Promise<void> {
   try {
-    const res = await fetch('/runtime-config.json', { cache: 'no-store' })
+    const base = import.meta.env.BASE_URL || '/'
+    const res = await fetch(`${base}runtime-config.json`, { cache: 'no-store' })
     if (!res.ok) return
     const data = (await res.json()) as Partial<RuntimeConfig>
     runtime = {

@@ -10,6 +10,12 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var listenPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(listenPort))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{listenPort}");
+}
+
 // Fly / reverse proxies terminate TLS; OpenIddict discovery must advertise https:// endpoints.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -18,12 +24,22 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
-var connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? "Host=localhost;Port=5432;Database=worldsportpartners_identity;Username=postgres;Password=postgres";
+var connectionString = NormalizePostgres(
+    builder.Configuration.GetConnectionString("Default"),
+    "Host=localhost;Port=5432;Database=worldsportpartners_identity;Username=postgres;Password=postgres");
 
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.Configure<BrevoOptions>(builder.Configuration.GetSection("Brevo"));
 builder.Services.AddHttpClient();
-builder.Services.AddScoped<IAppEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<SmtpEmailSender>();
+builder.Services.AddScoped<BrevoEmailSender>();
+builder.Services.AddScoped<IAppEmailSender>(sp =>
+{
+    var brevo = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<BrevoOptions>>().Value;
+    return string.IsNullOrWhiteSpace(brevo.ApiKey)
+        ? sp.GetRequiredService<SmtpEmailSender>()
+        : sp.GetRequiredService<BrevoEmailSender>();
+});
 
 builder.Services.AddDbContext<IdentityDbContext>(options =>
 {
@@ -132,6 +148,16 @@ if (corsOrigins.Length == 0)
     ];
 }
 
+foreach (var extra in new[]
+{
+    "https://tabletenniscommunity.pages.dev",
+    "https://tabletenniscommunity.fly.dev"
+})
+{
+    if (!corsOrigins.Contains(extra, StringComparer.OrdinalIgnoreCase))
+        corsOrigins = [.. corsOrigins, extra];
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(p =>
@@ -165,4 +191,22 @@ static X509Certificate2 LoadCertificate(string base64OrPath, string password)
         bytes,
         password,
         X509KeyStorageFlags.EphemeralKeySet | X509KeyStorageFlags.Exportable);
+}
+
+static string NormalizePostgres(string? raw, string fallback)
+{
+    var value = string.IsNullOrWhiteSpace(raw) ? fallback : raw.Trim();
+    if (!value.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+        && !value.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    {
+        return value;
+    }
+
+    var uri = new Uri(value);
+    var userInfo = uri.UserInfo.Split(':', 2);
+    var user = Uri.UnescapeDataString(userInfo[0]);
+    var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : "";
+    var database = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+    var port = uri.Port > 0 ? uri.Port : 5432;
+    return $"Host={uri.Host};Port={port};Database={database};Username={user};Password={password};SSL Mode=Require;Trust Server Certificate=true";
 }

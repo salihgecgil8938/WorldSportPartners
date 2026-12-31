@@ -51,7 +51,8 @@ public class IdentitySeedWorker : IHostedService
                 "http://localhost:5173",
                 "http://127.0.0.1:5173",
                 "https://world-sport-partners.apps.grok.bot",
-                "https://table-tennis-community.apps.grok.bot"
+                "https://table-tennis-community.apps.grok.bot",
+                "https://tabletenniscommunity.pages.dev"
             ];
         var adminOrigins = config.GetSection("Cors:AdminAllowedOrigins").Get<string[]>()
             ??
@@ -59,7 +60,8 @@ public class IdentitySeedWorker : IHostedService
                 "http://localhost:5174",
                 "http://127.0.0.1:5174",
                 "https://adm-rallymate.apps.grok.bot",
-                "https://adm-table-tennis-community.apps.grok.bot"
+                "https://adm-table-tennis-community.apps.grok.bot",
+                "https://tabletenniscommunity.pages.dev"
             ];
 
         var appManager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
@@ -89,6 +91,10 @@ public class IdentitySeedWorker : IHostedService
             }
             await appManager.CreateAsync(spa, cancellationToken);
         }
+        else
+        {
+            await EnsureRedirectUrisAsync(appManager, "spa", webOrigins, cancellationToken);
+        }
 
         if (await appManager.FindByClientIdAsync("admin-spa", cancellationToken) is null)
         {
@@ -115,6 +121,10 @@ public class IdentitySeedWorker : IHostedService
                     adminSpa.RedirectUris.Add(uri);
             }
             await appManager.CreateAsync(adminSpa, cancellationToken);
+        }
+        else
+        {
+            await EnsureRedirectUrisAsync(appManager, "admin-spa", adminOrigins, cancellationToken);
         }
 
         var scopeManager = scope.ServiceProvider.GetRequiredService<IOpenIddictScopeManager>();
@@ -167,4 +177,26 @@ public class IdentitySeedWorker : IHostedService
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private static async Task EnsureRedirectUrisAsync(
+        IOpenIddictApplicationManager appManager,
+        string clientId,
+        IEnumerable<string> origins,
+        CancellationToken cancellationToken)
+    {
+        var app = await appManager.FindByClientIdAsync(clientId, cancellationToken);
+        if (app is null) return;
+
+        var descriptor = new OpenIddictApplicationDescriptor();
+        await appManager.PopulateAsync(descriptor, app, cancellationToken);
+        var changed = false;
+        foreach (var origin in origins)
+        {
+            if (!Uri.TryCreate(origin.TrimEnd('/') + "/", UriKind.Absolute, out var uri)) continue;
+            if (descriptor.RedirectUris.Add(uri)) changed = true;
+        }
+
+        if (changed)
+            await appManager.UpdateAsync(app, descriptor, cancellationToken);
+    }
 }
