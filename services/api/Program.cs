@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 using WorldSportPartners.Api.Services;
 using WorldSportPartners.Application;
@@ -7,6 +8,19 @@ using WorldSportPartners.Infrastructure.DependencyInjection;
 using WorldSportPartners.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var listenPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(listenPort))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{listenPort}");
+}
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -56,7 +70,9 @@ var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<st
         "https://world-sport-partners.apps.grok.bot",
         "https://table-tennis-community.apps.grok.bot",
         "https://adm-rallymate.apps.grok.bot",
-        "https://adm-table-tennis-community.apps.grok.bot"
+        "https://adm-table-tennis-community.apps.grok.bot",
+        "https://tabletenniscommunity.pages.dev",
+        "https://tabletenniscommunity.fly.dev"
     ];
 
 builder.Services.AddCors(options =>
@@ -68,6 +84,8 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 await DbSeeder.SeedAsync(app.Services);
 
